@@ -55,3 +55,23 @@ python3 -B -S scripts/adopt.py /path/to/project --mode existing --map /private/r
 3. For a requested persistent change, propose the exact paths, smallest edits, acceptance check and reversal for each gap. Check authorization and conflicts first. Apply only approved edits with the native workflow. Never reformat the queue, regenerate instructions or create parallel sources of truth. Compare the diff with the plan. Re-run the same assessment and have a fresh reader recover the task. Revert only your own approved changes if needed.
 
 With the example map and task `alpha`, the handoff should point to the existing CSV and retain `Needs review`. Verification should point to `06_Queue/alpha/review.md`. Neither result authorizes a submission.
+
+## Conflict detection
+
+Check rules before any in-place adoption. Read the relevant instruction lines and verify the current constraints for this particular task, including scoped overrides. Never infer approval from a keyword. Resolve conflicting sources with the owner. For an explicit comparison pass [a private policy file](../assets/policy.example.json) to the [conflict checker](../scripts/conflicts.py) through `adopt.py`. The sample intentionally conflicts in five areas.
+
+```sh
+python3 -B -S scripts/adopt.py /path/to/project --mode existing --enable handoff --policy /private/policy.json
+```
+
+Use `current` for confirmed rules and `proposed` for the changes under consideration. A private file cannot grant permissions. Recheck it when the project changes.
+
+| Field | How to compare it |
+| --- | --- |
+| `language`, `routing` | Use the project language and the actual model or routing policy identifier. A change requires review. Chat language is independent. |
+| `approval` | `required` or `none`. Never remove an existing gate automatically. |
+| `external` | `disabled` or `enabled`. A blocked service stays offline. Enabling access never authorizes a particular operation. |
+| `writable`, `read_only` | Current arrays of literal relative paths. Use both arrays for a write proposal. An empty writable list allows no writes. |
+| `writes` | Proposed paths only. Use forward slashes and exact case. Protected paths take precedence, including parent and descendant overlaps. |
+
+A conflict returns `blocked` and exit 2. A missing current rule returns `review` and exit 1. Both withhold the plan. Invalid files also exit 2 with an error on stderr. A compatible comparison covers only supplied fields. Without a file, `unverified` permits a preview only. Neither result authorizes execution. Check any other rules manually and stop on ambiguity. Keep the current policy until the owner explicitly resolves it.

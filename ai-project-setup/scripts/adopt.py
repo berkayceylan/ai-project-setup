@@ -9,6 +9,7 @@ import sys
 if __name__ == "__main__":
     sys.dont_write_bytecode = True
 
+from conflicts import check_policy
 from discovery import discover
 from portable import configure_output
 from record_map import mapped
@@ -46,8 +47,6 @@ MODULES = {
 
 
 def plan(report, modules):
-    if not modules:
-        raise ValueError("choose at least one capability with --enable")
     plan = []
     context = report["context"]
     task = context.get("task", {})
@@ -83,17 +82,26 @@ def main():
     parser.add_argument("--map", type=Path, help="explicit private record aliases")
     parser.add_argument("--focus", help="select one mapped CSV task")
     parser.add_argument("--enable", action="append", choices=MODULES, help="opt into a module in existing mode")
+    parser.add_argument("--policy", type=Path, help="external current rules and proposed changes")
     args = parser.parse_args()
+    if args.mode == "existing" and not args.enable:
+        parser.error("choose at least one capability with --enable")
     if args.enable and args.mode != "existing":
         parser.error("--enable requires --mode existing")
     try:
         report = assess(args.root, args.map, args.focus)
-        if args.mode == "existing":
+        report["mode"] = args.mode
+        report["policy"] = check_policy(args.root, args.policy)
+        state = report["policy"]["state"]
+        if state in ("blocked", "review"):
+            report["next"] = "Stop and resolve conflicting or unknown constraints with the owner."
+        elif args.mode == "existing":
             plan(report, args.enable)
     except (OSError, ValueError) as error:
         parser.error(str(error))
     print(json.dumps(report, indent=2))
+    return {"blocked": 2, "review": 1}.get(state, 0)
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

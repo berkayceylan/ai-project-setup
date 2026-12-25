@@ -1,0 +1,17 @@
+{
+  "current": {
+    "language": "English",
+    "routing": "named",
+    "approval": "required",
+    "external": "disabled",
+    "writable": ["06_Queue"],
+    "read_only": ["00_Facts"]
+  },
+  "proposed": {
+    "language": "Spanish",
+    "routing": "adaptive",
+    "approval": "none",
+    "external": "enabled",
+    "writes": ["00_Facts/STATUS.md"]
+  }
+}
