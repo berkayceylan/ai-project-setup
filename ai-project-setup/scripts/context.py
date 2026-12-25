@@ -90,14 +90,61 @@ def markdown_blocks(text):
     return blocks, archived
 
 
+def project_sections(root):
+    """Reserve shared policy before spending words on optional records."""
+    try:
+        content = read_record(root, "PROJECT.md")
+    except FileNotFoundError:
+        return [], None
+    regular, shared = [], []
+    fence = archive = None
+    protect = False
+    for line in content.splitlines():
+        if fence:
+            end = FENCE.match(line)
+            if end and end[1].startswith(fence) and not end[2].strip():
+                fence = None
+        elif FENCE.match(line):
+            fence = FENCE.match(line)[1]
+        elif HEADING.match(line):
+            marks, label = HEADING.match(line).groups()
+            level = len(marks)
+            if archive is None or level <= archive:
+                archive = level if ARCHIVE.search(label) else None
+            if level <= 2:
+                protect = (level == 2 and archive is None and
+                           label.casefold().rstrip("# ").strip() in {"shared constraints", "project choices"})
+        (shared if protect and archive is None else regular).append(line)
+    return shared, "\n".join(regular)
+
+
+def reserve(shared, budget):
+    text = "\n".join(shared).strip()
+    remaining = budget - len(text.split())
+    if remaining < 0:
+        raise ValueError("shared constraints exceed --budget, read docs/ai/PROJECT.md or increase --budget")
+    body = ["<!-- Source: docs/ai/PROJECT.md -->", text] if text else []
+    return body, remaining
+
+
 def extract(root, task, budget):
-    body = []
+    try:
+        shared, project = project_sections(root)
+    except (OSError, ValueError) as error:
+        return [], [f"Cannot read shared constraints ({error}). Inspect PROJECT.md before acting."], 0
+    body, remaining = reserve(shared, budget)
     notes = []
-    remaining = budget
     records = list(ROUTES[task])
     for name in records:
         try:
-            content = read_record(root, name)
+            if name == "PROJECT.md":
+                if project is None:
+                    raise FileNotFoundError
+                content = project
+                if shared and not content.strip():
+                    continue
+            else:
+                content = read_record(root, name)
         except FileNotFoundError:
             notes.append(f"`docs/ai/{name}` is missing.")
             if task == "resume" and name == "HANDOFF.md":
@@ -129,21 +176,34 @@ def extract(root, task, budget):
     return body, notes, budget - remaining
 
 
-def focused(root, query, budget):
+ROLES = {
+    "implementer": ("decisions", "next", "acceptance", "references"),
+    "reviewer": ("acceptance", "references"),
+}
+
+
+def focused(root, query, budget, role=None):
     task_id = task_records.select(root, query)
     values, revision = task_records.load(root, task_id)
     name = f"docs/ai/tasks/{task_id}.md"
-    body = [f"<!-- Source: {name} -->"]
+    shared, _ = project_sections(root)
+    body, remaining = reserve(shared, budget)
+    body.append(f"<!-- Source: {name} -->")
     notes = [f"Task {task_id} · revision {revision}"]
-    used = 0
-    for key in ("title", "status", "scope", "constraints", "next", "acceptance", "decisions", "references"):
+    fields = ("title", "status", "scope", "constraints") + ROLES[role or "implementer"]
+    if role:
+        notes.append(f"Role: {role}" + (" (read-only)" if role == "reviewer" else ""))
+    for key in fields:
         line = f"- **{key.title()}** — {values[key]}"
         size = len(line.split())
-        if used + size > budget:
-            raise ValueError(f"task exceeds budget, read {name} in full or increase --budget")
+        if size > remaining:
+            if key == "references":
+                notes.append(f"References omitted due to budget. Read {name} before acting.")
+                continue
+            raise ValueError(f"required task context exceeds budget, read {name} and PROJECT.md or increase --budget")
         body.append(line)
-        used += size
-    return body, notes, used
+        remaining -= size
+    return body, notes, budget - remaining
 
 
 def positive_words(value):
@@ -159,6 +219,7 @@ def main():
     parser.add_argument("root", type=Path, help="existing project directory")
     parser.add_argument("--task", choices=ROUTES, default="resume")
     parser.add_argument("--focus", help="resume a specific task by ID or unambiguous title fragment")
+    parser.add_argument("--role", choices=ROLES, help="select a focused implementation or review brief")
     parser.add_argument("--settings", type=Path, help="local preferences")
     parser.add_argument("--budget", type=positive_words, metavar="WORDS",
                         help="maximum whitespace-delimited words of record content (default: 600)")
@@ -173,9 +234,11 @@ def main():
             parser.error(str(error))
     if args.focus is not None and args.task not in ("resume", "delegate"):
         parser.error("--focus requires resume or delegate")
+    if args.role and args.focus is None:
+        parser.error("--role requires --focus")
     try:
         if args.focus is not None:
-            body, notes, used = focused(args.root.resolve(), args.focus, args.budget)
+            body, notes, used = focused(args.root.resolve(), args.focus, args.budget, args.role)
         else:
             body, notes, used = extract(args.root.resolve(), args.task, args.budget)
     except (ValueError, OSError) as exc:

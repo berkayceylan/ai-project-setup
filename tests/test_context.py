@@ -117,6 +117,58 @@ class ContextTest(unittest.TestCase):
         for target in ("linux", "windows"):
             self.assertIn(target, result.stderr)
 
+    def test_roles_share_constraints_without_leaking_implementation_notes(self):
+        self.save_task("package", "Linux package")
+        self.put("PROJECT.md", "## Project choices\nUse Python.\n## Shared constraints\n"
+                 "No downloads.\n### Additional rules\nPreserve config.\n"
+                 "## Other tasks\nUnrelated.\n")
+        for role in ("implementer", "reviewer"):
+            output = self.run_context("--focus", "package", "--role", role)
+            for value in ("Use Python.", "No downloads.", "Preserve config.", "Exporter only",
+                          "Offline only", "Launch the AppImage", "export.cfg"):
+                self.assertIn(value, output)
+            self.assertNotIn("Unrelated.", output)
+            self.assertEqual("read-only" in output, role == "reviewer")
+            for value in ("Preserve the ABI", "Rebuild"):
+                self.assertEqual(value in output, role == "implementer")
+
+    def test_reserved_policy_precedes_optional_content_on_all_routes(self):
+        self.put("HANDOFF.md", "optional " * 20)
+        self.put("PROJECT.md", "Old prose.\n## Shared constraints\nMust stay.\n")
+        for route in ("resume", "delegate", "plan", "tools"):
+            output = self.run_context("--task", route, "--budget", "5")
+            self.assertEqual(output.count("Must stay."), 1)
+            self.assertIn("5/5 words", output)
+            self.assertNotIn("Old prose.", output)
+            self.assertNotIn("optional", output)
+
+    def test_fake_and_archived_constraints_are_never_pinned(self):
+        self.save_task("package", "Linux package")
+        self.put("PROJECT.md", "```md\n## Project choices\nFake.\n```\n# Archive\n"
+                 "## Shared constraints\nOld.\n# New\n## Shared constraints\nReal.")
+        output = self.run_context("--focus", "package")
+        self.assertIn("Real.", output)
+        self.assertNotIn("Old.", output)
+        self.assertNotIn("Fake.", output)
+
+    def test_small_budget_or_invalid_role_never_emits_a_partial_brief(self):
+        self.save_task("package", "Linux package")
+        self.put("PROJECT.md", "## Shared constraints\nAlways stay offline.")
+        for args in (("--budget", "3"), ("--focus", "package", "--budget", "10"),
+                     ("--role", "reviewer")):
+            result = run_cli([sys.executable, str(SCRIPT), str(self.root), *args],
+                             capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(result.stdout)
+            self.assertIn("--focus" if "--role" in args else "--budget", result.stderr)
+
+    def test_only_optional_reference_may_be_omitted_from_review(self):
+        self.save_task("package", "Linux package")
+        output = self.run_context("--focus", "package", "--role", "reviewer", "--budget", "25")
+        self.assertIn("References omitted", output)
+        self.assertIn("Launch the AppImage", output)
+        self.assertNotIn("Use export.cfg", output)
+
     def test_symlinked_record_does_not_read_external_content(self):
         outside = self.workspace / "outside.md"
         outside.write_text("External record sentinel.", encoding="utf-8")

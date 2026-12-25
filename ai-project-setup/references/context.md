@@ -36,3 +36,14 @@ python3 "$SKILL_DIR/scripts/context.py" "$PROJECT_ROOT" --task delegate --budget
 Use `resume` for current state, `plan` for project locations and decisions, `tools` for access checks and `delegate` for work boundaries. Give each worker its scope, constraints, inputs, acceptance check and relevant excerpts. Avoid copying chat history or entire tool logs.
 
 When active records exceed the useful budget, extract completed milestones into dated Markdown under `docs/ai/archive/`. Preserve evidence, fix relative links and link the archive from its former location. Verify the copy before removing completed entries from active records. Keep open blockers and current decisions accessible. Split growing reference topics by task and link them from the project map. Before compaction, session end or a model switch, persist the next action and pending checks.
+
+## Hand off a named assignment
+
+Read applicable AGENTS.md files directly. The reader reserves any active `## Project choices` and `## Shared constraints` sections of PROJECT.md on every route. Put cross-task requirements there, including limits on tools and editable paths. Keep unrelated choices under other headings. For older layouts, inspect the equivalent sections manually.
+
+```sh
+python3 "$SKILL_DIR/scripts/context.py" "$PROJECT_ROOT" --focus packaging --role implementer
+python3 "$SKILL_DIR/scripts/context.py" "$PROJECT_ROOT" --focus packaging --role reviewer
+```
+
+Both briefs include the selected task's scope, status, constraints and acceptance checks. An implementer gets the current action and task decisions. A reviewer gets a read-only assignment without the author's proposed next step or conclusions. Supply the actual diff and required evidence separately. If a reference is omitted, read it at the indicated source. If the required material exceeds the budget, increase `--budget` or read the original records before proceeding. Never trim a constraint to fit.
