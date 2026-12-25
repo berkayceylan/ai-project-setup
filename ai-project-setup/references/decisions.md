@@ -22,6 +22,8 @@ During transfer, distinguish committed changes, pending files in the shared copy
 
 ## Maintain the record
 
+Focused context skips damaged entries explicitly assigned to other tasks. If a record has no readable task assignment, inspect the warning before acting. A malformed matching entry blocks the brief. Use the unfiltered list to check all records.
+
 The helper creates `docs/ai/decisions/ID.md` only when requested. IDs follow the same portable rules as task IDs. Each field is a nonempty single line. Use a new ID when the decision changes. After review, move the superseded record into the dated archive, link it from the replacement and update the project map. The helper never overwrites a decision.
 
 Without Python, keep the same information in PROJECT.md or use this exact optional Markdown layout with a final newline.

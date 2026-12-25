@@ -229,12 +229,14 @@ def input_evidence(inputs, issues):
     return inputs
 
 
-def read_start(directory):
+def read_start(directory, task=None):
     data = read_record(directory, "start.json")
     try:
         if data["run_id"] != directory.name:
             raise ValueError("Mismatched run ID.")
         label(data["task"], "Task")
+        if task is not None and data["task"] != task:
+            return None
         label(data["check"], "Check")
         if data["environment"] is not None:
             label(data["environment"], "Environment")
@@ -353,8 +355,8 @@ def report(root, task=None, environment=None):
     last_pass = {}
     for run_id in records(directory):
         run = directory / run_id
-        started = read_start(run)
-        if task is not None and started["task"] != task:
+        started = read_start(run, task)
+        if started is None:
             continue
         ended = read_finish(run / "finish", started)
         key = (started["task"], started["check"])

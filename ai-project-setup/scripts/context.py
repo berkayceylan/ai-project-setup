@@ -198,8 +198,8 @@ ROLES = {
 }
 
 
-def decision_lines(root, task_id):
-    for record in decisions.list_decisions(root, task_id):
+def decision_lines(root, task_id, notes):
+    for record in decisions.list_decisions(root, task_id, warnings=notes):
         scope = "local, recheck before applying" if record["scope"] == "local" else "project"
         yield (f"- {record['id']} ({scope}) — {record['choice']} "
                f"Why: {record['why']} Revisit: {record['revisit']} Reference: {record['reference']}")
@@ -222,13 +222,13 @@ def focused(root, query, budget, role=None, environment=None):
     name = f"docs/ai/tasks/{task_id}.md"
     shared, _ = project_sections(root)
     body, remaining = reserve(shared, budget)
-    for source, lines in (("decisions", list(decision_lines(root, task_id))),
+    notes = [f"Task {task_id} · revision {revision}"]
+    for source, lines in (("decisions", list(decision_lines(root, task_id, notes))),
                           ("verification", list(verification_lines(root, task_id, environment)))):
         if lines:
             remaining -= sum(len(line.split()) for line in lines)
             body.extend([f"<!-- Source: docs/ai/{source}/ -->", *lines])
     body.append(f"<!-- Source: {name} -->")
-    notes = [f"Task {task_id} · revision {revision}"]
     fields = ("title", "status", "scope", "constraints") + ROLES[role or "implementer"]
     if role:
         notes.append(f"Role: {role}" + (" (read-only)" if role == "reviewer" else ""))

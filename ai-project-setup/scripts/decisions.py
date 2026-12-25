@@ -76,7 +76,7 @@ def parse(data, path):
     raise ValueError(f"unrecognized decision record at {path}, preserve and review the existing notes manually")
 
 
-def list_decisions(root: Path, task=None) -> list[dict]:
+def list_decisions(root: Path, task=None, warnings=None) -> list[dict]:
     """Return decisions ordered by ID, optionally filtered by an exact task ID."""
     if task is not None:
         check_id(task, "task")
@@ -88,7 +88,21 @@ def list_decisions(root: Path, task=None) -> list[dict]:
     for decision_id in sorted(names):
         path = record_path(directory, decision_id, names)
         data, _ = read_record(path)
-        values = parse(data, path)
+        try:
+            values = parse(data, path)
+        except ValueError:
+            # A damaged body can still have an unambiguous routing header.
+            prefix = (HEADER + "- **Tasks** — ").encode()
+            raw = data.replace(b"\r\n", b"\n")
+            tasks = raw[len(prefix):].split(b"\n", 1)[0].decode("utf-8", "replace").split(", ")
+            if task is None or task in tasks:
+                raise
+            if raw.startswith(prefix) and all(valid_id(item) for item in tasks):
+                continue
+            if warnings is None:
+                raise
+            warnings.append(f"Unscoped damaged decision {path.name}. Inspect before acting.")
+            continue
         if task is None or task in values["tasks"]:
             decisions.append({"id": decision_id, **values})
     return decisions

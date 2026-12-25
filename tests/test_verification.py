@@ -246,6 +246,16 @@ class VerificationTest(unittest.TestCase):
         error = self.run_script("report", success=False)
         self.assertIn("Invalid verification finish record", error.stderr)
 
+    def test_invalid_inputs_on_another_task_do_not_block_focused_report(self):
+        run = self.start()
+        path = self.records / run / "start.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["inputs"] = {}
+        path.write_text(json.dumps(data), encoding="utf-8")
+        self.assertEqual(self.report("--task", "other"), {})
+        self.run_script("report", "--task", "task1", success=False)
+        self.run_script("report", success=False)
+
     def test_empty_report_is_read_only(self):
         self.assertEqual(self.report(), {})
         self.assertIn("No verification runs", self.run_script("report").stdout)

@@ -164,6 +164,24 @@ class ContextTest(unittest.TestCase):
                 self.assertIn(value, output)
             self.assertNotIn("unrelated", output)
 
+    def test_unrelated_damage_does_not_hide_the_selected_checkpoint(self):
+        self.save_task("package", "Linux package")
+        decisions = self.records / "decisions"
+        decisions.mkdir()
+        record = decisions / "menu.md"
+        header = "# Decision record\n<!-- ai-project-setup:decision-v1 -->\n\n- **Tasks** — "
+        record.write_text(header + "menu\nBroken.", encoding="utf-8")
+        self.assertIn("Linux package", self.run_context("--focus", "package"))
+        record.write_bytes(b"damaged")
+        output = self.run_context("--focus", "package")
+        self.assertIn("Linux package", output)
+        self.assertIn("Inspect before acting", output)
+        record.write_text(header + "package\nBroken.", encoding="utf-8")
+        result = run_cli([sys.executable, str(SCRIPT), str(self.root), "--focus", "package"],
+                         text=True, capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(result.stdout)
+
     def test_roles_share_constraints_without_leaking_implementation_notes(self):
         self.save_task("package", "Linux package")
         self.put("PROJECT.md", "## Project choices\nUse Python.\n## Shared constraints\n"
