@@ -117,7 +117,15 @@ def read_input(root, path):
     if not stat.S_ISREG(before.st_mode):
         raise ValueError("Expected a regular file.")
     with os.fdopen(os.open(current, flags | no_follow), "rb") as stream:
-        return hash_input(stream, before)
+        # Windows path and handle timestamps can use different semantics. Compare
+        # identity across APIs, then compare timestamps within each API only.
+        opened = os.fstat(stream.fileno())
+        if not os.path.samestat(before, opened):
+            raise ValueError("File replaced while it was being opened.")
+        result = hash_input(stream, opened)
+        if linked(current) or observed_state(current.lstat()) != observed_state(before):
+            raise ValueError("Input path changed while it was being read.")
+        return result
 
 
 def hash_input(stream, before):

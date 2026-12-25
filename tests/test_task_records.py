@@ -88,12 +88,13 @@ class TaskRecordTests(unittest.TestCase):
         self.save()
         other = self.directory / "unrelated.md"
         other.write_text("# Manual notes\n", encoding="utf-8")
+        original = other.read_bytes()
 
         self.assertEqual(task_records.select(self.root, "report"), "report")
         self.assertEqual(task_records.load(self.root, "report")[0], VALUES)
         with self.assertRaisesRegex(ValueError, "unrecognized task checkpoint"):
             task_records.available(self.root)
-        self.assertEqual(other.read_bytes(), b"# Manual notes\n")
+        self.assertEqual(other.read_bytes(), original)
 
     def test_invalid_ids_and_fields_do_not_create_task_directory(self):
         for task_id in ("", "../report", "a/b", "a\\b", "Report", "report.md", "draft--report",

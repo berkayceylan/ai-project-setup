@@ -9,6 +9,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from cli_support import run_cli, symlink_or_skip
 
@@ -183,6 +184,30 @@ class VerificationTest(unittest.TestCase):
             runs = list(pool.map(lambda _: self.start(), range(3)))
         self.assertEqual(len({run.split("-")[0] for run in runs}), 3)
         self.assertEqual(self.report()["build"]["run_id"], max(runs))
+
+    def test_path_and_handle_timestamps_are_compared_with_the_same_api(self):
+        sys.path.insert(0, str(SCRIPT.parent))
+        try:
+            import verification
+        finally:
+            sys.path.pop(0)
+        real_stat = Path.lstat
+        actual = self.config.stat()
+        path_time = actual.st_ctime_ns + 1000000000
+
+        def path_stat(path):
+            result = real_stat(path)
+            if path == self.config:
+                from types import SimpleNamespace
+                return SimpleNamespace(st_dev=result.st_dev, st_ino=result.st_ino,
+                                       st_mode=result.st_mode, st_size=result.st_size,
+                                       st_mtime_ns=result.st_mtime_ns, st_ctime_ns=path_time,
+                                       st_file_attributes=getattr(result, "st_file_attributes", 0))
+            return result
+
+        with patch.object(os, "supports_dir_fd", set()), patch.object(Path, "lstat", path_stat):
+            evidence = verification.read_input(self.root, self.config.name)
+        self.assertEqual(evidence["sha256"], hashlib.sha256(self.config.read_bytes()).hexdigest())
 
     def test_refuses_linked_storage(self):
         outside = self.root.with_name("outside")
