@@ -8,31 +8,55 @@ import re
 import subprocess
 import sys
 import time
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 REPO = "berkayceylan/ai-project-setup"
 ROOT = "https://github.com/" + REPO
 SKILL = "ai-project-setup"
 SKILLS = f"https://www.skills.sh/{REPO}/{SKILL}"
+AWESOME = f"https://www.awesomeskills.dev/en/skill/{SKILL}-{SKILL}"
+AGENTSKILL = f"https://agentskill.sh/@{REPO}"
 MP = "https://skillsmp.com/api/v1/skills/search?creator=berkayceylan&q=ai-project-setup"
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
 
 
 def fetch(url, key=None):
     headers = {"User-Agent": "ai-project-setup-index-check"}
+    opener = urlopen
     if key:
+        # Never forward a directory credential to a redirect target.
+        if url != MP:
+            raise ValueError("Unexpected authenticated URL")
         headers["Authorization"] = "Bearer " + key
-    with urlopen(Request(url, headers=headers), timeout=12) as response:
+        opener = build_opener(NoRedirect).open
+    with opener(Request(url, headers=headers), timeout=15) as response:
         return response.read(2_000_000).decode("utf-8")
 
 
 def page_status(page, tag):
-    text = " ".join(html.unescape(re.sub("<[^>]+>", " ", page)).split())
-    if REPO not in text and ROOT not in page:
+    page = re.sub(r"<(script|style|noscript)\b[^>]*>.*?</\1>", " ", page, flags=re.I | re.S)
+    if not re.search(r"""<a\b[^>]*\bhref=["']""" + re.escape(ROOT) + r"""(?:/|["'])""", page):
         return "repository match unconfirmed"
+    text = " ".join(html.unescape(re.sub("<[^>]+>", " ", page)).split())
     match = re.search(r"AI Project Setup · (v\d+\.\d+\.\d+)", text)
     if not match:
         return "page found, indexed version unavailable"
     return "verified " + tag if match[1] == tag else "index still shows " + match[1]
+
+
+def agentskill(tag):
+    data = json.loads(fetch("https://agentskill.sh/api/skills/" + REPO.replace("/", "%2F")))["data"]
+    if (data.get("repositoryUrl") != ROOT or data.get("githubPath") != SKILL + "/SKILL.md"
+            or not data.get("isActive")):
+        return "active repository match unconfirmed"
+    source = fetch(f"https://raw.githubusercontent.com/{REPO}/{tag}/{SKILL}/SKILL.md")
+    if data.get("skillMd") == source and f"# AI Project Setup · {tag}\n" in source:
+        return "verified " + tag + " (SKILL.md)"
+    return "indexed source differs from the release"
 
 
 def skillsmp(tag):
@@ -73,23 +97,36 @@ CHECKS = {
     "skills.sh": (SKILLS, lambda tag: page_status(fetch(SKILLS), tag)),
     "skills.sh search": ("https://www.skills.sh/?q=ai-project-setup", skills_search),
     "SkillsMP": (MP, skillsmp),
+    "Awesome Skills": (AWESOME, lambda tag: page_status(fetch(AWESOME), tag)),
+    "AgentSkill.sh": (AGENTSKILL, agentskill),
 }
 
 
-def indexes():
+def indexes(followup=False):
     report = {}
     for name, (_, probe) in CHECKS.items():
         for attempt in range(2):
             try:
                 report[name] = probe(os.environ["RELEASE_TAG"])
                 break
-            except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
+            except (OSError, ValueError, AttributeError, KeyError, TypeError, subprocess.SubprocessError) as error:
                 report[name] = "unverified (" + type(error).__name__ + ")"
                 if not attempt:
                     time.sleep(2)
         print(name, report[name])
+    if followup:
+        tag = os.environ["RELEASE_TAG"]
+        rows = [f"# [Directory checks · {tag}]({ROOT}/releases/tag/{tag})", "",
+                "| Channel | Outcome |", "| --- | --- |", *index_rows(report)]
+        Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text("\n".join(rows) + "\n", encoding="utf-8")
+        return
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
         print("report=" + json.dumps(report), file=output)
+
+
+def index_rows(results):
+    for name, (link, _) in CHECKS.items():
+        yield f"| [{name}]({link}) | {results.get(name, 'not checked')} |"
 
 
 def summary():
@@ -114,9 +151,7 @@ def summary():
         lines.append(f"| [GitHub Release]({release}) | Published · [ZIP]({release.replace('/tag/', '/download/')}/ai-project-setup.zip) · [checksums]({release.replace('/tag/', '/download/')}/SHA256SUMS) |")
     else:
         lines.append(f"| [GitHub Releases]({ROOT}/releases) | {jobs['publish']['result']} |")
-    results = report("verify", "indexes")
-    for name, (link, _) in CHECKS.items():
-        lines.append(f"| [{name}]({link}) | {results.get(name, 'not checked')} |")
+    lines.extend(index_rows(report("verify", "indexes")))
     lines += [
         f"| [Claude Code marketplace]({ROOT}/tree/main/.claude-plugin) | {'Manifest published' if published else 'No publication confirmed'} |",
         "| [Skillboard](https://www.skillboard.lol/submit) and [FindSkills](https://findskills.co/submit/) | Review via source URL, no automated publication receipt |",
@@ -129,4 +164,7 @@ def summary():
 
 
 if __name__ == "__main__":
-    {"indexes": indexes, "summary": summary}[sys.argv[1]]()
+    if sys.argv[1] == "summary":
+        summary()
+    else:
+        indexes(followup=sys.argv[1] == "followup")
