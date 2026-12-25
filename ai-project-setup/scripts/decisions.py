@@ -96,9 +96,10 @@ def parse(data, path):
     raise ValueError(f"unrecognized decision record at {path}, preserve and review the existing notes manually")
 
 
-def read_decisions(directory, names, task, warnings):
+def read_decisions(directory, names, task, warnings, scan=None):
     records = {}
-    for decision_id in sorted(names):
+    candidates = scan.select('decisions', names, task) if scan else names
+    for decision_id in sorted(candidates):
         path = record_path(directory, decision_id, names)
         data, _ = read_record(path)
         try:
@@ -164,12 +165,12 @@ def successor_links(records, selected):
     return successors
 
 
-def decision_history(directory, task=None, warnings=None):
+def decision_history(directory, task=None, warnings=None, scan=None):
     retirements = directory / "retirements"
     # A retirement cannot precede creation of its decision by a cooperating writer.
     retired_names = retirement_names(retirements)
     names = names_by_task(directory)
-    records = read_decisions(directory, names, task, warnings)
+    records = read_decisions(directory, names, task, warnings, scan)
     selected = {decision_id: record for decision_id, record in records.items()
                 if task is None or task in record["tasks"]}
     successors = successor_links(records, selected)
@@ -187,17 +188,20 @@ def decision_history(directory, task=None, warnings=None):
             record.update(state="superseded", superseded_by=successors[decision_id])
         else:
             record.setdefault("state", "active")
+    if scan:
+        scan.stats["relevant"] += len(selected)
+        scan.stats["inactive_decisions"] = sum(row["state"] != "active" for row in selected.values())
     return selected
 
 
-def list_decisions(root: Path, task=None, warnings=None, *, history=False) -> list[dict]:
+def list_decisions(root: Path, task=None, warnings=None, *, history=False, scan=None) -> list[dict]:
     """Return decisions ordered by ID, optionally including lifecycle history."""
     if task is not None:
         check_id(task, "task")
     directory = decision_directory(root)
     if directory is None:
         return []
-    records = decision_history(directory, task, warnings)
+    records = decision_history(directory, task, warnings, scan)
     if history:
         return [{"id": decision_id, **record} for decision_id, record in records.items()]
     return [{"id": decision_id, **{key: record[key] for key in (LABELS | TOPIC) if key in record}}

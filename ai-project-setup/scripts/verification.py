@@ -435,7 +435,7 @@ def environments(pairs):
     return result
 
 
-def report(root, task=None, environment=None, overrides=None, *, binding=False):
+def report(root, task=None, environment=None, overrides=None, *, binding=False, scan=None):
     """Return one current row per task and check, with the most recent valid pass."""
     if task is not None:
         label(task, "Task")
@@ -445,11 +445,14 @@ def report(root, task=None, environment=None, overrides=None, *, binding=False):
     directory = record_dir(root)
     latest = {}
     last_pass = {}
-    for run_id in records(directory):
+    names = records(directory)
+    for run_id in (scan.select("runs", names, task) if scan else names):
         run = directory / run_id
         started = read_start(run, task)
         if started is None:
             continue
+        if scan:
+            scan.stats["relevant"] += 1
         ended = read_finish(run / "finish", started)
         key = (started["task"], started["check"])
         current = {"start": started, "finish": ended}

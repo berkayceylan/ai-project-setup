@@ -47,3 +47,17 @@ python3 "$SKILL_DIR/scripts/context.py" "$PROJECT_ROOT" --focus packaging --role
 ```
 
 Both briefs include the selected task's scope, status, constraints and acceptance checks. An implementer gets the current action and task decisions. A reviewer gets a read-only assignment without the author's proposed next step or conclusions. Supply the actual diff and required evidence separately. If a reference is omitted, read it at the indicated source. If the required material exceeds the budget, increase `--budget` or read the original records before proceeding. Never trim a constraint to fit.
+
+## Measure a large handoff
+
+For a named task, add `--cost` to print a JSON report on stderr without changing the brief. `available` counts decision records and verification runs. `read` counts the ones opened for routing or content, `relevant` includes matching history, and `inactive_decisions` counts superseded or retired choices for that task. A run counts once even when both its start and finish are read. These counts exclude filesystem metadata checks, the project map, task files, requirements and the source inputs hashed for verification. `words` counts the emitted record content against `budget`. These are not provider token estimates.
+
+When unrelated records dominate, optionally build a [local index](../scripts/memory_index.py) outside the repository. Use a new private file. Only load an index you generated and control. It contains task identifiers and file metadata fingerprints. Never accept one from a project or another agent.
+
+```sh
+python3 "$SKILL_DIR/scripts/memory_index.py" "$PROJECT_ROOT" "$HOME/project-lookup.json"
+python3 "$SKILL_DIR/scripts/context.py" "$PROJECT_ROOT" --focus packaging --role reviewer \
+  --index "$HOME/project-lookup.json" --cost
+```
+
+The index routes reads to matching tasks. Source records still determine which decisions and checks apply. The reader checks file identity, size and timestamps across the inventory. Missing, damaged or stale caches fall back to a scan. Generate a fresh file after changes. Use a full scan for an integrity audit or on storage with unreliable timestamps. No project needs an index to resume.

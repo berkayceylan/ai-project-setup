@@ -2,6 +2,7 @@
 """Read a task-specific Markdown extract from standard project records."""
 
 import argparse
+import json
 from pathlib import Path
 import re
 import sys
@@ -198,15 +199,15 @@ ROLES = {
 }
 
 
-def decision_lines(root, task_id, notes):
-    for record in decisions.list_decisions(root, task_id, warnings=notes):
+def decision_lines(root, task_id, notes, scan):
+    for record in decisions.list_decisions(root, task_id, warnings=notes, scan=scan):
         scope = "local, recheck before applying" if record["scope"] == "local" else "project"
         yield (f"- {record['id']} ({scope}) — {record['choice']} "
                f"Why: {record['why']} Revisit: {record['revisit']} Reference: {record['reference']}")
 
 
-def verification_lines(root, task_id, environment, overrides):
-    for row in verification.report(root, task_id, environment, overrides):
+def verification_lines(root, task_id, environment, overrides, scan):
+    for row in verification.report(root, task_id, environment, overrides, scan=scan):
         previous = row["last_pass"]
         line = f"- {row['check']} — {row['status']} ({verification.action(row)}). {row['reason']}"
         if row["requirement"]:
@@ -223,15 +224,15 @@ def verification_lines(root, task_id, environment, overrides):
         yield line
 
 
-def focused(root, query, budget, role=None, environment=None, overrides=None):
+def focused(root, query, budget, role=None, environment=None, overrides=None, scan=None):
     task_id = task_records.select(root, query)
     values, revision = task_records.load(root, task_id)
     name = f"docs/ai/tasks/{task_id}.md"
     shared, _ = project_sections(root)
     body, remaining = reserve(shared, budget)
     notes = [f"Task {task_id} · revision {revision}"]
-    for source, lines in (("decisions", list(decision_lines(root, task_id, notes))),
-                          ("verification", list(verification_lines(root, task_id, environment, overrides)))):
+    for source, lines in (("decisions", list(decision_lines(root, task_id, notes, scan))),
+                          ("verification", list(verification_lines(root, task_id, environment, overrides, scan)))):
         if lines:
             remaining -= sum(len(line.split()) for line in lines)
             body.extend([f"<!-- Source: docs/ai/{source}/ -->", *lines])
@@ -267,6 +268,8 @@ def main():
     parser.add_argument("--focus", help="resume a specific task by ID or unambiguous title fragment")
     parser.add_argument("--environment", help="current verification environment label for --focus")
     parser.add_argument("--check-environment", action="append", metavar="CHECK=LABEL")
+    parser.add_argument("--cost", action="store_true", help="print focused read counts as JSON on stderr")
+    parser.add_argument("--index", type=Path, help="explicit local lookup outside the project")
     parser.add_argument("--role", choices=ROLES, help="select a focused implementation or review brief")
     parser.add_argument("--settings", type=Path, help="local preferences")
     parser.add_argument("--budget", type=positive_words, metavar="WORDS",
@@ -284,12 +287,20 @@ def main():
         parser.error("--focus requires resume or delegate")
     if (args.check_environment or args.environment is not None) and args.focus is None:
         parser.error("--environment requires --focus")
+    if (args.cost or args.index) and args.focus is None:
+        parser.error("--cost and --index require --focus")
     if args.role and args.focus is None:
         parser.error("--role requires --focus")
     try:
         if args.focus is not None:
-            body, notes, used = focused(args.root.resolve(), args.focus, args.budget, args.role, args.environment,
-                                       verification.environments(args.check_environment))
+            scan = None
+            if args.cost or args.index:
+                from memory_index import Scan
+                scan = Scan(args.root.resolve(), args.index)
+            body, notes, used = focused(args.root.resolve(), args.focus, args.budget, args.role,
+                                       args.environment, verification.environments(args.check_environment), scan)
+            if args.cost:
+                print(json.dumps(dict(scan.stats, words=used, budget=args.budget)), file=sys.stderr)
         else:
             body, notes, used = extract(args.root.resolve(), args.task, args.budget)
     except (ValueError, OSError) as exc:
