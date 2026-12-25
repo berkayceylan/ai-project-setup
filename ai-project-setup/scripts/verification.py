@@ -19,13 +19,14 @@ if __name__ == "__main__":
     sys.dont_write_bytecode = True
 
 from portable import configure_output, linked
+from task_records import locked
 
 
 RECORDS = ("docs", "ai", "verification")
 LABEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,79}")
 RUN_ID = re.compile(r"[0-9]{20}-[0-9a-f]{32}")
 DIGEST = re.compile(r"[0-9a-f]{64}")
-DEVICE = re.compile(r"CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³]", re.I)
+DEVICE = re.compile(r"CON|CONIN\$|CONOUT\$|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³]", re.I)
 RESULTS = ("passed", "failed", "interrupted")
 
 
@@ -152,12 +153,13 @@ def snapshot(root, paths, strict=False):
 def record_dir(root, create=False):
     directory = root
     for part in RECORDS:
-        if create:
-            (directory / part).mkdir(exist_ok=True)
         try:
             directory = directory / entry_in(directory, part)
         except FileNotFoundError:
-            return None
+            if not create:
+                return None
+            (directory / part).mkdir(exist_ok=True)
+            directory = directory / entry_in(directory, part)
         if linked(directory) or not directory.is_dir():
             raise ValueError("Verification storage must use real directories.")
     return directory
@@ -281,13 +283,14 @@ def start(root, task, check, paths, environment=None, how=None):
     description(how)
     inputs = snapshot(root, input_paths(paths), strict=True)
     directory = record_dir(root, create=True)
-    existing = records(directory)
-    previous = int(existing[-1].split("-", 1)[0]) if existing else 0
-    run_id = f"{max(time.time_ns(), previous + 1):020d}-{uuid.uuid4().hex}"
-    evidence = {"schema": 1, "run_id": run_id, "task": task, "check": check,
-                "started_at": now(), "environment": environment, "how": how,
-                "inputs": inputs}
-    publish(directory, run_id, "start.json", evidence)
+    with locked(directory, "verification"):
+        existing = records(directory)
+        previous = int(existing[-1].split("-", 1)[0]) if existing else 0
+        run_id = f"{max(time.time_ns(), previous + 1):020d}-{uuid.uuid4().hex}"
+        evidence = {"schema": 1, "run_id": run_id, "task": task, "check": check,
+                    "started_at": now(), "environment": environment, "how": how,
+                    "inputs": inputs}
+        publish(directory, run_id, "start.json", evidence)
     return run_id
 
 

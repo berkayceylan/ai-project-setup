@@ -100,8 +100,20 @@ def project_sections(root):
         return [], None
     regular, shared = [], []
     fence = archive = None
-    protect = False
+    protect = comment = False
     for line in content.splitlines():
+        if not fence and (comment or not FENCE.match(line)):
+            # An example inside an HTML comment must never become an active policy.
+            visible = ""
+            while line:
+                if comment:
+                    _, end, line = line.partition("-->")
+                    comment = not end
+                else:
+                    part, start, line = line.partition("<!--")
+                    visible += part
+                    comment = bool(start)
+            line = visible
         if fence:
             end = FENCE.match(line)
             if end and end[1].startswith(fence) and not end[2].strip():
@@ -130,13 +142,15 @@ def reserve(shared, budget):
 
 
 def extract(root, task, budget):
+    notes = []
+    records = list(ROUTES[task])
     try:
         shared, project = project_sections(root)
     except (OSError, ValueError) as error:
-        return [], [f"Cannot read shared constraints ({error}). Inspect PROJECT.md before acting."], 0
+        notes.append(f"Cannot read shared constraints ({error}). Inspect PROJECT.md before acting.")
+        shared, project = [], None
+        records = [name for name in records if name != "PROJECT.md"]
     body, remaining = reserve(shared, budget)
-    notes = []
-    records = list(ROUTES[task])
     for name in records:
         try:
             if name == "PROJECT.md":

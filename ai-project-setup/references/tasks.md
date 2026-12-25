@@ -19,6 +19,6 @@ python3 "$SKILL_DIR/scripts/task_records.py" . save --id linux-package --expect 
 python3 "$SKILL_DIR/scripts/context.py" . --focus packaging
 ```
 
-For an update, use `show ID` or the focused context to read the revision **before** work. Pass that revision instead of `new` with all updated fields. Cooperating writers use a short exclusive lock and compare the stored revision. If another session saved first, keep your changes separately, read its result and reconcile. Leave unfamiliar formats and busy locks intact. Never share private settings or credentials.
+For an update, use `show ID` or the focused context to read the revision **before** work. Pass that revision instead of `new` with all updated fields. Cooperating writers use a short exclusive lock and compare the stored revision. If another session saved first, keep your changes separately, read its result and reconcile. Leave unfamiliar formats and busy locks intact. After a hard stop, confirm with all writers that the process is gone before an authorized owner removes the exact empty lock directory reported by the helper. Re-read the current revision before retrying. Never share private settings or credentials.
 
 Without Python, read the matching Markdown file and preserve its labels. Compare its original contents before writing and serialize edits through one owner. For separate Git worktrees, integrate the checkpoint with its change and resolve conflicts explicitly. A local lock cannot coordinate separate copies.

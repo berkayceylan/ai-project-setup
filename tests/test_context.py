@@ -179,6 +179,23 @@ class ContextTest(unittest.TestCase):
             for value in ("Preserve the ABI", "Rebuild"):
                 self.assertEqual(value in output, role == "implementer")
 
+    def test_comments_are_not_shared_policy(self):
+        self.save_task("package", "Linux package")
+        self.put("PROJECT.md", "<!-- Draft\n## Shared constraints\nRejected idea.\n-->\n"
+                 "## Project choices\nReal policy. <!-- former policy -->\n")
+        for flags in ((), ("--focus", "package")):
+            output = self.run_context(*flags)
+            self.assertIn("Real policy.", output)
+            self.assertNotIn("Rejected idea.", output)
+            self.assertNotIn("former policy", output)
+
+    def test_corrupt_map_warns_but_preserves_the_tool_inventory(self):
+        (self.records / "PROJECT.md").write_bytes(b"\xff")
+        self.put("TOOLS.md", "Current access.")
+        output = self.run_context("--task", "tools")
+        self.assertIn("Cannot read shared constraints", output)
+        self.assertIn("Current access.", output)
+
     def test_reserved_policy_precedes_optional_content_on_all_routes(self):
         self.put("HANDOFF.md", "optional " * 20)
         self.put("PROJECT.md", "Old prose.\n## Shared constraints\nMust stay.\n")

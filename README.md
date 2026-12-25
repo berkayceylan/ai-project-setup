@@ -165,6 +165,15 @@ The skill combines [six project profiles](ai-project-setup/references/profiles.m
 
 An audit-only request leaves the repository untouched. Setting `tools` to `audit` during setup still allows the setup records to be written.
 
+### Resume without the previous chat
+
+A single project can keep using the five records above. No migration is required. Add [task checkpoints](ai-project-setup/references/tasks.md) when sessions work in parallel. For example, ask “Resume Linux packaging as a reviewer. Show the acceptance checks, which results still hold and which fixes only existed on the last machine.”
+
+- [Role-specific briefs](ai-project-setup/references/context.md) reserve the shared rules first. A brief stops if the required context cannot fit.
+- [Verification records](ai-project-setup/references/verification.md) compare declared inputs and environment labels. An interrupted rebuild preserves the earlier pass as history. An unrelated passing check can still be reused.
+- [Decision records](ai-project-setup/references/decisions.md) keep a fix, its rationale and when to reconsider it together. Record a local override once and reassess it after switching machines.
+- [Rehearse a handoff](ai-project-setup/references/transfer.md) using a fresh reader and a repeatable offline exercise. Compare its answers with the current files.
+
 ## Working across hosts
 
 [Check session capabilities](ai-project-setup/references/capabilities.md) again after switching agents. A [session plan](ai-project-setup/references/fallbacks.md) can limit work to verified controls without changing saved preferences. A missing dispatcher leaves unpinned work with the lead. A required model stays blocked until available. Use the [read-only audit](ai-project-setup/references/audit.md) with `--host` to check instruction discovery separately.

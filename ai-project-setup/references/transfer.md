@@ -19,3 +19,21 @@ When allowed, use an independent worker with no inherited conversation and a dis
 > Read the project's AGENTS.md and linked records. Without changing files, identify the latest verified result, next action, allowed paths, blockers or failed attempts and the check that proves completion. Point to your evidence.
 
 Compare its response against the actual tree and acceptance criteria. Report missing context and correct the canonical record if authorized. Repeat only after a material correction. A local self-check is useful when workers are disabled. Label it accurately. Only claim cross-model validation when different models actually performed the two sessions.
+
+## Repeat a named handoff
+
+For a project with [task checkpoints](tasks.md), use the [rehearsal helper](../scripts/rehearsal.py). It reads the current records, runs no project commands and contacts no service. Work against a stable disposable copy. Keep the independent reader's response outside the copy.
+
+```sh
+python3 "$SKILL_DIR/scripts/rehearsal.py" "$PROJECT_ROOT" --focus packaging --environment linux
+# Give a fresh reader only the project root and the printed prompt.
+# Save its unedited JSON reply as answers.json outside the project.
+python3 "$SKILL_DIR/scripts/rehearsal.py" "$PROJECT_ROOT" --focus packaging --environment linux \
+  --answers answers.json
+```
+
+The grader checks task identity, status, scope, constraints, next action, acceptance, which checks can be reused, which need a rerun, unresolved attempts, earlier pass IDs and the reasons and revisit criteria for project and local decisions. It reads the inputs again when grading. A mismatch can indicate a changed project, missing context or an inaccurate response. Inspect the named fields and compare with the original evidence. Never give the reader the answer key.
+
+Exit code 0 means the prompt was generated or the supplied answer matched. Code 1 identifies mismatched fields. Code 2 means invalid input or unreadable records. A match tests recovery of recorded facts. Check actual ownership, shared policy, referenced files and permission to proceed separately. Only call this an independent rehearsal if the reader really started without the prior chat.
+
+From a source checkout, create an offline exercise with `python3 -B tests/test_rehearsal.py --demo /path/to/new-directory`. Supply a path that does not exist. Set `PROJECT_ROOT` to that directory and run the two commands above. The exercise uses synthetic check results. No real build is required.

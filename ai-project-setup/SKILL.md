@@ -22,7 +22,7 @@ Load only the modules needed for the request. Resolve helper paths from this ski
 
 - For installation, invocation or a missing skill, see the [platform guide](references/platforms.md). Do not run project setup just to explain installation.
 - For a health check, follow [the read-only audit](references/audit.md) and stop after reporting. Do not run setup. The tool audit option during onboarding has separate scope.
-- For a model change or clean-context test, follow [session transfer](references/transfer.md). Respect the owner's requested scope and skip unrelated setup steps.
+- For a model change or clean-context test, follow [session transfer](references/transfer.md). For named tasks, rehearse the handoff against the current files with a fresh reader. Respect the owner's requested scope and skip unrelated setup steps.
 - For configuration alone, use [personal defaults](references/context.md). Show the choices before project work and stop after configuring or explaining them. Never create project files for a preferences-only request.
 - For a new setup or refresh, use [setup options and templates](references/setup.md). Resolve settings before discovery and complete the records afterward. Ask about missing workflow choices together unless the owner requested defaults.
 - For personal defaults, scoped context or long projects, use [context management](references/context.md). Keep private preferences outside the repository.

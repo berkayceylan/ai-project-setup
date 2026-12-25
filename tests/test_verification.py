@@ -136,7 +136,7 @@ class VerificationTest(unittest.TestCase):
         examples = [
             ("../outside.txt",), ("/build.toml",), ("C:/build.toml",), ("C:build.toml",),
             ("folder/../build.toml",), ("folder//build.toml",), ("./build.toml",),
-            ("folder\\file",), ("folder/CON.txt",), ("folder/file. ",), ("folder",),
+            ("folder\\file",), ("folder/CON.txt",), ("CONIN$",), ("CONOUT$.ini",), ("folder/file. ",), ("folder",),
             ("build.toml", "build.toml"), ("build.toml", "BUILD.toml"),
             ("unknown/file", "UNKNOWN/other"),
             ("missing", "missing-other", "missing/child"),
@@ -169,6 +169,20 @@ class VerificationTest(unittest.TestCase):
         row = self.report()["build"]
         self.assertEqual(row["status"], "stale")
         self.assertIn("unreadable or unsafe", row["reason"])
+
+    def test_case_mismatch_does_not_create_an_alternate_directory(self):
+        (self.root / "Docs").mkdir()
+        before = set(os.listdir(self.root))
+        self.run_script("start", "--task", "task1", "--check", "build",
+                        "--input", "build.toml", success=False)
+        self.assertEqual(set(os.listdir(self.root)), before)
+        self.assertEqual(list((self.root / "Docs").iterdir()), [])
+
+    def test_simultaneous_starts_are_distinct_and_ordered(self):
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            runs = list(pool.map(lambda _: self.start(), range(3)))
+        self.assertEqual(len({run.split("-")[0] for run in runs}), 3)
+        self.assertEqual(self.report()["build"]["run_id"], max(runs))
 
     def test_refuses_linked_storage(self):
         outside = self.root.with_name("outside")
