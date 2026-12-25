@@ -1,0 +1,32 @@
+# Read-only project audit
+
+For an audit-only request, inspect and report without modifying the project or changing integrations. This differs from setup with `--tools audit`, which writes setup records but leaves integrations unchanged. Honor offline restrictions. Do not repair findings unless asked.
+
+## Check the records
+
+For the standard layout run [the auditor](../scripts/audit.py). It reads the project instructions and four active records. It never executes recorded commands or initiates connections.
+
+```sh
+python3 -B "$SKILL_DIR/scripts/audit.py" "$PROJECT_ROOT" --json --max-age-days 30
+```
+
+The default window for reviewing dated tool evidence is 30 days. Change it for the project. A host or dependency change warrants a fresh check regardless of the window. Exit 0 means the supplied checks passed, 1 flags review items, and 2 means a blocker or invalid input. Check stderr for argument errors. Omit `--json` for Markdown.
+
+The helper checks readable files, common local links, standard preference labels, unfinished scaffolds, the managed checkpoint, tool rows and newly detected profiles. For a custom layout, map roles to canonical files manually. Do not force migration to satisfy the helper.
+
+## Verify actual behavior
+
+1. Compare the project map to manifests, entry points and current changes. Review scoped instructions and equivalent vendor files for conflicting rules. Check ownership, dependency order, stale completed work, missing acceptance checks and obsolete decisions. Review the date and source of each critical claim individually.
+2. Follow [the tool checks](tool-checks.md) for the capabilities being audited. For live checks use only authorized read-only probes. Compare previously working MCP operations, browser control, plugin permissions, skills and local tools with the current milestone. Identify unused integrations without uninstalling them. Never treat a listing or a static pass as proof of connectivity.
+3. When useful, provide the observations in a temporary JSON file outside the project. Use names matching the first column in TOOLS.md. Re-run the auditor with `--probes PATH`. Report untested capabilities and distinguish optional failures from blockers. Required tools that are now verified still need their stale records reconciled.
+
+```json
+[
+  {"name":"Scene inspection","status":"blocked","needed":true,"required":true},
+  {"name":"Legacy preview","status":"unverified","needed":false,"required":false}
+]
+```
+
+Valid states are `verified`, `blocked` and `unverified`. A status is supplied evidence. No live probes run inside the helper. Use a clean workspace or an isolated copy for checks that create files. If writes are prohibited, leave such checks unverified.
+
+4. Verify [session continuity](transfer.md) when requested or at a model transition. Follow reported line references into TOOLS.md and explain the actual cause. Report impact, evidence, the least disruptive fix and the next step for each finding. Keep static results, live observations and independent verification separate. If the owner requests repairs, apply only agreed changes, preserve history and repeat the same audit.

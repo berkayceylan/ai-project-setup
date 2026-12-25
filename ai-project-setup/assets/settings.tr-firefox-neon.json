@@ -1,0 +1,13 @@
+{
+  "chat": "Turkish",
+  "project_language": "English",
+  "agents": "adaptive",
+  "parallel": "auto",
+  "external": "Gemini Neon (gemini-4-neon) via Antigravity in T3 Code, when authorized and available",
+  "browser": "Prefer Firefox, fall back to the internal browser",
+  "tools": "setup",
+  "context_words": 600,
+  "worktrees": "auto",
+  "mode": "balanced",
+  "max_retries": 1
+}

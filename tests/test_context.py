@@ -1,0 +1,112 @@
+"""Exercise the project context helper through its command-line interface."""
+
+from pathlib import Path
+import re
+import sys
+import tempfile
+import unittest
+
+from cli_support import run_cli, symlink_or_skip
+
+
+SCRIPT = Path(__file__).resolve().parents[1] / "ai-project-setup" / "scripts" / "context.py"
+
+
+class ContextTest(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.workspace = Path(temporary.name)
+        self.root = self.workspace / "project"
+        self.records = self.root / "docs" / "ai"
+        self.records.mkdir(parents=True)
+
+    def run_context(self, *args):
+        return run_cli(
+            [sys.executable, str(SCRIPT), str(self.root), *args],
+            text=True,
+            capture_output=True,
+            check=True,
+        ).stdout
+
+    def test_routes_prioritize_the_requested_records(self):
+        self.put("HANDOFF.md", "Current handoff result.")
+        self.put("WORK.md", "Current assignment.")
+        self.put("PROJECT.md", "Durable project decision.")
+        self.put("TOOLS.md", "Verified tool access.")
+        (self.root / "AGENTS.md").write_text("Agent instructions sentinel.", encoding="utf-8")
+
+        for task, expected in {
+            "resume": ("HANDOFF.md", "PROJECT.md"),
+            "plan": ("PROJECT.md", "WORK.md"),
+            "tools": ("TOOLS.md",),
+            "delegate": ("WORK.md", "PROJECT.md"),
+        }.items():
+            with self.subTest(task=task):
+                output = self.run_context("--task", task)
+                self.assertEqual(tuple(re.findall(r"<!-- Source: docs/ai/(.*?) -->", output)),
+                                 expected)
+                self.assertNotIn("Agent instructions sentinel.", output)
+
+    def test_body_budget_and_whole_paragraphs(self):
+        self.put("HANDOFF.md", "## Handoff\n\nSave the current result.\n\n"
+                 "Carry out the next complete verification step.")
+        self.put("PROJECT.md", "Project decision.")
+
+        output = self.run_context("--budget", "7")
+        body = re.split(r"<!-- Source: [^\n]+ -->", output)[1:]
+        self.assertEqual(sum(len(section.split()) for section in body), 6)
+        self.assertIn("6/7 words", output)
+        self.assertIn("Save the current result.", output)
+        self.assertNotIn("Carry out", output)
+        self.assertIn("`docs/ai/HANDOFF.md` truncated", output)
+        self.assertIn("`docs/ai/PROJECT.md` omitted", output)
+
+    def test_history_and_archive_sections_are_skipped(self):
+        self.put("TOOLS.md", "# Tools\n\nRead supported access.\n\n"
+                 "## Historical notes\n\nOld details.\n"
+                 "### Nested notes\n\nMore old details.\n"
+                 "## Current checks\n\nVerified this morning.\n"
+                 "## Archive\n\nFormer checks.")
+        archive = self.records / "archive"
+        archive.mkdir()
+        (archive / "TOOLS.md").write_text("Separate archive sentinel.", encoding="utf-8")
+
+        output = self.run_context("--task", "tools")
+        self.assertIn("Verified this morning.", output)
+        self.assertIn("omitted 2 history/archive section(s)", output)
+        for excluded in ("Old details.", "More old details.", "Former checks.",
+                         "Separate archive sentinel."):
+            self.assertNotIn(excluded, output)
+
+    def test_missing_handoff_switches_resume_to_work(self):
+        self.assertIn("0/600 words", self.run_context())
+        self.put("WORK.md", "Continue this work.")
+
+        output = self.run_context()
+        self.assertIn("`docs/ai/HANDOFF.md` is missing.", output)
+        self.assertIn("`docs/ai/PROJECT.md` is missing.", output)
+        self.assertIn("Continue this work.", output)
+
+    def test_symlinked_record_does_not_read_external_content(self):
+        outside = self.workspace / "outside.md"
+        outside.write_text("External record sentinel.", encoding="utf-8")
+        symlink_or_skip(self.records / "TOOLS.md", outside)
+
+        output = self.run_context("--task", "tools")
+        self.assertIn("symlink refused", output)
+        self.assertNotIn("External record sentinel.", output)
+
+    def test_symlinked_record_directory_does_not_read_external_content(self):
+        outside = self.workspace / "outside"
+        outside.mkdir()
+        (outside / "TOOLS.md").write_text("External directory sentinel.", encoding="utf-8")
+        self.records.rmdir()
+        symlink_or_skip(self.records, outside, target_is_directory=True)
+
+        output = self.run_context("--task", "tools")
+        self.assertIn("symlink refused", output)
+        self.assertNotIn("External directory sentinel.", output)
+
+    def put(self, name, content):
+        (self.records / name).write_text(content, encoding="utf-8")

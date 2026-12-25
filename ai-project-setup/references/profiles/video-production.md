@@ -1,0 +1,11 @@
+# Video production
+
+Define the first deliverable's dimensions, frame rate, duration, and output container. Identify the source material, the timeline or scene file, and the stages that need preview, rendering, or validation. Confirm access to the intended inputs.
+
+Inspect Blender for scene rendering or compositing and FFmpeg and ffprobe for processing and output inspection when applicable. Research codec support, renderer or GPU requirements, and useful editing or render integrations for the selected workflow.
+
+1. Render a few frames from a synthetic scene or approved disposable input.
+2. Encode a short sample with the required settings and inspect its streams and duration.
+3. Review a preview for framing and timing. Check synchronization when the deliverable has audio.
+
+Assign scene assets, rendering scripts, and output checks to separate owners. Give timeline files and the final assembly settings a single owner.

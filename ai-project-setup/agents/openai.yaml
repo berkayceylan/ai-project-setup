@@ -1,0 +1,4 @@
+interface:
+  display_name: "AI Project Setup"
+  short_description: "Set up project memory, agent workflows, and tools"
+  default_prompt: "Use $ai-project-setup to prepare this project for AI-assisted work. Ask about any missing preferences and check available tools before implementation."

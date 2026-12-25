@@ -1,0 +1,38 @@
+# Personal defaults and context
+
+## Configure before starting a project
+
+Use [the settings helper](../scripts/settings.py) to create a private JSON file outside project folders. This step is optional. The neutral [example](../assets/settings.example.json) uses English project work, matching chat, automatic browser selection and no external worker. To copy an opt-in example instead, add `--preset tr-firefox-neon` to the creation command. Never assume a provider is enabled because a profile names it.
+
+```sh
+export AI_PROJECT_SETTINGS="$HOME/.config/ai-project-setup/settings.json"
+python3 "$SKILL_DIR/scripts/settings.py" --init "$AI_PROJECT_SETTINGS"
+# Edit the file in your text editor, then validate without showing its values.
+python3 "$SKILL_DIR/scripts/settings.py" --check
+```
+
+With no Python, ask for preferences in chat or give the agent the path to your copy of the JSON. Ask for the missing workflow choices together. Only create a settings file when the owner requests one. Never overwrite an existing profile during initialization.
+
+## Use the right file
+
+The settings, scaffold, context and routing helpers accept an explicit `--settings PATH`. Otherwise they use the absolute path in `AI_PROJECT_SETTINGS` if configured. Without either, the helpers use their own defaults. Check whether a desktop host inherits terminal environment variables. When in doubt, provide the path directly. Do not select settings by searching a repository.
+
+All keys are optional. The [setup table](setup.md) describes the project choices. Use `context_words` for the extract budget and `order` for private worker identifiers in [custom mode](routing.md). The reader prints supplied fields only when run without `--init` or `--check`. Keep that output local. Never store credentials in JSON.
+
+## Separate local and shared values
+
+When scaffolding, pass the selected settings file directly. Do not repeat its private chat, browser or external route values as CLI flags. Explicit flags become shared project instructions. Describe tool checks by capability when personal names would reveal private preferences. Keep local settings paths, model order, account details and private subscription information out of project files.
+
+Project language, worker policies, retry caps and tool modes can be shared. Apply the local chat language and browser preference in the current session. A personal model preference never grants authorization. Keep external calls disabled unless a route and the data involved are explicitly authorized.
+
+## Read less on each turn
+
+After reading applicable instructions, start with the record for this task. [The context reader](../scripts/context.py) returns whole Markdown blocks, flags omissions and skips archived sections. It counts whitespace-delimited content words, excluding its own notes. An explicit `--budget` overrides `context_words`, which defaults to 600. Open the relevant source section if the extract omits a needed constraint.
+
+```sh
+python3 "$SKILL_DIR/scripts/context.py" "$PROJECT_ROOT" --task delegate --budget 400
+```
+
+Use `resume` for current state, `plan` for project locations and decisions, `tools` for access checks and `delegate` for work boundaries. Give each worker its scope, constraints, inputs, acceptance check and relevant excerpts. Avoid copying chat history or entire tool logs.
+
+When active records exceed the useful budget, extract completed milestones into dated Markdown under `docs/ai/archive/`. Preserve evidence, fix relative links and link the archive from its former location. Verify the copy before removing completed entries from active records. Keep open blockers and current decisions accessible. Split growing reference topics by task and link them from the project map. Before compaction, session end or a model switch, persist the next action and pending checks.

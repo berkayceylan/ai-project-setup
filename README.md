@@ -1,0 +1,134 @@
+# AI Project Setup
+
+Start an AI-assisted project with a few decisions about how you want to work. The skill checks the tools your first milestone needs, writes project instructions and leaves a handoff for the next session. You can change agents without carrying the entire chat into a new window.
+
+**Choose your own defaults.** Project work starts in English, chat follows the owner, browser selection is automatic and adaptive workers are enabled. External providers are disabled by default. No specific model, browser or subscription is required.
+
+[Quick start](#quick-start) · [Personal settings](#personal-settings) · [All options](#all-options) · [Project records](#project-records) · [License](#license)
+
+## Quick start
+
+1. Download the [skill ZIP](https://github.com/berkayceylan/ai-project-setup/releases/latest) and extract it, or clone this repository. Keep the **entire** `ai-project-setup/` folder containing [SKILL.md](ai-project-setup/SKILL.md) together.
+2. Place that folder in a skill directory supported by your agent. If the agent can read files directly, you can give it the absolute path to `SKILL.md` instead.
+3. Open the **target project** and try this prompt.
+
+> Use $ai-project-setup for a desktop photo organizer. Before writing files or using online tools, show me the workflow choices. Wait for my answer. Setup only.
+
+You can also specify everything in one message.
+
+> Use $ai-project-setup for this Godot game. Chat in Spanish, keep project work in English, use two adaptive workers, no external providers and no browser. Work offline. Target Linux. Use defaults for the rest. Setup only.
+
+A host without skill discovery can use the same request beginning with “Read and follow `/absolute/path/to/ai-project-setup/SKILL.md` in the current project.”
+
+## Personal settings
+
+**No configuration file is required.** For a one-time change, tell the agent. To reuse your choices across projects, create a private JSON file outside the repository. The following commands run from the root of a clone.
+
+### macOS and Linux
+
+```sh
+export AI_PROJECT_SETTINGS="$HOME/.config/ai-project-setup/settings.json"
+python3 ai-project-setup/scripts/settings.py --init "$AI_PROJECT_SETTINGS"
+# Edit the file with your preferences, then validate it.
+python3 ai-project-setup/scripts/settings.py --check
+```
+
+### Windows PowerShell
+
+```powershell
+$env:AI_PROJECT_SETTINGS = Join-Path $HOME ".config/ai-project-setup/settings.json"
+py -3 ai-project-setup/scripts/settings.py --init $env:AI_PROJECT_SETTINGS
+# Edit the file with your preferences, then validate it.
+py -3 ai-project-setup/scripts/settings.py --check
+```
+
+Initialization refuses to overwrite an existing file. These environment variables apply to the current shell and its child processes. If your desktop agent runs separately, give it the absolute settings path in your prompt. You can also copy [the neutral example](ai-project-setup/assets/settings.example.json) manually.
+
+A minimal file for someone who prefers French conversation, English project work and an offline workflow might look like this.
+
+```json
+{
+  "chat": "French",
+  "project_language": "English",
+  "browser": "none",
+  "agents": "off",
+  "tools": "offline"
+}
+```
+
+**Optional preset.** The [tr-firefox-neon example](ai-project-setup/references/tr-firefox-neon.md) selects Turkish conversation, English project work, a Firefox preference and an optional Gemini Neon route through T3 Code. Use it by name in a prompt, or initialize a separate editable copy.
+
+```sh
+python3 ai-project-setup/scripts/settings.py --init "$HOME/.config/ai-project-setup/personal.json" --preset tr-firefox-neon
+```
+
+Select the new file with `--settings PATH`, set `AI_PROJECT_SETTINGS` to its absolute path, or tell your agent which file to use. No provider is contacted by creating a file. The route requires an available connection and authorization for the data involved.
+
+## All options
+
+Every field is optional. For a new project, explicit choices override a selected preset, local preferences and the built-in defaults. On refresh the agent preserves existing project decisions unless you ask for a change.
+
+| JSON field | Default | What you can change |
+| --- | --- | --- |
+| `chat` | Match the owner | Language for conversation |
+| `project_language` | `English` | Language for authored work, worker briefs and handoff content |
+| `agents` | `adaptive` | Choose per task, use the `same` model or turn workers `off` |
+| `parallel` | `auto` | A positive worker cap or `off` for sequential work |
+| `worktrees` | `auto` | `required` for isolated parallel writes or `off` |
+| `mode` | `balanced` | `economy`, `quality` or `custom` |
+| `order` | Empty | Ordered array of eligible worker IDs for custom mode |
+| `max_retries` | `1` | Nonnegative retry count |
+| `external` | `none` | A named preferred route, subject to permission and availability |
+| `browser` | `auto` | `none`, a preferred browser with fallback or a required browser |
+| `tools` | `setup` | Online discovery and authorized configuration, `audit` for read-only tool checks, or `offline` for local checks |
+| `context_words` | `600` | Positive word limit for context extracts |
+
+Private chat, browser, provider names and model order from your settings file stay out of generated project instructions. Project language and operational rules are shared. Passing personal values as explicit scaffold flags makes them project choices. Keep credentials and billing data out of settings and project records.
+
+The settings, scaffold, context and routing helpers accept `--settings PATH` before falling back to `AI_PROJECT_SETTINGS`. The router keeps a local offline setting in force even if a task requests network access. For a preview, run the following command against an existing directory. Leave off `--write` to avoid changes.
+
+```sh
+python3 ai-project-setup/scripts/scaffold.py /path/to/project \
+  --goal "Build a desktop catalog" --profile rust-desktop \
+  --project-language English --choice "Target platform=Linux"
+```
+
+The helper creates initial Markdown in English. The agent completes it in the chosen language, preserving machine-readable labels. Existing files are protected from automatic replacement. The agent can merge requested changes into existing records.
+
+## Project records
+
+| File | Purpose |
+| --- | --- |
+| `AGENTS.md` | Where to start, how to delegate and which rules apply |
+| `docs/ai/PROJECT.md` | Project choices, key files, commands and decisions |
+| `docs/ai/WORK.md` | Active assignments, dependencies and acceptance checks |
+| `docs/ai/HANDOFF.md` | Latest result, failed attempts, next action and verification |
+| `docs/ai/TOOLS.md` | Dated evidence of working and unavailable capabilities |
+
+The skill combines [six project profiles](ai-project-setup/references/profiles.md) for Rust desktop, games, video, web, mobile and machine learning. Other stacks can use general setup. Add project-specific constraints in the prompt or through repeated `--choice "Key=Value"` arguments.
+
+### Return to an existing project
+
+- **Inspect only** — “Use $ai-project-setup to audit this repository offline. Report blockers without changing files.”
+- **Refresh** — “Change the project to use one worker. Keep the rest of the workflow and all progress.”
+- **Switch agents** — “Prepare a handoff. Have a fresh agent identify the next action without reading our chat.”
+
+An audit-only request leaves the repository untouched. Setting `tools` to `audit` during setup still allows the setup records to be written.
+
+## Runtime and verification
+
+The Markdown workflow works without Python. Optional helpers use Python 3.9+ and the standard library. Git isolation needs a Git installation with worktree support. Local testing used Python 3.10 and Git 2.54 on macOS.
+
+The host provides [tool access](ai-project-setup/references/tool-checks.md), [worker dispatch](ai-project-setup/references/routing.md) and live quota or cost evidence. The helpers can [plan independent tasks](ai-project-setup/references/parallel.md), create approved worktrees and [audit records](ai-project-setup/references/audit.md). They cannot grant permissions or connect accounts by themselves.
+
+Run the suite from the repository root.
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
+## License
+
+[BSD-3-Clause-Attribution](LICENSE). When redistributing the skill, including a modified version, retain the required notices and the following acknowledgment. Using the skill alone does not require adding a credit to every project you create. See the [SPDX license entry](https://spdx.org/licenses/BSD-3-Clause-Attribution.html) for the standard terms.
+
+> This product includes software developed by the AI Project Setup project (https://github.com/berkayceylan/ai-project-setup).

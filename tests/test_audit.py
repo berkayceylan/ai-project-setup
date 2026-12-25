@@ -1,0 +1,199 @@
+"""Verify project readiness through the read-only audit CLI."""
+
+from datetime import date, timedelta
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+from cli_support import run_cli, symlink_or_skip
+
+
+SCRIPTS = Path(__file__).resolve().parents[1] / "ai-project-setup" / "scripts"
+RECORDS = Path("docs/ai")
+EXIT_CODES = {"pass": 0, "review": 1, "blocked": 2}
+
+
+class AuditTest(unittest.TestCase):
+    def setUp(self):
+        project = tempfile.TemporaryDirectory()
+        self.addCleanup(project.cleanup)
+        self.root = Path(project.name) / "sample project"
+        self.root.mkdir()
+
+    def run_script(self, script, *args):
+        return run_cli(
+            [sys.executable, str(SCRIPTS / script), str(self.root), *args],
+            cwd=self.root,
+            capture_output=True,
+            encoding="utf-8",
+            timeout=10,
+        )
+
+    def write(self, path, content):
+        (self.root / path).write_text(content, encoding="utf-8")
+
+    def write_tools(self, checked=None, capability="Python", status="Verified"):
+        self.write(
+            RECORDS / "TOOLS.md",
+            "# Tool checks\n\n"
+            f"Checked on {checked or date.today()} for local development.\n\n"
+            "| Capability and purpose | Required or optional | Status | Evidence or failure | Source, fallback or action |\n"
+            "| --- | --- | --- | --- | --- |\n"
+            f"| {capability} | Required | {status} | Check exit status recorded | See current work |\n",
+        )
+
+    def write_ready_project(self):
+        (self.root / RECORDS).mkdir(parents=True)
+        self.write(
+            "AGENTS.md",
+            "# Project instructions\n\nOwner conversation — Turkish\n\n"
+            "- [Project map](docs/ai/PROJECT.md)\n"
+            "- [Work log](docs/ai/WORK.md)\n"
+            "- [Tool checks](docs/ai/TOOLS.md)\n"
+            "- [Session handoff](docs/ai/HANDOFF.md)\n",
+        )
+        self.write("app.py", 'print("Hello")\n')
+        self.write(RECORDS / "PROJECT.md", "# Project map\n\nVerify [the entry point](../../app.py) with Python.\n")
+        self.write(RECORDS / "WORK.md", "# Current work\n\nThe entry point prints a greeting. Next, check its output.\n")
+        self.write_tools()
+        result = self.run_script(
+            "handoff.py",
+            "--write",
+            "--done", "Recorded the project entry point.",
+            "--pending", "Check the greeting.",
+            "--failed", "No failed checks.",
+            "--issues", "No known issues.",
+            "--changed", "Added app.py and the project records.",
+            "--next", "Run app.py.",
+            "--verify", "Run python3 app.py and confirm it prints Hello.",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def assert_audit(self, status, *args):
+        result = self.run_script("audit.py", "--json", *args)
+        self.assertEqual(result.returncode, EXIT_CODES[status], result.stderr or result.stdout)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["status"], status)
+        findings = report["findings"]
+        if status == "pass":
+            self.assertEqual(findings, [])
+        else:
+            expected_level = {"review": "warning", "blocked": "error"}[status]
+            self.assertIn(expected_level, {finding["level"] for finding in findings})
+            for finding in findings:
+                for field in ("code", "path", "message"):
+                    self.assertIsInstance(finding[field], str)
+
+    def snapshot(self):
+        return {
+            path.relative_to(self.root): (
+                path.stat().st_mtime_ns,
+                path.read_bytes() if path.is_file() else None,
+            )
+            for path in [self.root, *self.root.rglob("*")]
+        }
+
+    def test_completed_project_passes_without_writing(self):
+        self.write_ready_project()
+        before = self.snapshot()
+
+        self.assert_audit("pass")
+
+        self.assertEqual(self.snapshot(), before)
+
+    def test_uncompleted_scaffold_is_blocked(self):
+        result = self.run_script("scaffold.py", "--goal", "Prepare a project", "--write")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+        self.assert_audit("blocked")
+
+    def test_missing_record_is_blocked(self):
+        self.write_ready_project()
+        (self.root / RECORDS / "WORK.md").unlink()
+
+        self.assert_audit("blocked")
+
+    def test_broken_project_link_is_blocked(self):
+        self.write_ready_project()
+        (self.root / "app.py").unlink()
+
+        self.assert_audit("blocked")
+
+    def test_project_link_through_symlink_cannot_escape_root(self):
+        self.write_ready_project()
+        entry_point = self.root / "app.py"
+        outside = self.root.with_name("outside.py")
+        entry_point.rename(outside)
+        symlink_or_skip(entry_point, outside)
+
+        self.assert_audit("blocked")
+
+    def test_conflicting_owner_languages_are_blocked(self):
+        self.write_ready_project()
+        with (self.root / "AGENTS.md").open("a", encoding="utf-8") as file:
+            file.write("\nOwner conversation — English\n")
+
+        self.assert_audit("blocked")
+
+    def test_stale_tool_check_requires_review(self):
+        self.write_ready_project()
+        self.write_tools(checked=date.today() - timedelta(days=31))
+
+        self.assert_audit("review")
+        self.assert_audit("pass", "--max-age-days", "60")
+
+    def test_blocked_required_tool_blocks_readiness(self):
+        self.write_ready_project()
+        self.write_tools(capability="MCP", status="Blocked")
+
+        self.assert_audit("blocked")
+
+    def test_blocker_points_back_to_its_evidence(self):
+        self.write_ready_project()
+        self.write_tools(capability="Exporter", status="Blocked")
+        report = json.loads(self.run_script("audit.py", "--json").stdout)
+        self.assertEqual(report["supplied_observations"], 0)
+        finding, = report["findings"]
+        self.assertEqual(finding["code"], "blocked")
+        self.assertIn("exporter", finding["message"].lower())
+        lines = (self.root / finding["path"]).read_text().splitlines()
+        line = next(i for i, text in enumerate(lines, start=1) if "Exporter" in text)
+        self.assertIn(str(line), finding["message"])
+
+    def test_live_observations_can_override_a_recorded_success(self):
+        self.write_ready_project()
+        probes = self.root / "probes.json"
+        for state, needed, required, expected in (
+                ("verified", True, True, "pass"),
+                ("blocked", True, True, "blocked"),
+                ("unverified", True, False, "blocked"),
+                ("verified", False, False, "review")):
+            with self.subTest(state=state, needed=needed):
+                probes.write_text(json.dumps([{"name": "Python", "status": state,
+                                              "needed": needed, "required": required}]))
+                self.assert_audit(expected, "--probes", str(probes))
+
+    def test_new_stack_evidence_triggers_review(self):
+        self.write_ready_project()
+        with (self.root / RECORDS / "PROJECT.md").open("a") as project:
+            project.write("\nProject profiles — general\n")
+        self.assert_audit("pass")
+        self.write("project.godot", "config_version=5")
+        self.assert_audit("review")
+
+    def test_missing_route_and_optional_tool_failure_need_review(self):
+        self.write_ready_project()
+        with (self.root / RECORDS / "TOOLS.md").open("a") as tools:
+            tools.write("| Scene tool | Optional | Blocked | No connection | Local inspection |\n")
+        self.assert_audit("review")
+        self.write_tools()
+        self.write("AGENTS.md", "# Instructions\n")
+        self.assert_audit("review")
+
+    def test_disabled_workers_cannot_have_a_parallel_assignment(self):
+        self.write_ready_project()
+        with (self.root / "AGENTS.md").open("a") as agents:
+            agents.write("\nSubagents — off\nParallel workers — 3\n")
+        self.assert_audit("blocked")

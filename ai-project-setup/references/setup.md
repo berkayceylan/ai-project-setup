@@ -1,0 +1,49 @@
+# Project setup options
+
+Honor the current request and applicable instructions. When the owner names a settings file or sets `AI_PROJECT_SETTINGS`, read [local defaults](context.md) before asking questions. For a new project apply the current request, a specifically selected preset, local defaults and built-in defaults in that order. On refresh keep recorded project choices unless asked to change them. Respect the project's governing instructions and resolve any conflict explicitly. Apply the optional [tr-firefox-neon preset](tr-firefox-neon.md) only when selected. The preset's name and local preferences stay out of shared records by default. Never infer provider consent from a language, a browser or an installed app.
+
+Before searching online, delegating, installing or writing project files, give the owner a chance to change the proposed workflow. On a new interactive setup, **make the first question about the AI workflow**. Present the unresolved defaults below together, in the owner's language. Let the owner accept them with one reply or change individual fields. Add a project-specific decision only if it affects setup. Defer product design questions. Skip this prompt if the choices are known or the owner requested defaults or unattended setup. In interactive mode wait for the answer. A preview request stops before any project or integration changes. Adapt the example below to the actual choices. Do not propose online access or worker delegation when disabled.
+
+> I'll keep project files in English and match your chat language. I propose adaptive subagents, no external providers, automatic parallelism, automatic browser selection and online discovery with authorized setup. Accept these defaults or name any changes. If you have a target platform in mind, include it too.
+
+| Choice | Default | Other options |
+| --- | --- | --- |
+| Project and worker language | English | Set `project_language` or `--project-language` |
+| Owner chat | Match the owner's language | Any named language |
+| Subagents | `adaptive`, choose per task | `same` model or `off` |
+| Cost and retries | `balanced`, one retry per task | `economy`, `quality`, `custom`, or a nonnegative retry cap |
+| External providers | `none` | Explicitly allowed routes for adaptive mode |
+| Parallel workers | `auto` for independent work | A positive cap or `off` for sequential work |
+| Git worktrees | `auto` for substantial independent edits | `off` or `required` for parallel writes |
+| Browser | `auto` when needed | Prefer or require Firefox, Chrome, internal, another browser, or none |
+| Tool setup | `setup` | `audit` for research without configuration, `offline` for local checks only |
+| Project choices | Existing constraints | Any meaningful key and value, such as export platform or offline rendering |
+
+For `--mode custom`, pass `--settings` with an `order` array of eligible worker IDs. Keep this order private and record the local dependency. Resolve a missing order before dispatch. Include `--max-retries N` to change the retry limit.
+
+Apply the resolved choices during setup and future work. State assumptions. Defaults grant no new permissions. With workers off, disable parallel and external delegation. With the same model selected, omit external routes. In offline mode, make no external calls even if a preset allows them for later use.
+
+## Write the handoff
+
+Prefer existing canonical records. Keep root `AGENTS.md` short and point to relevant material with relative links. Preserve existing instructions and scoped files. Never create vendor-specific instruction files or replace user work wholesale. Resolve real conflicts with the owner before changing their rules.
+
+Use [the scaffold helper](../scripts/scaffold.py) when the standard layout fits. In this example, `SKILL_DIR` is the directory containing SKILL.md and `PROJECT_ROOT` is the target repository. Substitute the actual paths and resolved choices. Omitting `--write` previews all initial files without changes.
+
+```sh
+python3 "$SKILL_DIR/scripts/scaffold.py" "$PROJECT_ROOT" \
+  --goal "Build a Godot puzzle game for desktop." --project-language English \
+  --agents adaptive --parallel 2 --external none \
+  --browser auto --tools setup --choice "Export target=Linux" --write
+```
+
+The helper takes single-line values in the project language and repeated `--choice "Key=Value"` arguments. It creates initial English scaffolding and records the language policy. It performs no translation, discovery or installation. Write the finished project prose and worker briefs in the selected project language. Preserve fixed audit labels, status values, field names and Markdown paths so helpers can read them. If Python is unavailable, fill the templates directly. Never bypass a symlink refusal by writing through the link.
+
+On an existing project, merge only missing or changed guidance. Replace the entire superseded rule, including any old fallback in the same paragraph. Check every linked record for conflicting active values. A change to chat language replaces language matching without changing the project language. Leave unrelated edits, completed history and unchanged files intact.
+
+Complete the records before reporting success, adapting names and links to the repository.
+
+- [AGENTS.md](../assets/AGENTS.md.tmpl) routes future agents to the right files and records the language, delegation, parallel ownership and handoff rules. For enabled workers insert [delegation rules](../assets/DELEGATION.md.tmpl) at the workflow slot. With workers off, state that the lead works alone. Remove instructions for unused modes. Keep the finished project usable without this skill.
+- [PROJECT.md](../assets/PROJECT.md.tmpl) maps actual tasks to files, commands, constraints and durable decisions. Mark proposed paths and untested commands clearly. For new projects state what has yet to be created.
+- [HANDOFF.md](../assets/HANDOFF.md.tmpl) captures the actual checkpoint after setup. Follow [the handoff procedure](handoff.md).
+- [WORK.md](../assets/WORK.md.tmpl) records the current milestone, last checked outcome, blockers and next action. Identify independent tasks, owners or unassigned scopes, prerequisites and acceptance checks. Make shared-file integration a dependent step. A plan alone does not mean a worker ran.
+- [TOOLS.md](../assets/TOOLS.md.tmpl) records dated capability checks, sources, limitations, alternatives and any action needed from the owner.

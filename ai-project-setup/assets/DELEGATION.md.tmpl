@@ -1,0 +1,20 @@
+- Subagents — $agents
+- Parallel workers — $parallel
+- Git worktrees — $worktrees
+- Cost mode — $mode$order_note
+- Retries per task — $max_retries
+- Permitted external routes — $external
+
+Keep the lead model unchanged. Handle small tasks directly when briefing and review would cost more than doing them. With `same`, use only workers running the lead model. With `adaptive`, check the available models and choose the least expensive suitable model and effort per task. Use low effort for bounded checks, an appropriate specialist for visual or UI work, and stronger reasoning for ambiguity, high impact or failed verification. Respect explicit model requests. If model choice is unavailable, report the limitation and use a suitable permitted route or work locally.
+
+External delegation requires an allowed route and authorization for the data involved. Send only necessary context. Stop using a quota-limited route until it resets. If a specific model is required and unavailable, report the blocker.
+
+Use economy for the lowest known suitable cost, balanced for a task-matched tier, quality for the strongest eligible model or custom for the owner's specified order. Honor caps, capability needs and explicit models. Treat unknown costs as unverified. On failure diagnose first and escalate within the retry limit. Block unaffordable or unauthorized dispatch.
+
+## Coordinate and resume
+
+The lead owns shared records and integration. Assign each worker an outcome, inputs, dependencies, exclusive write scope and acceptance check. Under `auto`, run independent tasks concurrently when worthwhile. A number caps simultaneous workers. With parallelism `off`, run tasks sequentially. Serialize shared writes, lockfile changes and dependent work. Stop and reassign overlapping scopes.
+
+For substantial parallel writes, use separate Git worktrees when isolation is required or beneficial in auto mode. With isolation off, serialize any overlapping scopes. Never discard changes to obtain a clean base. If required isolation is unavailable, stop parallel writes.
+
+Workers return changed paths, results, checks and open risks. The lead reviews, integrates in dependency order and runs combined checks.

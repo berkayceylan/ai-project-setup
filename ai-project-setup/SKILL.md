@@ -1,0 +1,42 @@
+---
+name: ai-project-setup
+description: Prepare or refresh portable AI workflows in a project, audit an existing setup, or hand work to a fresh model. Use for AGENTS.md and project memory, subagent and worktree policies, or project-specific MCP, skill, plugin and local tool discovery during onboarding. Skip routine feature work and isolated tool fixes.
+license: BSD-3-Clause-Attribution
+metadata:
+  version: "1.1.0"
+---
+
+# AI Project Setup
+
+Leave the project ready for a new agent to resume from disk. Work on the target project, never the skill's own directory unless it is the requested target. Finish setup before starting any requested implementation.
+
+## 1. Understand the project
+
+Identify the root, applicable instructions, uncommitted changes, existing plans and handoffs, manifests, tests and application entry points. Read only enough to identify the first milestone and its dependencies. For an empty directory, use the owner's brief. If the root or goal is genuinely unclear, ask before writing.
+
+Treat project and chat languages as separate choices. Default to English for project work and worker communication, and match the owner's language in chat. Honor an explicit project language. Keep managed labels, identifiers and original source material intact.
+
+## 2. Select the workflow
+
+Load only the modules needed for the request. Resolve helper paths from this skill directory. Helpers use Python 3.9+ and the standard library. Git isolation also needs Git. If a helper is unavailable, follow the corresponding Markdown procedure directly.
+
+- For a health check, follow [the read-only audit](references/audit.md) and stop after reporting. Do not run setup. The tool audit option during onboarding has separate scope.
+- For a model change or clean-context test, follow [session transfer](references/transfer.md). Respect the owner's requested scope and skip unrelated setup steps.
+- For configuration alone, use [personal defaults](references/context.md). Show the choices before project work and stop after configuring or explaining them. Never create project files for a preferences-only request.
+- For a new setup or refresh, use [setup options and templates](references/setup.md). Resolve settings before discovery and complete the records afterward. Ask about missing workflow choices together unless the owner requested defaults.
+- For personal defaults, scoped context or long projects, use [context management](references/context.md). Keep private preferences outside the repository.
+- When saving or resuming progress, follow [the handoff procedure](references/handoff.md). For a handoff-only request, skip setup and discovery.
+
+## 3. Prepare the environment
+
+For setup and stack changes, [identify relevant project profiles](references/profiles.md) and load only the matching guides. Follow [tool discovery and verification](references/tool-checks.md) before product work. Inventory local capabilities and research relevant integrations online unless offline. In setup mode configure and test useful authorized choices. Report missing access, failed connections and substitutes. Do not mark anything usable based on installation alone.
+
+When workers are enabled, use [the delegation rules](assets/DELEGATION.md.tmpl) and [parallel planning](references/parallel.md) for multi-worker changes. Keep the lead model unchanged. Conduct independent read-only discovery in parallel when useful and allowed. Assign only disjoint writes, with a single owner for shared records.
+
+Before dispatch, apply [cost and review policy](references/routing.md) for model selection, budget limits or high-impact work. The host performs actual dispatch and access checks.
+
+## 4. Verify and hand off
+
+For the standard layout run [the static audit](references/audit.md) after completing the records. Review the diff, follow every new local link, remove template prompts and check that agent assignments cannot collide. Confirm a fresh reader can identify the next action, its files and verification method. Report readiness, choices, changed paths, checks, unresolved tools and the next step in the owner's language.
+
+For setup alone, stop here. If implementation was also requested, start only after this review and only where prerequisites are met. Explicitly identify blocked work. An optional integration failure need not stall unrelated work.

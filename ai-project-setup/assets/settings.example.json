@@ -1,0 +1,13 @@
+{
+  "chat": "Match the owner's language",
+  "project_language": "English",
+  "agents": "adaptive",
+  "parallel": "auto",
+  "external": "none",
+  "browser": "auto",
+  "tools": "setup",
+  "context_words": 600,
+  "worktrees": "auto",
+  "mode": "balanced",
+  "max_retries": 1
+}

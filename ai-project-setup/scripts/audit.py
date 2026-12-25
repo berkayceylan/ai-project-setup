@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""Check the standard project layout and optional live evidence without writing files."""
+
+import argparse
+from datetime import date
+import json
+from pathlib import Path
+import re
+from urllib.parse import unquote, urlsplit
+
+from context import read_record
+from handoff import parse
+from profiles import inspect_project
+from settings import unique
+
+
+RECORDS = ("PROJECT.md", "WORK.md", "TOOLS.md", "HANDOFF.md")
+POLICY = re.compile(
+    r"^(?:[-*] )?(Owner conversation|Project language|Subagents|Parallel workers|Permitted external routes|"
+    r"Browser preference|Git worktrees|Cost mode|Integration mode|Project profiles)"
+    r"\s*(?:—|:)\s*(.+)$", re.I | re.M)
+LINK = re.compile(r"\]\((?:<([^>]+)>|([^\s)]+))(?:\s+[\"'][^\n]*?[\"'])?\)")
+DATES = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
+
+
+def normalized(text):
+    return text.strip(" *`").casefold()
+
+
+def probes(path):
+    if not path:
+        return []
+    data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique)
+    if not isinstance(data, list):
+        raise ValueError("expected an array of tool observations")
+    seen = set()
+    for item in data:
+        if not isinstance(item, dict) or set(item) != {"name", "status", "needed", "required"}:
+            raise ValueError("each observation needs name, status, needed and required")
+        if (not isinstance(item["name"], str) or not normalized(item["name"])
+                or len(item["name"].splitlines()) != 1 or normalized(item["name"]) in seen
+                or item["status"] not in ("verified", "blocked", "unverified")
+                or type(item["needed"]) is not bool or type(item["required"]) is not bool
+                or (item["required"] and not item["needed"])):
+            raise ValueError("invalid or duplicate tool observation")
+        seen.add(normalized(item["name"]))
+    return data
+
+
+def assess(root, max_age, observations):
+    findings, docs, policies, tools, linked = [], {}, {}, {}, set()
+
+    def add(code, path, message, level="error"):
+        findings.append(dict(level=level, code=code, path=path, message=message))
+
+    def warn(code, path, message):
+        add(code, path, message, "warning")
+
+    for name in ("AGENTS.md", *RECORDS):
+        relative = name if name == "AGENTS.md" else "docs/ai/" + name
+        path = root / relative
+        try:
+            if name == "AGENTS.md":
+                if path.is_symlink() or not path.is_file():
+                    raise ValueError
+                text = path.read_text(encoding="utf-8")
+            else:
+                text = read_record(root, name)
+            if not text.strip():
+                raise ValueError
+        except (OSError, ValueError):
+            add("record", relative, "Missing, empty, unreadable or symlinked record.")
+            continue
+        docs[name] = text
+        # The semantic pass handles other Markdown dialects and prose policies.
+        prose = re.sub(r"(?ms)^ *(\x60{3,}|~{3,}).*?^ *\1\s*$", "", text)
+        for label, value in POLICY.findall(prose):
+            key = label.casefold()
+            val = normalized(value)
+            if key in policies and policies[key] != val:
+                add("conflict", relative, f"Conflicting active values for {label}.")
+            policies[key] = val
+        for match in LINK.finditer(prose):
+            link = match[1] or match[2]
+            try:
+                url = urlsplit(link)
+                if url.scheme == "file":
+                    raise ValueError
+                if url.scheme or url.netloc or not url.path:
+                    continue
+                dest = (path.parent / unquote(url.path)).resolve()
+                if not dest.is_relative_to(root) or not dest.exists():
+                    raise ValueError
+                if name == "AGENTS.md":
+                    linked.add(dest)
+            except (OSError, RuntimeError, ValueError):
+                add("link", relative, f"Missing or outside the project at line {prose.count(chr(10), 0, match.start()) + 1}.")
+
+    for name in RECORDS:
+        if name in docs and root / "docs" / "ai" / name not in linked:
+            warn("routing", "AGENTS.md", f"Check how a new agent will find {name}.")
+    if policies.get("subagents") == "off" and policies.get("parallel workers", "off") != "off":
+        add("parallel", "AGENTS.md", "Workers are disabled but parallel assignment is enabled.")
+    handoff = docs.get("HANDOFF.md", "")
+    if handoff:
+        if "ai-project-setup:handoff-v1" in handoff:
+            try:
+                fields = parse(handoff)
+                if fields["done"] == "Initial project notes created.":
+                    add("incomplete", "docs/ai/HANDOFF.md", "Checkpoint still describes initial setup.")
+            except ValueError:
+                add("handoff", "docs/ai/HANDOFF.md", "Incomplete or edited managed fields.")
+        else:
+            warn("custom", "docs/ai/HANDOFF.md", "Verify the custom handoff manually.")
+    if "Setup is in progress." in docs.get("WORK.md", ""):
+        add("incomplete", "docs/ai/WORK.md", "Setup is still marked in progress.")
+
+    record = "docs/ai/TOOLS.md"
+    text = docs.get("TOOLS.md", "")
+    dates = []
+    for value in DATES.findall(text):
+        try:
+            dates.append(date.fromisoformat(value))
+        except ValueError:
+            warn("date", record, "Invalid calendar date.")
+    if text:
+        if "No checks recorded yet." in text:
+            add("incomplete", record, "No tool checks recorded.")
+        if not dates or any(d > date.today() for d in dates) or (date.today() - max(dates)).days > max_age:
+            warn("freshness", record, "Tool evidence is undated, future-dated or older than the review window.")
+    for number, line in enumerate(text.splitlines(), 1):
+        raw = line.strip().strip("|").split("|")
+        cells = [normalized(c) for c in raw]
+        if len(cells) < 3 or cells[1] not in ("required", "optional"):
+            continue
+        name, need, status = cells[:3]
+        if name in tools and tools[name] != (need, status):
+            add("conflict", record, f"Multiple active results for {name}.")
+        tools[name] = (need, status)
+        if need == "required" and status != "verified":
+            code = "blocked" if status == "blocked" else "unverified"
+            label = raw[0].strip()
+            detail = f"{label} — {status or 'unverified'}. See line {number} for evidence and next steps."
+            add(code, record, detail)
+        elif status in ("blocked", "unused", "deprecated"):
+            warn("optional", record, f"Review optional capability: {name}.")
+
+    for observation in observations:
+        name = normalized(observation["name"])
+        need, old = tools.get(name, ("optional", None))
+        status = observation["status"]
+        if not observation["needed"]:
+            warn("unused", record, f"Review whether to retain {name}.")
+        elif status != "verified" and (observation["required"] or need == "required"):
+            add("connection", record, f"Live evidence cannot confirm required capability: {name}.")
+        elif status != old:
+            warn("drift", record, f"Update the recorded status for {name}.")
+    if observations:
+        observed = {normalized(row["name"]) for row in observations}
+        for name in sorted(tools.keys() - observed):
+            warn("coverage", record, f"Missing live observation for {name}.")
+
+    if "project profiles" in policies:
+        saved = {part.strip() for part in policies["project profiles"].split(",")}
+        detected = inspect_project(root)
+        for row in detected["profiles"]:
+            if row["name"] not in saved:
+                warn("stack", "docs/ai/PROJECT.md", f"Check newly detected profile {row['name']}.")
+        for message in detected["warnings"]:
+            warn("manifest", "docs/ai/PROJECT.md", message)
+
+    blocked = any(row["level"] == "error" for row in findings)
+    return {"status": "blocked" if blocked else ("review" if findings else "pass"),
+            "supplied_observations": len(observations), "findings": findings}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("root", type=Path)
+    parser.add_argument("--max-age-days", type=int, default=30)
+    parser.add_argument("--probes", type=Path)
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args()
+    if args.max_age_days < 0 or not args.root.is_dir():
+        parser.error("provide a project directory and a nonnegative review window")
+    try:
+        report = assess(args.root.resolve(), args.max_age_days, probes(args.probes))
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        print(f"# Project audit — {report['status']}")
+        print(f"\nLive observations supplied by the host — {report['supplied_observations']}")
+        for row in report["findings"]:
+            print(f"- {row['level']} · {row['path']} · {row['message']}")
+    return {"pass": 0, "review": 1, "blocked": 2}[report["status"]]
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
