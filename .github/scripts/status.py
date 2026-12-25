@@ -76,13 +76,32 @@ def skillsmp(tag):
 
 
 def github(tag):
-    rows = json.loads(subprocess.check_output(
-        ["gh", "skill", "search", SKILL, "--owner", "berkayceylan", "--json", "repo,path,skillName"],
-        text=True, timeout=30, stderr=subprocess.DEVNULL,
-        env={k: os.environ[k] for k in ("PATH", "HOME", "GH_TOKEN") if k in os.environ}))
-    return ("indexed, see gh installation for version" if any(
-        row["repo"] == REPO and row["path"] == SKILL + "/SKILL.md" for row in rows)
-            else "no exact search match yet")
+    env = {k: os.environ[k] for k in ("PATH", "HOME", "GH_TOKEN") if k in os.environ}
+
+    def query(*args):
+        return json.loads(subprocess.check_output(
+            ["gh", *args], text=True, timeout=30, stderr=subprocess.PIPE, env=env))
+
+    try:
+        rows = query("skill", "search", SKILL, "--owner", "berkayceylan", "--json", "repo,path")
+        found = any(row["repo"] == REPO and row["path"] == SKILL + "/SKILL.md" for row in rows)
+        return "indexed, see gh installation for version" if found else "no exact search match yet"
+    except subprocess.CalledProcessError as error:
+        # A scoped code search is weaker evidence than a working CLI skill search.
+        print("gh skill search failed:", github_error(error))
+        try:
+            data = query("api", "-X", "GET", "search/code", "-f",
+                         f"q=filename:SKILL.md repo:{REPO} {SKILL}")
+        except subprocess.CalledProcessError as fallback:
+            return "search unavailable (" + github_error(fallback) + ")"
+        found = any(row["path"] == SKILL + "/SKILL.md" for row in data["items"])
+        return "code search only, " + ("source found" if found else "no exact match yet")
+
+
+def github_error(error):
+    # Keep raw diagnostic text, tokens and arbitrary response bodies out of the report.
+    match = re.search(r"HTTP [0-9]{3}", error.stderr or "")
+    return match[0] if match else f"CLI exit {error.returncode}"
 
 
 def skills_search(tag):
