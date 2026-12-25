@@ -253,6 +253,15 @@ def read_start(directory, task=None):
         if not isinstance(data["started_at"], str):
             raise ValueError("Invalid start time.")
         input_evidence(data["inputs"], ("missing",))
+        if "outputs" in data:
+            if not isinstance(data["outputs"], list) or not data["outputs"]:
+                raise ValueError("Invalid output paths.")
+            input_paths([*data["inputs"], *data["outputs"]])
+        if "from_check" in data:
+            label(data["from_check"], "Producer")
+            if (data["from_check"] == data["check"] or not isinstance(data.get("from_run"), str)
+                    or not RUN_ID.fullmatch(data["from_run"])):
+                raise ValueError("Invalid producer.")
     except (KeyError, ValueError) as error:
         raise ValueError(f"Invalid verification start record: {directory.name}.") from error
     return data
@@ -274,6 +283,11 @@ def read_finish(directory, started):
         if after.keys() != before.keys():
             raise ValueError("Mismatched finish input paths.")
         unstable = any(compare_inputs(before, after, compare_state=True))
+        if "outputs" in started or "outputs" in data:
+            outputs = input_evidence(data.get("outputs"), ("missing", "unreadable or unsafe"))
+            if sorted(outputs) != started.get("outputs"):
+                raise ValueError("Mismatched finish output paths.")
+            unstable |= any("issue" in value for value in outputs.values())
         expected = "stale" if result == "passed" and unstable else result
         if status != expected:
             raise ValueError("The recorded status conflicts with the input evidence.")
@@ -292,7 +306,12 @@ def now():
     return datetime.now(timezone.utc).isoformat()
 
 
-def start(root, task, check, paths, environment=None, how=None):
+def matching_artifact(inputs, outputs):
+    return any("sha256" in info and info["sha256"] == outputs.get(path, {}).get("sha256")
+               for path, info in inputs.items())
+
+
+def start(root, task, check, paths, environment=None, how=None, outputs=None, from_check=None):
     """Create a run and return its immutable ID."""
     root = root_path(root)
     label(task, "Task")
@@ -307,6 +326,25 @@ def start(root, task, check, paths, environment=None, how=None):
         if requirement["target"] and requirement["target"] != environment:
             raise ValueError("Confirm the requirement target with a matching --environment.")
     inputs = snapshot(root, input_paths(paths), strict=True)
+    if outputs:
+        outputs = input_paths(outputs)
+        input_paths([*inputs, *outputs])
+        snapshot(root, outputs, strict=True)
+    if from_check is not None:
+        label(from_check, "Producer")
+        if from_check == check:
+            raise ValueError("A check cannot consume its own output.")
+        # Verify the source bytes without treating the launch machine as the build host.
+        sources = {r["check"]: r for r in report(root, task, binding=True)}
+        producer = sources.get(from_check)
+        if (not producer or producer["status"] != "passed"
+                or not matching_artifact(inputs, producer["outputs"])):
+            raise ValueError("Declare an input matching an available, verified output of --from-check.")
+        parent = producer
+        while parent:
+            if parent["check"] == check:
+                raise ValueError("Circular artifact dependency.")
+            parent = sources.get(parent.get("from_check"))
     directory = record_dir(root, create=True)
     with locked(directory, "verification"):
         existing = records(directory)
@@ -315,6 +353,10 @@ def start(root, task, check, paths, environment=None, how=None):
         evidence = {"schema": 1, "run_id": run_id, "task": task, "check": check,
                     "started_at": now(), "environment": environment, "how": how,
                     "inputs": inputs}
+        if outputs:
+            evidence["outputs"] = outputs
+        if from_check:
+            evidence.update(from_check=from_check, from_run=producer["run_id"])
         if requirement:
             evidence["requirement"] = requirement
         publish(directory, run_id, "start.json", evidence)
@@ -350,12 +392,17 @@ def finish(root, run_id, result):
         raise ValueError(f"Verification run already finished: {run_id}.")
     after = snapshot(root, before["inputs"])
     changes = list(compare_inputs(before["inputs"], after, compare_state=True))
+    outputs = snapshot(root, before.get("outputs", []))
+    changes.extend(f"Output {path!r} is {info['issue']}." for path, info in outputs.items()
+                   if "issue" in info)
     status = "stale" if result == "passed" and changes else result
     reasons = {"passed": "The check passed.", "failed": "The check failed.",
                "interrupted": "The run was interrupted."}
     reason = " ".join(changes) if status == "stale" else reasons[status]
     evidence = {"schema": 1, "run_id": run_id, "finished_at": now(), "result": result,
                 "status": status, "reason": reason, "inputs": after}
+    if outputs:
+        evidence["outputs"] = outputs
     publish(run, "finish", "record.json", evidence)
     return evidence
 
@@ -376,7 +423,19 @@ def describe(entry):
     return f"r{entry['revision']}{suffix}"
 
 
-def report(root, task=None, environment=None):
+def environments(pairs):
+    result = {}
+    for pair in pairs or ():
+        key, _, value = pair.partition("=")
+        label(key, "Check")
+        label(value, "Environment")
+        if key in result:
+            raise ValueError(f"Duplicate environment for {key}.")
+        result[key] = value
+    return result
+
+
+def report(root, task=None, environment=None, overrides=None, *, binding=False):
     """Return one current row per task and check, with the most recent valid pass."""
     if task is not None:
         label(task, "Task")
@@ -407,7 +466,7 @@ def report(root, task=None, environment=None):
             rows.append({"task": key[0], "check": key[1], "run_id": None,
                          "environment": None, "how": None, "status": "pending",
                          "reason": "No attempt covers this requirement.", "needs_rerun": True,
-                         "last_pass": None, "requirement": requirement})
+                         "last_pass": None, "requirement": requirement, "outputs": {}})
             continue
         current = latest[key]
         started, ended = current["start"], current["finish"]
@@ -416,10 +475,14 @@ def report(root, task=None, environment=None):
         status = ended["status"] if ended is not None else "running"
         reason = ended["reason"] if ended is not None else "The run has no finish record."
         actual = snapshot(root, started["inputs"])
+        outputs = (ended or {}).get("outputs", {})
+        observed = (overrides or {}).get(key[1], environment)
         if status == "passed":
             differences = list(compare_inputs(started["inputs"], actual))
-            if expected is not None and expected != environment:
-                current_environment = repr(environment) if environment is not None else "unknown"
+            differences.extend(message.replace("Input ", "Output ", 1) for message in
+                               compare_inputs(outputs, snapshot(root, outputs)))
+            if not binding and expected is not None and expected != observed:
+                current_environment = repr(observed) if observed is not None else "unknown"
                 differences.append(f"Expected environment {expected!r}. Current environment is "
                                    f"{current_environment}.")
             if differences:
@@ -435,10 +498,36 @@ def report(root, task=None, environment=None):
             reason += (f" Evidence covers {describe(bound)}. Current requirement: {describe(requirement)}."
                        if requirement else " Requirement record missing. Inspect its history.")
         rows.append({"task": key[0], "check": key[1], "run_id": started["run_id"],
-                     "requirement": requirement,
+                     "requirement": requirement, "outputs": outputs,
+                     "from_check": started.get("from_check"), "from_run": started.get("from_run"),
                      "environment": expected, "how": started["how"], "status": status,
                      "reason": reason, "needs_rerun": status != "passed", "last_pass": previous})
+    # Resolve chains in dependency order. A missing, circular or stale producer
+    # cannot authorize reuse merely because its old file still exists.
+    by_key = {(r["task"], r["check"]): r for r in rows}
+    for row in rows:
+        if row["status"] != "passed":
+            continue
+        seen = set()
+        child = row
+        while child.get("from_check"):
+            key = (child["task"], child["check"])
+            source = by_key.get((child["task"], child["from_check"]))
+            if (key in seen or not source or source["status"] != "passed"
+                    or not matching_artifact(latest[key]["start"]["inputs"], source["outputs"])):
+                row.update(status="stale", needs_rerun=True,
+                           reason=f"Recheck output from {child['from_check']} before reuse.")
+                break
+            seen.add(key)
+            child = source
     return rows
+
+
+def impact(rows):
+    groups = {name: [] for name in ("reuse", "verify", "rerun", "confirm with owner")}
+    for row in rows:
+        groups[action(row)].append(f"{row['task']}/{row['check']}")
+    return groups
 
 
 def action(row):
@@ -458,6 +547,8 @@ def main():
     begin.add_argument("--task", required=True)
     begin.add_argument("--check", required=True)
     begin.add_argument("--input", action="append", required=True)
+    begin.add_argument("--output", action="append", help="expected project-relative artifact path")
+    begin.add_argument("--from-check", help="check whose verified output must match an input")
     begin.add_argument("--environment", help="Optional non-secret environment label.")
     begin.add_argument("--how", help="Optional non-secret description of the check.")
     end = subcommands.add_parser("finish", help="Record a result for a run.")
@@ -466,17 +557,27 @@ def main():
     view = subcommands.add_parser("report", help="Show the latest result of each recorded check.")
     view.add_argument("--task")
     view.add_argument("--environment", help="Non-secret label for the current environment.")
+    view.add_argument("--check-environment", action="append", metavar="CHECK=LABEL")
+    view.add_argument("--impact", action="store_true", help="group current checks by next action")
     view.add_argument("--json", action="store_true")
     args = parser.parse_args()
     try:
         if args.action == "start":
-            print(start(args.root, args.task, args.check, args.input, args.environment, args.how))
+            print(start(args.root, args.task, args.check, args.input, args.environment, args.how,
+                        args.output, args.from_check))
         elif args.action == "finish":
             result = finish(args.root, args.run_id, args.result)
             print(f"{result['status']}: {result['reason']}")
         else:
-            rows = report(args.root, args.task, args.environment)
-            if args.json:
+            rows = report(args.root, args.task, args.environment, environments(args.check_environment))
+            if args.impact:
+                groups = impact(rows)
+                if args.json:
+                    print(json.dumps(groups, indent=2))
+                else:
+                    for name, checks in groups.items():
+                        print(f"{name}: {', '.join(checks) or 'none'}")
+            elif args.json:
                 print(json.dumps(rows, indent=2, ensure_ascii=False))
             elif not rows:
                 print("No verification runs found.")
@@ -487,6 +588,10 @@ def main():
                     if row["requirement"]:
                         entry = row["requirement"]
                         print(f"  Requirement {describe(entry)}: {entry['text']}")
+                    for path, info in row["outputs"].items():
+                        print(f"  Output: {path} ({info.get('sha256') or info.get('issue')})")
+                    if row.get("from_check"):
+                        print(f"  Uses: {row['from_check']} ({row['from_run']})")
                     if row["how"]:
                         print(f"  Check: {row['how']}")
                     if row["last_pass"]:

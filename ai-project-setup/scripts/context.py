@@ -205,8 +205,8 @@ def decision_lines(root, task_id, notes):
                f"Why: {record['why']} Revisit: {record['revisit']} Reference: {record['reference']}")
 
 
-def verification_lines(root, task_id, environment):
-    for row in verification.report(root, task_id, environment):
+def verification_lines(root, task_id, environment, overrides):
+    for row in verification.report(root, task_id, environment, overrides):
         previous = row["last_pass"]
         line = f"- {row['check']} — {row['status']} ({verification.action(row)}). {row['reason']}"
         if row["requirement"]:
@@ -214,12 +214,16 @@ def verification_lines(root, task_id, environment):
             line += f" Requirement {verification.describe(entry)}: {entry['text']}"
         if previous and row["needs_rerun"]:
             line += f" Last pass: {previous['start']['run_id']}."
+        if row["outputs"]:
+            line += " Outputs: " + ", ".join(row["outputs"])
+        if row.get("from_check"):
+            line += f" Uses: {row['from_check']}."
         if row["how"]:
             line += f" Check: {row['how']}"
         yield line
 
 
-def focused(root, query, budget, role=None, environment=None):
+def focused(root, query, budget, role=None, environment=None, overrides=None):
     task_id = task_records.select(root, query)
     values, revision = task_records.load(root, task_id)
     name = f"docs/ai/tasks/{task_id}.md"
@@ -227,7 +231,7 @@ def focused(root, query, budget, role=None, environment=None):
     body, remaining = reserve(shared, budget)
     notes = [f"Task {task_id} · revision {revision}"]
     for source, lines in (("decisions", list(decision_lines(root, task_id, notes))),
-                          ("verification", list(verification_lines(root, task_id, environment)))):
+                          ("verification", list(verification_lines(root, task_id, environment, overrides)))):
         if lines:
             remaining -= sum(len(line.split()) for line in lines)
             body.extend([f"<!-- Source: docs/ai/{source}/ -->", *lines])
@@ -262,6 +266,7 @@ def main():
     parser.add_argument("--task", choices=ROUTES, default="resume")
     parser.add_argument("--focus", help="resume a specific task by ID or unambiguous title fragment")
     parser.add_argument("--environment", help="current verification environment label for --focus")
+    parser.add_argument("--check-environment", action="append", metavar="CHECK=LABEL")
     parser.add_argument("--role", choices=ROLES, help="select a focused implementation or review brief")
     parser.add_argument("--settings", type=Path, help="local preferences")
     parser.add_argument("--budget", type=positive_words, metavar="WORDS",
@@ -277,13 +282,14 @@ def main():
             parser.error(str(error))
     if args.focus is not None and args.task not in ("resume", "delegate"):
         parser.error("--focus requires resume or delegate")
-    if args.environment is not None and args.focus is None:
+    if (args.check_environment or args.environment is not None) and args.focus is None:
         parser.error("--environment requires --focus")
     if args.role and args.focus is None:
         parser.error("--role requires --focus")
     try:
         if args.focus is not None:
-            body, notes, used = focused(args.root.resolve(), args.focus, args.budget, args.role, args.environment)
+            body, notes, used = focused(args.root.resolve(), args.focus, args.budget, args.role, args.environment,
+                                       verification.environments(args.check_environment))
         else:
             body, notes, used = extract(args.root.resolve(), args.task, args.budget)
     except (ValueError, OSError) as exc:
