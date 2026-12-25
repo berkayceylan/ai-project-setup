@@ -35,6 +35,8 @@ Use the row for the active agent in your editor. Each directory below is relativ
 
 Check [platform-specific instructions and troubleshooting](ai-project-setup/references/platforms.md) before switching agents. Discovering the skill and loading a project's `AGENTS.md` are separate checks. The optional `agents/openai.yaml` supplies interface text for OpenAI clients. Other clients can use the same package unchanged.
 
+Keep `AGENTS.md` as the single source of project rules. If a host misses it, follow [instruction discovery](ai-project-setup/references/instructions.md). Claude Code and Gemini CLI users can request an [optional one-line import](ai-project-setup/references/adapters.md). The default setup creates no host-specific files.
+
 ## Personal settings
 
 **No configuration file is required.** For a one-time change, tell the agent. To reuse your choices across projects, create a private JSON file outside the repository. The following commands run from the root of a clone.

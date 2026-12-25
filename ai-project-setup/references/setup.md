@@ -25,7 +25,7 @@ Apply the resolved choices during setup and future work. State assumptions. Defa
 
 ## Write the handoff
 
-Prefer existing canonical records. Keep root `AGENTS.md` short and point to relevant material with relative links. Preserve existing instructions and scoped files. Never create vendor-specific instruction files or replace user work wholesale. Resolve real conflicts with the owner before changing their rules.
+Prefer existing canonical records. Keep root `AGENTS.md` short and point to relevant material with relative links. Preserve existing instructions and scoped files. Keep vendor-specific files out of the default layout. Only add an [optional one-line import](adapters.md) when explicitly selected. Never replace user work wholesale. Resolve real conflicts with the owner before changing their rules.
 
 Use [the scaffold helper](../scripts/scaffold.py) when the standard layout fits. In this example, `SKILL_DIR` is the directory containing SKILL.md and `PROJECT_ROOT` is the target repository. Substitute the actual paths and resolved choices. Omitting `--write` previews all initial files without changes.
 
