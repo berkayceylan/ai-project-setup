@@ -42,6 +42,16 @@ def read_session(path):
     if (not isinstance(session, dict) or set(session) != set(FEATURES)
             or any(v not in (*STATES, "unknown") for v in session.values())):
         raise ValueError("expected a complete session from capabilities.py")
+    # A saved plan may narrow observed controls. It can never grant new ones.
+    if "plan" in report:
+        limits = report["plan"]
+        if (not isinstance(limits, dict) or limits.get("workers") not in ("lead-only", "route")
+                or type(limits.get("external_candidate")) is not bool):
+            raise ValueError("invalid session plan")
+        if limits["workers"] == "lead-only":
+            session["workers"] = "blocked"
+        if not limits["external_candidate"]:
+            session["external"] = "blocked"
     return session
 
 

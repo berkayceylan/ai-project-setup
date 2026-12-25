@@ -112,3 +112,24 @@ class CapabilityTests(unittest.TestCase):
         self.assertEqual(json.loads(route().stdout)["model"], "remote")
         self.assertEqual(json.loads(route(offline=True).stdout)["model"], "worker")
         self.assertEqual(json.loads(route(budget=0).stdout)["action"], "blocked")
+
+    def test_inventory_cannot_bypass_an_offline_or_lead_only_plan(self):
+        prefs = self.root / "choices.json"
+        task = self.root / "task.json"
+        inventory = self.root / "inventory.json"
+        task.write_text(json.dumps({"models": [{"id": "remote", "tier": 2, "available": True,
+                                                "external": True}], "pin": "remote",
+                                    "allow_external": ["remote"]}), encoding="utf-8")
+        for policy, expected in (({"external": "remote", "tools": "offline"}, "blocked"),
+                                 ({"agents": "off"}, "blocked"),
+                                 ({"external": "remote"}, "delegate")):
+            with self.subTest(policy=policy):
+                prefs.write_text(json.dumps(policy), encoding="utf-8")
+                result = self.invoke("--plan", "--settings", str(prefs), "--verified", "workers",
+                                     "--verified", "model-selection", "--verified", "external")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                inventory.write_text(result.stdout, encoding="utf-8")
+                route = run_cli([sys.executable, "-B", str(SCRIPT.with_name("route.py")), str(task),
+                                 "--capabilities", str(inventory)], text=True, capture_output=True)
+                self.assertEqual(route.returncode, 0, route.stderr)
+                self.assertEqual(json.loads(route.stdout)["action"], expected)

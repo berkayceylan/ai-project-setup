@@ -92,7 +92,7 @@ def choose(request, session=None):
     if session is not None:
         for control in ("workers", "model-selection"):
             if session[control] != "verified":
-                return result("blocked" if pin else "local", f"Unverified host control: {control}")
+                return result("blocked" if pin else "local", f"Unavailable in this session or plan: {control}")
 
     floor = min(3, (2 if risk == "high" else 1) + failed)
     eligible, rejected = [], {}

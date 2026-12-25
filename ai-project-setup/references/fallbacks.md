@@ -17,7 +17,7 @@ Preserve the owner's requested policy across sessions. Limit the current plan to
 
 Run the [inventory](capabilities.md) with `--plan`. Use `--settings PATH` for a temporary private file reflecting the resolved choices, or use `AI_PROJECT_SETTINGS` or built-in defaults. Reconcile any project-specific overrides manually. Only verified controls enter the suggested plan. The result cannot grant access, establish model eligibility or test a browser. `blocked-parallel` still permits serial work when the task allows it.
 
-To apply the same observations to the [router](routing.md), save the UTF-8 JSON inventory outside the project. Supply it with `--capabilities PATH` and pass the same preferences and task constraints separately. The router consumes session observations only. Never reuse evidence from another session. Skip an unavailable effort field when dispatching.
+To apply the same observations to the [router](routing.md), save the UTF-8 JSON inventory outside the project. Supply it with `--capabilities PATH` and pass the same preferences and task constraints separately. The router respects a saved lead-only plan and excludes external routes when `external_candidate` is false. These restrictions can only narrow the choices. Pass the same settings for custom model order, retry limits and other preferences. Regenerate the plan after any policy change. Never reuse evidence from another session. Skip an unavailable effort field when dispatching.
 
 ```sh
 python3 -B "$SKILL_DIR/scripts/capabilities.py" "$PROJECT_ROOT" --plan --verified workers --verified model-selection --blocked parallel > "$INVENTORY"
