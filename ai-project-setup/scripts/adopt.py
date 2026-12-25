@@ -35,16 +35,61 @@ def assess(root, source=None, focus=None):
             "next": "Review scoped rules and unresolved roles before proposing any changes."}
 
 
+# A module lists alternative source roles in order of preference.
+MODULES = {
+    "handoff": (("handoff", "tasks"), "Summarize status, next step and approval gates in chat."),
+    "decisions": (("decisions",), "Locate the active decision, its reason and review trigger."),
+    "verification": (("verification",), "Review evidence, date and open checks before claiming a pass."),
+    "delegation": (("instructions",), "Draft a scope and routing brief. Do not dispatch workers."),
+    "tools": (("tools",), "List recorded capabilities and flag claims needing fresh evidence."),
+}
+
+
+def plan(report, modules):
+    if not modules:
+        raise ValueError("choose at least one capability with --enable")
+    plan = []
+    context = report["context"]
+    task = context.get("task", {})
+    for name in dict.fromkeys(modules):
+        roles, action = MODULES[name]
+        role = next((r for r in roles if report["roles"][r] == "mapped"), None)
+        step = {"module": name, "action": action}
+        if role:
+            path = context["records"][role]
+            if role == "verification":
+                path = task.get("verification", path)
+            step.update(state="reuse", source=path)
+            if task and name in ("handoff", "verification"):
+                step.update(task=task["id"], status=task["status"])
+        elif any(report["roles"][r] == "needs-focus" for r in roles):
+            step.update(state="needs-focus", action="Select a task before reviewing its evidence.")
+        else:
+            candidates = [row["path"] for row in report["inventory"]["records"] if row["role"] in roles]
+            if candidates:
+                step.update(state="confirm", candidates=candidates, action="Confirm the source and map it privately.")
+            else:
+                step.update(state="gap", action="Keep this in chat or propose an owner-approved record.")
+        plan.append(step)
+    report.update(mode="existing", plan=plan,
+                  next="Verify scoped permissions and resolve gaps before adopting the selected steps.")
+
+
 def main():
     configure_output()
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("root", type=Path)
-    parser.add_argument("--mode", choices=("assess",), default="assess")
+    parser.add_argument("--mode", choices=("assess", "existing"), default="assess")
     parser.add_argument("--map", type=Path, help="explicit private record aliases")
     parser.add_argument("--focus", help="select one mapped CSV task")
+    parser.add_argument("--enable", action="append", choices=MODULES, help="opt into a module in existing mode")
     args = parser.parse_args()
+    if args.enable and args.mode != "existing":
+        parser.error("--enable requires --mode existing")
     try:
         report = assess(args.root, args.map, args.focus)
+        if args.mode == "existing":
+            plan(report, args.enable)
     except (OSError, ValueError) as error:
         parser.error(str(error))
     print(json.dumps(report, indent=2))

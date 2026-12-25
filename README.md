@@ -52,6 +52,16 @@ You can also specify everything in one message.
 
 A host without skill discovery can use the same request beginning with “Read and follow `/absolute/path/to/ai-project-setup/SKILL.md` in the current project.”
 
+### Start with an established project
+
+Choose **New Project** for the standard five records, **Read-Only Assessment** to inventory existing workflows offline, or **Existing Project** to use selected capabilities in place. For zero writes, use an existing installation or install outside the target first.
+
+> Use ai-project-setup in Read-Only Assessment mode. Identify the existing rules, task queue and approval gates. Report in chat only.
+
+> Use Existing Project mode. Keep our instructions and CSV. Add only a handoff and evidence review for task alpha using my private record map. No file changes or external actions.
+
+See [discovery, custom record mapping and incremental adoption](ai-project-setup/references/existing.md). Try it on synthetic data from a repository checkout with `python3 -B tests/existing_fixture.py /path/to/new-demo`. Pass the absolute path of [the example map](ai-project-setup/assets/records.example.json) to the helper. Keep the demo outside the checkout.
+
 ## Platform guide
 
 Use the row for the active agent in your editor. Each directory below is relative to the **target project**. Copy the complete skill folder into it. For example, Codex should see `.agents/skills/ai-project-setup/SKILL.md`. Avoid a second `ai-project-setup/` wrapper when cloning the repository.
@@ -67,7 +77,7 @@ Use the row for the active agent in your editor. Each directory below is relativ
 
 Check [platform-specific instructions and troubleshooting](ai-project-setup/references/platforms.md) before switching agents. Discovering the skill and loading a project's `AGENTS.md` are separate checks. The optional `agents/openai.yaml` supplies interface text for OpenAI clients. Other clients can use the same package unchanged.
 
-Keep `AGENTS.md` as the single source of project rules. If a host misses it, follow [instruction discovery](ai-project-setup/references/instructions.md). Claude Code and Gemini CLI users can request an [optional one-line import](ai-project-setup/references/adapters.md). The default setup creates no host-specific files.
+For a new standard layout keep `AGENTS.md` as the source of project rules. For established projects preserve the existing authority. If a host misses it, follow [instruction discovery](ai-project-setup/references/instructions.md). Claude Code and Gemini CLI users can request an [optional one-line import](ai-project-setup/references/adapters.md). The default setup creates no host-specific files.
 
 ## Personal settings
 
@@ -145,6 +155,8 @@ python3 ai-project-setup/scripts/scaffold.py /path/to/project \
 The helper creates initial Markdown in English. The agent completes it in the chosen language, preserving machine-readable labels. Existing files are protected from automatic replacement. The agent can merge requested changes into existing records.
 
 ## Project records
+
+The standard layout uses these five records. Existing projects can keep their own layout.
 
 | File | Purpose |
 | --- | --- |
