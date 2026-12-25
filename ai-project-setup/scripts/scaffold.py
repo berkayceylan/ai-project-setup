@@ -12,7 +12,7 @@ if __name__ == "__main__":
     sys.dont_write_bytecode = True
 
 from portable import configure_output, linked
-from profiles import PROFILES
+from profiles import NON_CODE, PROFILES, workflow
 from settings import read_settings, resolve, selected_path
 
 
@@ -153,6 +153,12 @@ def main():
             .substitute(fields)
             for relative in DESTINATIONS
         }
+        guidance = [workflow(name) for name in dict.fromkeys(args.profile) if name in NON_CODE]
+        if guidance:
+            rendered[Path("docs/ai/PROJECT.md")] += "\n## Workflow checks\n\n" + "".join(
+                f"- **{item['name']}** — Locate the {item['source']}. {item['check']} {item['gate']}\n"
+                for item in guidance
+            )
         if args.write:
             create_documents(args.root, rendered)
             for relative in rendered:

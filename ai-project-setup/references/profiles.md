@@ -11,6 +11,8 @@ Treat matches as hypotheses. Resolve ambiguous signals against the brief, entry 
 
 Open only matching guides. Compose [Rust desktop](profiles/rust-desktop.md), [game development](profiles/game-development.md), [video production](profiles/video-production.md), [web development](profiles/web-development.md), [mobile development](profiles/mobile-development.md) or [machine learning](profiles/machine-learning.md). Prioritize the owner's actual milestone. Combine overlapping probes and reconcile shared dependencies once.
 
+For [non-code work](profiles/non-code.md), match the brief and the records that drive decisions. The six additional profiles cover research, document management, personal knowledge, career management, content production and business operations. An explicit selection adds relevant checks and approval gates. It does not imply any software requirement. Mixed projects can combine both kinds of profile.
+
 Use the proposed public search terms with [tool discovery](tool-checks.md) in online modes. Narrow them to the actual framework. A missing executable may be a desktop app or a project-local dependency. Confirm the relevant operation before reporting it available. Mark others as unnecessary or unverified. Leave no network traffic in offline mode.
 
 Pass only the confirmed names to the scaffold via repeated `--profile`. Record relevant local checks, ownership and decisions in the project itself so future agents need no access to the profile library. When new evidence contradicts an existing profile, report the discrepancy before updating the map.

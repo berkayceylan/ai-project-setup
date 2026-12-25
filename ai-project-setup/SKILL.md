@@ -1,6 +1,6 @@
 ---
 name: ai-project-setup
-description: Prepare or refresh portable AI workflows in a project, audit an existing setup, or hand work to a fresh model. Use for AGENTS.md and project memory, subagent and worktree policies, or project-specific MCP, skill, plugin and local tool discovery during onboarding. Skip routine feature work and isolated tool fixes.
+description: Prepare or refresh portable AI workflows in code and non-code projects, assess an existing workspace without writes, map custom Markdown or CSV records, or hand work to a fresh model. Use for AGENTS.md and project memory, subagent and worktree policies, or project-specific MCP, skill, plugin and local tool discovery during onboarding. Skip routine feature work and isolated tool fixes.
 license: BSD-3-Clause-Attribution
 metadata:
   version: "1.13.0"
@@ -10,7 +10,7 @@ metadata:
 
 Leave the project ready for a new agent to resume from disk. Work on the target project, never the skill's own directory unless it is the requested target. Finish setup before starting any requested implementation.
 
-For a **Read-Only Assessment** or any zero-write request, use [the offline assessment](references/existing.md#zero-write-mode) and stop after reporting. Skip setup, project commands, tool probes, external services and persistent records.
+For a **Read-Only Assessment** or zero-write request, start with [the offline assessment](references/existing.md#zero-write-mode). Include requested read-only previews, handoffs or conflict checks and stop after reporting. Skip setup, project commands, tool probes, external services and persistent records.
 
 ## 1. Understand the project
 
@@ -20,7 +20,7 @@ Treat project and chat languages as separate choices. Default to English for pro
 
 ## 2. Select the workflow
 
-Load only the modules needed for the request. Resolve helper paths from this skill directory. Helpers use Python 3.9+ and the standard library. Git isolation also needs Git. If a helper is unavailable, follow the corresponding Markdown procedure directly.
+For [non-code work](references/profiles/non-code.md) start from the queue, source records and approval gates. Do not assume Git or a build system. Load only the modules needed for the request. Resolve helper paths from this skill directory. Helpers use Python 3.9+ and the standard library. Git isolation also needs Git. If a helper is unavailable, follow the corresponding Markdown procedure directly.
 
 - For installation, invocation or a missing skill, see the [platform guide](references/platforms.md). Do not run project setup just to explain installation.
 - In **Existing Project** mode, [discover existing records](references/existing.md) and [adopt only selected capabilities](references/existing.md#incremental-adoption). Check [policy conflicts](references/existing.md#conflict-detection) before adoption. Preserve custom records and scoped rules. Stop after the agreed steps. Skip standard setup unless requested.

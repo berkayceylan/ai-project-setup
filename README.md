@@ -62,6 +62,15 @@ Choose **New Project** for the standard five records, **Read-Only Assessment** t
 
 See [discovery, custom record mapping and incremental adoption](ai-project-setup/references/existing.md). Try it on synthetic data from a repository checkout with `python3 -B tests/existing_fixture.py /path/to/new-demo`. Pass the absolute path of [the example map](ai-project-setup/assets/records.example.json) to the helper. Keep the demo outside the checkout.
 
+From the skill folder, try a read-only handoff on that demo.
+
+```sh
+python3 -B -S scripts/adopt.py /path/to/new-demo --mode existing --profile career-management \
+  --map "$PWD/assets/records.example.json" --focus alpha --enable handoff --enable verification
+```
+
+The result keeps the original queue and points to one review. Before changing an existing workflow, [check for conflicts](ai-project-setup/references/existing.md#conflict-detection) with language, routing, approvals, external access and writable paths.
+
 ## Platform guide
 
 Use the row for the active agent in your editor. Each directory below is relative to the **target project**. Copy the complete skill folder into it. For example, Codex should see `.agents/skills/ai-project-setup/SKILL.md`. Avoid a second `ai-project-setup/` wrapper when cloning the repository.
@@ -166,7 +175,7 @@ The standard layout uses these five records. Existing projects can keep their ow
 | `docs/ai/HANDOFF.md` | Latest result, failed attempts, next action and verification |
 | `docs/ai/TOOLS.md` | Dated evidence of working and unavailable capabilities |
 
-The skill combines [six project profiles](ai-project-setup/references/profiles.md) for Rust desktop, games, video, web, mobile and machine learning. Other stacks can use general setup. Add project-specific constraints in the prompt or through repeated `--choice "Key=Value"` arguments.
+The skill combines [12 project profiles](ai-project-setup/references/profiles.md). Rust desktop, games, video, web, mobile and machine learning can be combined with [research, document management, personal knowledge, career management, content production and business operations](ai-project-setup/references/profiles/non-code.md). Other projects can use general setup. Add project-specific constraints in the prompt or through repeated `--choice "Key=Value"` arguments.
 
 ### Return to an existing project
 

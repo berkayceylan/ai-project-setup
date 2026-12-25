@@ -44,13 +44,13 @@ The report separates candidate paths from explicitly mapped roles. An unfocused 
 
 ## Incremental adoption
 
-Choose **Existing Project** for in-place use. First assess, then select only the capabilities the owner wants. Repeat `--enable` in the preferred order. Carry the same choices and external map into a new session. Omit a module to stop using it. The helper previews each source and action without installing anything.
+Choose **Existing Project** for in-place use. For [non-code projects](profiles/non-code.md), add one or more `--profile` values to the assessment or plan to include the checks and approval gates without probing tools. First assess, then select only the capabilities the owner wants. Repeat `--enable` in the preferred order. Carry the same choices and external map into a new session. Omit a module to stop using it. The helper previews each source and action without installing anything.
 
 ```sh
 python3 -B -S scripts/adopt.py /path/to/project --mode existing --map /private/records.json --focus alpha --enable handoff --enable verification
 ```
 
-1. Confirm scoped rules and the current working state. Preserve unrelated edits. Review each `reuse` source in place. Resolve `confirm` by checking and mapping existing candidates. For `needs-focus` select the correct task. Treat `gap` as a reason to use chat or discuss a small addition.
+1. Confirm scoped rules and the current working state. Preserve unrelated edits. Review each `reuse-source` record in place. Mapped reviews start as `unverified` until you inspect the evidence. Resolve `confirm` by checking and mapping existing candidates. For `needs-focus` select the correct task. Treat `gap` as a reason to use chat or discuss a small addition.
 2. Apply selected capabilities in the session. For `handoff` use the current checkpoint or queue row to report status, blocker, next action and approval gate. For `verification` inspect only the selected evidence and separate drafts from completed checks. For `decisions` identify the active reason and reconsideration trigger. For `delegation` prepare an ownership brief under the local routing rules. For `tools` distinguish recorded evidence from currently verified access. These options confer no dispatch, probe or write permission.
 3. For a requested persistent change, propose the exact paths, smallest edits, acceptance check and reversal for each gap. Check authorization and conflicts first. Apply only approved edits with the native workflow. Never reformat the queue, regenerate instructions or create parallel sources of truth. Compare the diff with the plan. Re-run the same assessment and have a fresh reader recover the task. Revert only your own approved changes if needed.
 

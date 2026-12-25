@@ -25,7 +25,37 @@ PROFILES = {
     "machine-learning": ("machine learning experiment tracking", ("python3", "jupyter")),
 }
 
+# These profiles need no executable probes. Marker filenames are hints only.
+NON_CODE = {
+    "research": ("references.bib", "source register",
+                 "Trace each claim to its source and flag uncertain findings.",
+                 "Confirm sharing rights before circulating source material."),
+    "document-management": ("document-register.csv", "document register",
+                            "Verify the current revision, owner and effective date.",
+                            "Obtain sign-off before replacing an approved copy."),
+    "personal-knowledge": ("knowledge-map.md", "note index",
+                           "Follow source links and check for conflicting or outdated notes.",
+                           "Keep private notes local unless sharing is authorized."),
+    "career-management": ("applications.csv", "opportunity queue",
+                          "Check the selected status and review against verified facts.",
+                          "Wait for explicit approval before contacting anyone or submitting."),
+    "content-production": ("editorial-calendar.csv", "editorial calendar",
+                           "Check the draft against the brief, sources and usage rights.",
+                           "Confirm editorial approval before publication."),
+    "business-operations": ("operations-register.csv", "operations register",
+                            "Reconcile the case ID, assignee, deadline and completion evidence.",
+                            "Confirm the authorized approver before any external commitment."),
+}
+PROFILES.update({name: (name.replace("-", " ") + " " + data[1], ()) for name, data in NON_CODE.items()})
+
+
+def workflow(name):
+    _, source, check, gate = NON_CODE[name]
+    return {"name": name, "source": source, "check": check, "gate": gate}
+
+
 MARKERS = {
+    **{data[0]: name for name, data in NON_CODE.items()},
     "project.godot": "game-development", "tauri.conf.json": "rust-desktop",
     "AndroidManifest.xml": "mobile-development", "index.html": "web-development",
     "ProjectSettings.asset": "game-development",
@@ -125,7 +155,8 @@ def inspect_project(root, selected=(), only=False):
         profiles.append({
             "name": name,
             "evidence": sorted(sources),
-            "guide": f"references/profiles/{name}.md",
+            "guide": "references/profiles/non-code.md" if name in NON_CODE else f"references/profiles/{name}.md",
+            **({"workflow": workflow(name)} if name in NON_CODE else {}),
             "tools": {tool: "detected" if shutil.which(tool) else "missing" for tool in tools},
             "queries": [f"{phrase} {kind}" for kind in ("MCP server", "agent skill", "plugin")],
         })

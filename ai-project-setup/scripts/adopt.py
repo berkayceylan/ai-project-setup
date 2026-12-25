@@ -12,6 +12,7 @@ if __name__ == "__main__":
 from conflicts import check_policy
 from discovery import discover
 from portable import configure_output
+from profiles import NON_CODE, workflow
 from record_map import mapped
 
 
@@ -58,7 +59,9 @@ def plan(report, modules):
             path = context["records"][role]
             if role == "verification":
                 path = task.get("verification", path)
-            step.update(state="reuse", source=path)
+            step.update(state="reuse-source", source=path)
+            if role == "verification":
+                step["evidence"] = "unverified"
             if task and name in ("handoff", "verification"):
                 step.update(task=task["id"], status=task["status"])
         elif any(report["roles"][r] == "needs-focus" for r in roles):
@@ -83,6 +86,7 @@ def main():
     parser.add_argument("--focus", help="select one mapped CSV task")
     parser.add_argument("--enable", action="append", choices=MODULES, help="opt into a module in existing mode")
     parser.add_argument("--policy", type=Path, help="external current rules and proposed changes")
+    parser.add_argument("--profile", choices=NON_CODE, action="append", help="add non-code review criteria")
     args = parser.parse_args()
     if args.mode == "existing" and not args.enable:
         parser.error("choose at least one capability with --enable")
@@ -91,6 +95,8 @@ def main():
     try:
         report = assess(args.root, args.map, args.focus)
         report["mode"] = args.mode
+        if args.profile:
+            report["profiles"] = [workflow(name) for name in dict.fromkeys(args.profile)]
         report["policy"] = check_policy(args.root, args.policy)
         state = report["policy"]["state"]
         if state in ("blocked", "review"):
