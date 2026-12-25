@@ -1,0 +1,169 @@
+name: Release
+run-name: "${{ inputs.dry_run && 'Dry run' || 'Release' }} · ${{ inputs.rollback || inputs.bump }}"
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version increment
+        required: true
+        type: choice
+        default: patch
+        options: [patch, minor, major]
+      dry_run:
+        description: Test and package only (no push, tag or publication)
+        type: boolean
+        default: false
+      rollback:
+        description: Optional earlier stable tag to restore as a new patch (for example v1.2.0)
+        type: string
+        required: false
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    outputs:
+      tag: ${{ steps.build.outputs.tag }}
+      sha: ${{ steps.build.outputs.sha }}
+      digest: ${{ steps.build.outputs.digest }}
+      artifact: ${{ steps.build.outputs.artifact }}
+      installs: ${{ steps.installs.outputs.report }}
+    steps:
+      - name: Require main
+        run: test "$GITHUB_REF" = refs/heads/main
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: bash .github/scripts/tools.sh local
+      - name: Generate the release commit and both packages locally
+        id: build
+        env:
+          LEVEL: ${{ inputs.bump }}
+          RESTORE: ${{ inputs.rollback }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$RESTORE" ]]; then
+            [[ "$RESTORE" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            test "$(gh release view "$RESTORE" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" = false
+          fi
+          python3 -B .github/scripts/release.py prepare --bump "$LEVEL" --rollback "$RESTORE"
+          echo "artifact=candidate-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - name: Validate skill structure
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh skill publish --dry-run
+      - name: Test isolated installs from the candidate
+        id: installs
+        run: |
+          result=0
+          python3 -B .github/scripts/install.py local --zip candidate/ai-project-setup.zip \
+            --installer unused --report "$RUNNER_TEMP/report.json" || result=$?
+          echo "report=$(jq -c . "$RUNNER_TEMP/report.json")" >> "$GITHUB_OUTPUT"
+          exit "$result"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.build.outputs.artifact }}
+          path: candidate/
+          if-no-files-found: error
+          retention-days: 14
+
+  tests:
+    needs: prepare
+    uses: ./.github/workflows/test.yml
+    with:
+      artifact: ${{ needs.prepare.outputs.artifact }}
+      sha: ${{ needs.prepare.outputs.sha }}
+      digest: ${{ needs.prepare.outputs.digest }}
+
+  publish:
+    needs: [prepare, tests]
+    if: github.ref == 'refs/heads/main' && !inputs.dry_run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ needs.prepare.outputs.artifact }}
+          path: candidate
+      - name: Push atomically and release only verified assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_SHA: ${{ needs.prepare.outputs.sha }}
+          SUMS_SHA: ${{ needs.prepare.outputs.digest }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          gh auth setup-git
+          python3 -B .github/scripts/release.py publish
+
+  verify:
+    needs: [prepare, publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      installs: ${{ steps.installs.outputs.report }}
+      indexes: ${{ steps.indexes.outputs.report }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ needs.prepare.outputs.artifact }}
+          path: candidate
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: bash .github/scripts/tools.sh public
+      - name: Verify the public release from clean installations
+        id: installs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          result=0
+          python3 -B .github/scripts/install.py public --zip candidate/ai-project-setup.zip \
+            --installer "$RUNNER_TEMP/install-skill-from-github.py" --report "$RUNNER_TEMP/report.json" || result=$?
+          echo "report=$(jq -c . "$RUNNER_TEMP/report.json")" >> "$GITHUB_OUTPUT"
+          exit "$result"
+      - name: Check distribution indexes separately from installation
+        if: always()
+        id: indexes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SKILLSMP_API_KEY: ${{ secrets.SKILLSMP_API_KEY }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+        run: python3 -B .github/scripts/status.py indexes
+
+  summary:
+    needs: [prepare, tests, publish, verify]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Report test results, downloads and directory status
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: python3 -B .github/scripts/status.py summary

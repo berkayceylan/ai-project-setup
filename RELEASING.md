@@ -1,0 +1,27 @@
+# Releasing AI Project Setup
+
+Open [Actions → Release](https://github.com/berkayceylan/ai-project-setup/actions/workflows/release.yml). Select **Run workflow** on `main`, choose **patch**, **minor** or **major** and run it. Use patch for fixes, minor for compatible additions and major for breaking changes. Leave rollback blank. The summary links the published files and reports each installation and index check.
+
+- **Preview** by checking **dry_run**. It builds the candidate and runs the same package and platform tests without updating Git refs, making a release or submitting listings. Download the run artifact to inspect the candidate. A live Codex installer test needs the new version on GitHub, so it runs only after publication.
+- **Retry** with **Re-run failed jobs** on the original run. If a failure was transient, this reuses the candidate, tag, draft and matching uploads. Never delete or replace a published tag to retry. The artifact is retained for 14 days. Re-run all jobs on the same dispatch to rebuild it. A new dispatch normally selects the next version. Resolve any incomplete release first.
+- **Roll back** by entering an earlier stable tag such as `v1.2.0` in **rollback**. Preview first. The workflow restores the skill and matching tests from that release as a new patch, keeping current automation, manifests and history. The bump field is ignored during recovery. Existing installed copies require an update. For an immediate local fallback, install the earlier release ZIP into a clean location.
+
+## What runs
+
+The quoted `metadata.version` in `ai-project-setup/SKILL.md` is the only version to maintain. The workflow computes its successor, updates the visible heading and plugin manifests, builds a changelog from commit subjects, and creates a local candidate commit. The tests consume its exact ZIP on Ubuntu, macOS and Windows. The publisher checks the artifact hashes and commit parent, pushes the commit and tag atomically, uploads missing assets to a draft, verifies their digests and marks the release latest. Conflicting assets and a changed main branch stop publication. The two skill ZIP names contain identical bytes. The plugin ZIP wraps the same skill files.
+
+Clean public installations check all files, version metadata, scaffold generation and session resume. GitHub CLI adds source metadata and can reformat the YAML, so the verifier compares its original fields and Markdown body separately. Automated installs disable skills CLI telemetry. Index checks are bounded observations. A delayed or unavailable directory is reported separately from a failed public install.
+
+## Channels and credentials
+
+| Channel | How updates arrive |
+| --- | --- |
+| [GitHub Releases](https://github.com/berkayceylan/ai-project-setup/releases/latest) and GitHub CLI | Release tag, [stable skill ZIP](https://github.com/berkayceylan/ai-project-setup/releases/latest/download/ai-project-setup.zip), versioned ZIP, plugin ZIP and SHA-256 checksums. |
+| [skills.sh](https://www.skills.sh/berkayceylan/ai-project-setup/ai-project-setup) | Reads the public repository. [Discovery](https://www.skills.sh/docs/faq) depends on genuine installs. Check the indexed version separately from search visibility. |
+| [SkillsMP](https://skillsmp.com/about) | Automatic GitHub indexing. The workflow checks the exact creator and repository. A match without a version stays unconfirmed. |
+| Claude Code | The repository marketplace reads `.claude-plugin/plugin.json`. The [official directory](https://claude.com/docs/plugins/submit) additionally needs an eligible publisher, GitHub access and review. For approved listings track `main` and enable the portal's update checks and auto-publish where appropriate. |
+| [ChatGPT and Codex](https://developers.openai.com/plugins/deploy/submission) | Use [the plugin ZIP](https://github.com/berkayceylan/ai-project-setup/releases/latest/download/ai-project-setup-plugin.zip) with a verified, eligible publisher identity. Directory review and updates go through the publisher portal. |
+
+Only the publish job has `contents: write` on the temporary GitHub token. The other jobs have read access. No personal token is required. If SkillsMP requires authentication, add `SKILLSMP_API_KEY` under **Settings → Secrets and variables → Actions**. The optional key is used only for the SkillsMP search. Do not store credentials in the repository or release files. Keep third-party directory logins and attestations in their respective portals.
+
+For a new read-only index, add a probe and a URL to `CHECKS` in `.github/scripts/status.py`. If a registry supports publication later, use a separate job after publication, check the exact version and digest first, and give only that job its scoped secret.

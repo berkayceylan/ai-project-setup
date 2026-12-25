@@ -2,15 +2,39 @@
 
 Start an AI-assisted project with a few decisions about how you want to work. The skill checks the tools your first milestone needs, writes project instructions and leaves a handoff for the next session. You can change agents without carrying the entire chat into a new window.
 
-**Choose your own defaults.** Project work starts in English, chat follows the owner, browser selection is automatic and adaptive workers are enabled. External providers are disabled by default. No specific model, browser or subscription is required.
+## Quick Install
 
-[Quick start](#quick-start) · [Personal settings](#personal-settings) · [All options](#all-options) · [Project records](#project-records) · [License](#license)
+Choose **one** method. For a project install, run the command in the target Git repository. The examples target Codex. Use `-a claude-code` with npx or `--agent claude-code` with GitHub CLI for Claude Code.
+
+**npx** · Node.js 22.20+ or 24 LTS
+
+```sh
+npx -y skills@1.12.2 add berkayceylan/ai-project-setup --skill ai-project-setup -a codex -y
+```
+
+**GitHub CLI** · sign in with `gh auth login` and use a version with `gh skill`
+
+```sh
+gh skill install berkayceylan/ai-project-setup ai-project-setup --agent codex --scope project
+```
+
+**Codex skill-installer** · user-level install on macOS or Linux with Git and the bundled installer
+
+```sh
+python3 "${CODEX_HOME:-$HOME/.codex}/skills/.system/skill-installer/scripts/install-skill-from-github.py" --repo berkayceylan/ai-project-setup --path ai-project-setup --method git
+```
+
+**Manual install** · [Download the latest skill ZIP](https://github.com/berkayceylan/ai-project-setup/releases/latest/download/ai-project-setup.zip) and extract its single `ai-project-setup/` folder into [your agent's skills directory](#platform-guide). Keep the folder intact. [Checksums](https://github.com/berkayceylan/ai-project-setup/releases/latest/download/SHA256SUMS) are available for the latest release.
+
+Reload your agent and ask it to use `ai-project-setup`. For a specific release, use its [versioned download](https://github.com/berkayceylan/ai-project-setup/releases) or add `--pin vX.Y.Z` to the GitHub CLI command. GitHub CLI tracks releases. npx and the Codex installer use the default branch by default. Avoid installing multiple copies.
+
+[Quick start](#quick-start) · [Personal settings](#personal-settings) · [All options](#all-options) · [Project records](#project-records) · [Releases](RELEASING.md) · [Privacy](PRIVACY.md) · [License](#license)
 
 ## Quick start
 
-1. Download the [skill ZIP](https://github.com/berkayceylan/ai-project-setup/releases/latest) and extract it, or clone this repository. Keep the **entire** `ai-project-setup/` folder containing [SKILL.md](ai-project-setup/SKILL.md) together.
-2. Copy that folder into the project directory for your host in the [platform guide](#platform-guide). If the agent can read files directly, you can give it the absolute path to `SKILL.md` instead.
-3. Open the **target project** and try this prompt.
+**Choose your own defaults.** Project work starts in English, chat follows the owner, browser selection is automatic and adaptive workers are enabled. External providers are disabled by default. No specific model, browser or subscription is required.
+
+Open your **target project** and try this prompt.
 
 > Use the ai-project-setup skill for a desktop photo organizer. Before writing files or using online tools, show me the workflow choices. Wait for my answer. Setup only.
 

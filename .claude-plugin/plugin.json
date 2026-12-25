@@ -1,0 +1,18 @@
+{
+  "name": "ai-project-setup",
+  "displayName": "AI Project Setup",
+  "version": "1.2.0",
+  "description": "Set up AI-assisted projects, audit existing workflows, and prepare handoffs for fresh agent sessions.",
+  "author": {
+    "name": "berkayceylan",
+    "url": "https://github.com/berkayceylan"
+  },
+  "homepage": "https://github.com/berkayceylan/ai-project-setup",
+  "repository": "https://github.com/berkayceylan/ai-project-setup",
+  "license": "BSD-3-Clause-Attribution",
+  "icon": "./.claude-plugin/icon.png",
+  "documentationUrl": "https://github.com/berkayceylan/ai-project-setup#readme",
+  "supportUrl": "https://github.com/berkayceylan/ai-project-setup/issues",
+  "privacyPolicyUrl": "https://github.com/berkayceylan/ai-project-setup/blob/HEAD/PRIVACY.md",
+  "skills": "./ai-project-setup"
+}

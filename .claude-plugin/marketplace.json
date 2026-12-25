@@ -1,0 +1,13 @@
+{
+  "name": "berkayceylan-ai-project-setup",
+  "description": "Distributes the AI Project Setup skill for Claude Code.",
+  "owner": {
+    "name": "berkayceylan"
+  },
+  "plugins": [
+    {
+      "name": "ai-project-setup",
+      "source": "./"
+    }
+  ]
+}
