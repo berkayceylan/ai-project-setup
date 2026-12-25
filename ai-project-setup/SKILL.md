@@ -10,6 +10,8 @@ metadata:
 
 Leave the project ready for a new agent to resume from disk. Work on the target project, never the skill's own directory unless it is the requested target. Finish setup before starting any requested implementation.
 
+For a **Read-Only Assessment** or any zero-write request, use [the offline assessment](references/existing.md#zero-write-mode) and stop after reporting. Skip setup, project commands, tool probes, external services and persistent records.
+
 ## 1. Understand the project
 
 Identify the root, applicable instructions, uncommitted changes, existing plans and handoffs, manifests, tests and application entry points. Read only enough to identify the first milestone and its dependencies. For an empty directory, use the owner's brief. If the root or goal is genuinely unclear, ask before writing.

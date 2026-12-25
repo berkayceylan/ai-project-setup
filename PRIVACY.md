@@ -12,6 +12,8 @@ Your AI host handles conversations, project context it reads, and tool calls und
 
 Choose offline mode to skip online discovery and remote tool probes. The mode controls the workflow's tool use. Your AI host may still process the conversation. You can also choose which project files to share, restrict optional integrations, and delete or edit the local records you control.
 
+For existing projects, [zero-write mode](ai-project-setup/references/existing.md#zero-write-mode) reports local paths, field names, rule locations and optionally one task ID and status. These can be sensitive. Store approved maps outside the project. The helper does not persist its report, execute project commands or contact services. Keep terminal output and chat sharing in mind.
+
 ## Support
 
 Use the [GitHub issue tracker](https://github.com/berkayceylan/ai-project-setup/issues) for bugs or questions about the skill. Issues are public and managed by GitHub. Include only information you intend to make public.
