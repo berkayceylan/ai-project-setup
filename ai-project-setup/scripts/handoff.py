@@ -7,6 +7,11 @@ import os
 from pathlib import Path
 import stat
 import tempfile
+import sys
+
+# A project-local installation must not dirty its own working tree.
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
 
 from portable import configure_output, linked
 

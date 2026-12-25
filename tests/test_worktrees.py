@@ -71,6 +71,26 @@ class WorktreesTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertEqual(self.state(), before)
 
+    def test_project_local_helpers_do_not_dirty_a_clean_repository(self):
+        skill = self.root / ".agents/skills/ai-project-setup"
+        shutil.copytree(SCRIPT.parents[1], skill, ignore=shutil.ignore_patterns("__pycache__", ".DS_Store"))
+        self.git(self.root, "add", ".agents")
+        self.git(self.root, "commit", "-m", "Install project skill")
+        env = self.env.copy()
+        env.pop("PYTHONDONTWRITEBYTECODE", None)
+        env.pop("PYTHONPYCACHEPREFIX", None)
+        for script in (skill / "scripts").glob("*.py"):
+            result = run_cli([sys.executable, str(script), "--help"], cwd=self.root, env=env,
+                             capture_output=True, text=True, timeout=15)
+            self.assertEqual(result.returncode, 0, (script, result.stderr))
+        result = run_cli([sys.executable, str(skill / "scripts/worktrees.py"), str(self.root),
+                          "--task", "review", "--write"], cwd=self.root, env=env,
+                         capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(self.worker("review").is_dir())
+        self.assertFalse(any(skill.rglob("__pycache__")))
+        self.assertEqual(self.git(self.root, "status", "--porcelain"), "")
+
     def test_preview_leaves_repository_and_sibling_paths_unchanged(self):
         before = self.state()
         result = self.run_worktrees("docs", "tests")

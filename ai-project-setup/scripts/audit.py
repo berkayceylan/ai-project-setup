@@ -7,6 +7,11 @@ import json
 from pathlib import Path
 import re
 from urllib.parse import unquote, urlsplit
+import sys
+
+# A project-local installation must not dirty its own working tree.
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
 
 from portable import configure_output, linked
 from context import read_record

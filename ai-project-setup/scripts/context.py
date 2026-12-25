@@ -4,6 +4,11 @@
 import argparse
 from pathlib import Path
 import re
+import sys
+
+# A project-local installation must not dirty its own working tree.
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
 
 from portable import configure_output, linked
 from settings import DEFAULTS, read_settings, selected_path

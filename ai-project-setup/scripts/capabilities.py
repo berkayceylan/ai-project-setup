@@ -5,6 +5,11 @@ import argparse
 import json
 from pathlib import Path
 import shutil
+import sys
+
+# A project-local installation must not dirty its own working tree.
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
 
 from settings import read_settings, resolve, selected_path, unique
 
