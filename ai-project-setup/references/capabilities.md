@@ -19,4 +19,4 @@ The optional [inventory helper](../scripts/capabilities.py) checks Python, Git p
 python3 -B "$SKILL_DIR/scripts/capabilities.py" "$PROJECT_ROOT" --verified workers --detected effort --blocked browser
 ```
 
-Without Python use the table directly. Record only relevant findings, limitations and the chosen alternative in TOOLS.md during authorized setup. In a read-only review report them in chat. Verify each needed operation with the [tool checks](tool-checks.md). A Git marker or a detected executable cannot establish write access.
+For limited support or a session plan, apply [fallbacks](fallbacks.md). Without Python use the table directly. Record only relevant findings, limitations and the chosen alternative in TOOLS.md during authorized setup. In a read-only review report them in chat. Verify each needed operation with the [tool checks](tool-checks.md). A Git marker or a detected executable cannot establish write access.

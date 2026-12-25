@@ -51,3 +51,64 @@ class CapabilityTests(unittest.TestCase):
                      ("--verified", "unknown-feature"), ("--verified", "mcp", "--verified", "mcp")):
             with self.subTest(args=args):
                 self.assertEqual(self.invoke(*args).returncode, 2)
+
+    def make_plan(self, settings, *features):
+        prefs = self.root / "choices.json"
+        prefs.write_text(json.dumps(settings), encoding="utf-8")
+        args = [arg for feature in features for arg in ("--verified", feature)]
+        result = self.invoke("--plan", "--settings", str(prefs), *args)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(prefs.read_text(encoding="utf-8")), settings)
+        return json.loads(result.stdout)["plan"]
+
+    def test_plans_preserve_strict_choices(self):
+        controls = ("workers", "model-selection", "project-write", "parallel", "external", "search")
+        policy = {"worktrees": "required", "parallel": 2, "tools": "offline", "external": "local-secret"}
+        plan = self.make_plan(policy, *controls)
+        self.assertEqual(plan["parallel_reads"], 2)
+        self.assertEqual(plan["writes"], "blocked-parallel")
+        self.assertFalse(plan["external_candidate"])
+        self.assertEqual(plan["research"], "local-only")
+        self.assertNotIn("local-secret", str(plan))
+        self.assertEqual(self.make_plan(policy, *controls, "worktrees")["writes"], "isolated")
+        self.assertEqual(self.make_plan({"worktrees": "off"}, *controls)["writes"], "disjoint")
+        self.assertEqual(self.make_plan({"parallel": 1}, *controls)["writes"], "serial")
+        self.assertEqual(self.make_plan({}, *controls)["writes"], "serial")
+
+    def test_disabled_and_unavailable_features(self):
+        plan = self.make_plan({"agents": "off", "browser": "none"}, "workers", "model-selection",
+                              "parallel", "browser", "external", "worktrees")
+        self.assertEqual(plan["workers"], "lead-only")
+        self.assertEqual(plan["parallel_reads"], "off")
+        self.assertEqual(plan["writes"], "preview")
+        self.assertEqual(plan["browser"], "skip")
+        self.assertEqual(self.make_plan({}, "workers")["workers"], "lead-only")
+
+    def test_router_honors_real_inventory_format(self):
+        task = self.root / "task.json"
+        inventory = self.root / "inventory.json"
+        request = {"models": [{"id": "remote", "tier": 3, "available": True, "external": True},
+                              {"id": "worker", "tier": 2, "available": True}],
+                   "mode": "quality", "allow_external": ["remote"]}
+
+        def route(**fields):
+            task.write_text(json.dumps(request | fields), encoding="utf-8")
+            return run_cli([sys.executable, "-B", str(SCRIPT.with_name("route.py")), str(task),
+                            "--capabilities", str(inventory)], capture_output=True, text=True, timeout=10)
+
+        inventory.write_text("{}", encoding="utf-8")
+        self.assertEqual(route().returncode, 2)
+        inventory.write_text(self.invoke("--detected", "workers").stdout, encoding="utf-8")
+        self.assertEqual(json.loads(route().stdout)["action"], "local")
+        self.assertEqual(json.loads(route(pin="worker").stdout)["action"], "blocked")
+        controls = ("--verified", "workers", "--verified", "model-selection")
+        inventory.write_text(self.invoke(*controls).stdout, encoding="utf-8")
+        result = json.loads(route().stdout)
+        self.assertEqual(result["model"], "worker")
+        self.assertIsNone(result["effort"])
+        self.assertEqual(json.loads(route(pin="remote").stdout)["action"], "blocked")
+        inventory.write_text(self.invoke(*controls, "--verified", "external", "--verified", "effort").stdout,
+                             encoding="utf-8")
+        self.assertEqual(json.loads(route().stdout)["model"], "remote")
+        self.assertEqual(json.loads(route(offline=True).stdout)["model"], "worker")
+        self.assertEqual(json.loads(route(budget=0).stdout)["action"], "blocked")

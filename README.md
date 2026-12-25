@@ -132,6 +132,10 @@ The skill combines [six project profiles](ai-project-setup/references/profiles.m
 
 An audit-only request leaves the repository untouched. Setting `tools` to `audit` during setup still allows the setup records to be written.
 
+## Working across hosts
+
+[Check session capabilities](ai-project-setup/references/capabilities.md) again after switching agents. A [session plan](ai-project-setup/references/fallbacks.md) can limit work to verified controls without changing saved preferences. A missing dispatcher leaves unpinned work with the lead. A required model stays blocked until available. Use the [read-only audit](ai-project-setup/references/audit.md) with `--host` to check instruction discovery separately.
+
 ## Runtime and verification
 
 The Markdown workflow works without Python. Optional helpers use Python 3.9+ and the standard library. Git isolation needs a Git installation with worktree support. Local testing used Python 3.10 and Git 2.54 on macOS.

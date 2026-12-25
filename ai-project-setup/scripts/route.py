@@ -5,6 +5,7 @@ import argparse
 import json
 from pathlib import Path
 
+from capabilities import read_session
 from settings import read_settings, selected_path, unique
 
 
@@ -54,7 +55,7 @@ def validate(request):
             raise ValueError("cost and remaining must be nonnegative integers when known")
 
 
-def choose(request):
+def choose(request, session=None):
     validate(request)
     mode = request.get("mode", "balanced")
     risk = request.get("risk", "medium")
@@ -83,6 +84,11 @@ def choose(request):
     if agents == "same" and not request.get("lead"):
         return result("blocked", "Missing lead model id")
 
+    if session is not None:
+        for control in ("workers", "model-selection"):
+            if session[control] != "verified":
+                return result("blocked" if pin else "local", f"Unverified host control: {control}")
+
     floor = min(3, (2 if risk == "high" else 1) + failed)
     eligible, rejected = [], {}
     for model in request["models"]:
@@ -94,6 +100,7 @@ def choose(request):
         elif agents == "same" and name != request["lead"]:
             rejected[name] = "same-model policy"
         elif model.get("external") and (agents != "adaptive" or request.get("offline") or
+                                        (session is not None and session["external"] != "verified") or
                                         name not in request.get("allow_external", [])):
             rejected[name] = "external route unavailable"
         elif model["tier"] < floor or not set(request.get("required", [])) <= set(model.get("capabilities", [])):
@@ -123,6 +130,8 @@ def choose(request):
 
     selected = min(eligible, key=rank)
     effort = "high" if failed or risk == "high" else ("low" if risk == "low" else "medium")
+    if session is not None and session["effort"] != "verified":
+        effort = None
     return {**result("delegate", mode, selected), "effort": effort, "excluded": rejected}
 
 
@@ -130,6 +139,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("request", type=Path)
     parser.add_argument("--settings", type=Path, help="local preferences")
+    parser.add_argument("--capabilities", type=Path, help="current session inventory from capabilities.py")
     args = parser.parse_args()
     try:
         request = json.loads(args.request.read_text(encoding="utf-8"), object_pairs_hook=unique)
@@ -141,7 +151,8 @@ def main():
                     request.setdefault(key, prefs[key])
             if prefs.get("tools") == "offline":
                 request["offline"] = True
-        print(json.dumps(choose(request)))
+        session = read_session(args.capabilities) if args.capabilities else None
+        print(json.dumps(choose(request, session)))
     except (OSError, ValueError) as error:
         parser.error(str(error))
 

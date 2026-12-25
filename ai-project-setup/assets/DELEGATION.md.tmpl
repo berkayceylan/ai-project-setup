@@ -5,7 +5,7 @@
 - Retries per task — $max_retries
 - Permitted external routes — $external
 
-Keep the lead model unchanged. Handle small tasks directly when briefing and review would cost more than doing them. With `same`, use only workers running the lead model. With `adaptive`, check the available models and choose the least expensive suitable model and effort per task. Use low effort for bounded checks, an appropriate specialist for visual or UI work, and stronger reasoning for ambiguity, high impact or failed verification. Respect explicit model requests. If model choice is unavailable, report the limitation and use a suitable permitted route or work locally.
+Keep the lead model unchanged. Handle small tasks directly when briefing and review would cost more than doing them. With `same`, use only workers running the lead model. With `adaptive`, check the available models and choose the least expensive suitable model and effort per task. Use low effort for bounded checks, an appropriate specialist for visual or UI work, and stronger reasoning for ambiguity, high impact or failed verification. Respect explicit model requests. If dispatch or model choice is unavailable, report it and work locally on unpinned tasks. Omit unsupported effort controls. Serialize independent tasks when concurrency is unavailable. Preserve the requested policy for future sessions.
 
 External delegation requires an allowed route and authorization for the data involved. Send only necessary context. Stop using a quota-limited route until it resets. If a specific model is required and unavailable, report the blocker.
 
