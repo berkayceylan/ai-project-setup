@@ -24,6 +24,14 @@ gh skill install berkayceylan/ai-project-setup ai-project-setup --agent codex --
 python3 "${CODEX_HOME:-$HOME/.codex}/skills/.system/skill-installer/scripts/install-skill-from-github.py" --repo berkayceylan/ai-project-setup --path ai-project-setup --method git
 ```
 
+**Claude Code plugin** · user-level install from this repository's marketplace on Claude Code 2.1.275+
+
+```sh
+claude plugin install ai-project-setup --marketplace berkayceylan/ai-project-setup
+```
+
+Use `/ai-project-setup:ai-project-setup` for the plugin. The standalone skill uses `/ai-project-setup`.
+
 **Manual install** · [Download the latest skill ZIP](https://github.com/berkayceylan/ai-project-setup/releases/latest/download/ai-project-setup.zip) and extract its single `ai-project-setup/` folder into [your agent's skills directory](#platform-guide). Keep the folder intact. [Checksums](https://github.com/berkayceylan/ai-project-setup/releases/latest/download/SHA256SUMS) are available for the latest release.
 
 Reload your agent and ask it to use `ai-project-setup`. For a specific release, use its [versioned download](https://github.com/berkayceylan/ai-project-setup/releases) or add `--pin vX.Y.Z` to the GitHub CLI command. GitHub CLI tracks releases. npx and the Codex installer use the default branch by default. Avoid installing multiple copies.

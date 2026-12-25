@@ -129,8 +129,8 @@ def prepare(level, rollback):
     entry = f"## {tag}\n\n{changes}\n\n[Compare with v{old}](https://github.com/{REPO}/compare/v{old}...{tag})"
     history = Path("CHANGELOG.md")
     previous = history.read_text(encoding="utf-8").removeprefix("# Changelog\n\n") if history.exists() else ""
-    history.write_text("# Changelog\n\n" + entry + "\n\n" + previous.rstrip() + "\n"
-                       if previous else "# Changelog\n\n" + entry + "\n", encoding="utf-8")
+    content = "\n\n".join(filter(None, ("# Changelog", entry, previous.rstrip())))
+    history.write_text(content + "\n", encoding="utf-8")
     git("add", "--", str(ENTRY), str(PLUGIN), str(CLAUDE), str(history))
     git("diff", "--cached", "--check")
     package()
@@ -190,6 +190,10 @@ def publish():
     refs = {ref: oid for oid, ref in (line.split() for line in
             git("ls-remote", "origin", "refs/heads/main", f"refs/tags/{tag}").splitlines())}
     existing = refs.get(f"refs/tags/{tag}")
+    # A new dispatch cannot leapfrog a previous run that pushed refs but stopped at its draft.
+    latest = command("gh", "release", "view", "--json", "tagName", "--jq", ".tagName")
+    check(latest == "v" + version() or (existing == sha and latest == tag),
+          "An earlier release is incomplete or this run is stale. Resume the original workflow.")
     check(not existing or existing == sha, "Refusing to replace another tag")
     check(refs["refs/heads/main"] in (sha, git("rev-parse", "HEAD")),
           "main advanced. Dispatch a fresh run from the latest main.")
@@ -211,6 +215,8 @@ def publish():
     check(not current["isPrerelease"], "Refusing to modify a pre-release")
     files = [OUT / name.split("  ")[1] for name in (OUT / "SHA256SUMS").read_text().splitlines()]
     files.append(OUT / "SHA256SUMS")
+    expected = {p.name: "sha256:" + digest(p) for p in files}
+    check(all(a["name"] in expected for a in current["assets"]), "Unexpected draft asset")
     for path in files:
         found = next((a for a in current["assets"] if a["name"] == path.name), None)
         if found:
@@ -220,7 +226,7 @@ def publish():
             check(current["isDraft"], "Published release is missing an asset. Inspect before changing it.")
             command("gh", "release", "upload", tag, str(path))
     uploaded = {a["name"]: a["digest"] for a in get_release()["assets"]}
-    check(all(uploaded.get(p.name) == "sha256:" + digest(p) for p in files), "Asset mismatch")
+    check(uploaded == expected, "Uploaded files differ from the tested release")
     if current["isDraft"]:
         command("gh", "release", "edit", tag, "--draft=false", "--latest")
     check(command("gh", "release", "view", "--json", "tagName", "--jq", ".tagName") == tag,

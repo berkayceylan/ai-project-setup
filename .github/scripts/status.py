@@ -119,6 +119,7 @@ def summary():
         lines.append(f"| [{name}]({link}) | {results.get(name, 'not checked')} |")
     lines += [
         f"| [Claude Code marketplace]({ROOT}/tree/main/.claude-plugin) | {'Manifest published' if published else 'No publication confirmed'} |",
+        "| [Skillboard](https://www.skillboard.lol/submit) and [FindSkills](https://findskills.co/submit/) | Review via source URL, no automated publication receipt |",
         "| [Claude Directory](https://claude.ai/directory/manage) | Portal review required, listing unverified |",
         "| [ChatGPT and Codex](https://platform.openai.com/plugins) | Publisher approval required, listing unverified |",
         "", f"[Run and artifacts]({ROOT}/actions/runs/{os.environ['GITHUB_RUN_ID']}) · [Release guide]({ROOT}/blob/main/RELEASING.md)",
