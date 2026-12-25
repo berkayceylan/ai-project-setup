@@ -1,7 +1,7 @@
 {
   "name": "ai-project-setup",
   "displayName": "AI Project Setup",
-  "version": "1.8.0",
+  "version": "1.13.0",
   "description": "Set up AI-assisted projects, audit existing workflows, and prepare handoffs for fresh agent sessions.",
   "author": {
     "name": "berkayceylan",

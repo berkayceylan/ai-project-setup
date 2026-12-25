@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.13.0
+
+- v1.13.0 - Rehearse role-specific transfers across changing hosts and verify complete artifact provenance
+- v1.12.0 - Measure focused context cost and optionally index large local histories
+- v1.11.0 - Retire and supersede decisions and audit memory integrity
+- v1.10.0 - Verify artifact identity and report the impact of target and input changes
+- v1.9.0 - Track requirement revisions and surface pending acceptance checks
+- v1.8.1 - Isolate unrelated damaged records and exercise handoffs after moving a project
+
+[Compare with v1.8.0](https://github.com/berkayceylan/ai-project-setup/compare/v1.8.0...v1.13.0)
+
 ## v1.8.0
 
 - Check Windows file identity separately from handle timestamps and preserve native line endings
