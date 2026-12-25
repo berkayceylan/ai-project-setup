@@ -21,6 +21,7 @@ Treat project and chat languages as separate choices. Default to English for pro
 Load only the modules needed for the request. Resolve helper paths from this skill directory. Helpers use Python 3.9+ and the standard library. Git isolation also needs Git. If a helper is unavailable, follow the corresponding Markdown procedure directly.
 
 - For installation, invocation or a missing skill, see the [platform guide](references/platforms.md). Do not run project setup just to explain installation.
+- For established projects, start with [existing project discovery](references/existing.md) before proposing a layout. Preserve custom records and scoped rules. Skip standard setup unless requested.
 - For a health check, follow [the read-only audit](references/audit.md) and stop after reporting. Include `--memory` for integrity checks on task evidence, decisions and their links. Do not run setup. The tool audit option during onboarding has separate scope.
 - For a model change or clean-context test, follow [session transfer](references/transfer.md). For named tasks, rehearse a handoff from current files. Test implementation and review separately when roles or environments change. Respect the owner's requested scope and skip unrelated setup steps.
 - For configuration alone, use [personal defaults](references/context.md). Show the choices before project work and stop after configuring or explaining them. Never create project files for a preferences-only request.
