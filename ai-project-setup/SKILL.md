@@ -30,7 +30,7 @@ Load only the modules needed for the request. Resolve helper paths from this ski
 
 ## 3. Prepare the environment
 
-For setup and stack changes, [identify relevant project profiles](references/profiles.md) and load only the matching guides. Follow [tool discovery and verification](references/tool-checks.md) before product work. Inventory local capabilities and research relevant integrations online unless offline. In setup mode configure and test useful authorized choices. Report missing access, failed connections and substitutes. Do not mark anything usable based on installation alone.
+After setup choices, [check session capabilities](references/capabilities.md) before relying on host features. For setup and stack changes, [identify relevant project profiles](references/profiles.md) and load only the matching guides. Follow [tool discovery and verification](references/tool-checks.md) before product work. Inventory local capabilities and research relevant integrations online unless offline. In setup mode configure and test useful authorized choices. Report missing access, failed connections and substitutes. Do not mark anything usable based on installation alone.
 
 When workers are enabled, use [the delegation rules](assets/DELEGATION.md.tmpl) and [parallel planning](references/parallel.md) for multi-worker changes. Keep the lead model unchanged. Conduct independent read-only discovery in parallel when useful and allowed. Assign only disjoint writes, with a single owner for shared records.
 
