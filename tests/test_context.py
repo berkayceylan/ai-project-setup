@@ -117,6 +117,33 @@ class ContextTest(unittest.TestCase):
         for target in ("linux", "windows"):
             self.assertIn(target, result.stderr)
 
+    def test_evidence_tracks_only_selected_task_and_environment(self):
+        self.save_task("package", "Linux package")
+        self.put("export.cfg", "portable")
+        self.put("smoke.py", "print(42)")
+
+        def verify(*args):
+            return run_cli([sys.executable, str(SCRIPT.with_name("verification.py")),
+                            str(self.root), *args], text=True, capture_output=True,
+                           check=True).stdout.strip()
+
+        for task, check, path in (("menu", "unrelated", "smoke.py"), ("package", "smoke", "smoke.py"),
+                                  ("package", "build", "export.cfg")):
+            run = verify("start", "--task", task, "--check", check, "--input", "docs/ai/" + path,
+                         "--environment", "linux")
+            verify("finish", run, "--result", "passed")
+        self.assertIn("stale", self.run_context("--focus", "package"))
+        self.put("export.cfg", "compatibility")
+        pending = verify("start", "--task", "package", "--check", "build",
+                         "--input", "docs/ai/export.cfg", "--environment", "linux")
+        self.assertIn("confirm with owner", self.run_context("--focus", "package"))
+        verify("finish", pending, "--result", "interrupted")
+        for role in ("implementer", "reviewer"):
+            output = self.run_context("--focus", "package", "--role", role, "--environment", "linux")
+            for value in (run, "build — interrupted (rerun)", "export.cfg", "smoke — passed (reuse)"):
+                self.assertIn(value, output)
+            self.assertNotIn("unrelated", output)
+
     def test_roles_share_constraints_without_leaking_implementation_notes(self):
         self.save_task("package", "Linux package")
         self.put("PROJECT.md", "## Project choices\nUse Python.\n## Shared constraints\n"

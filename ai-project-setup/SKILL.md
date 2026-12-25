@@ -26,7 +26,7 @@ Load only the modules needed for the request. Resolve helper paths from this ski
 - For configuration alone, use [personal defaults](references/context.md). Show the choices before project work and stop after configuring or explaining them. Never create project files for a preferences-only request.
 - For a new setup or refresh, use [setup options and templates](references/setup.md). Resolve settings before discovery and complete the records afterward. Ask about missing workflow choices together unless the owner requested defaults.
 - For personal defaults, scoped context or long projects, use [context management](references/context.md). Keep private preferences outside the repository.
-- When saving or resuming progress, follow [the handoff procedure](references/handoff.md). For a named workstream, resume [its own checkpoint](references/tasks.md) even if another task changed last. Ask which task to resume when ambiguous. For a named assignment, prepare [a role-specific brief](references/context.md) and preserve shared constraints. For a handoff-only request, skip setup and discovery.
+- When saving or resuming progress, follow [the handoff procedure](references/handoff.md). For a named workstream, resume [its own checkpoint](references/tasks.md) even if another task changed last. Ask which task to resume when ambiguous. For a named assignment, prepare [a role-specific brief](references/context.md) and preserve shared constraints. For repeatable checks, [track verification inputs](references/verification.md) and distinguish previous passes from current evidence. For a handoff-only request, skip setup and discovery.
 
 ## 3. Prepare the environment
 

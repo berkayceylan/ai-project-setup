@@ -13,6 +13,7 @@ if __name__ == "__main__":
 from portable import configure_output, linked
 from settings import DEFAULTS, read_settings, selected_path
 import task_records
+import verification
 
 
 ROUTES = {
@@ -182,12 +183,27 @@ ROLES = {
 }
 
 
-def focused(root, query, budget, role=None):
+def verification_lines(root, task_id, environment):
+    for row in verification.report(root, task_id, environment):
+        previous = row["last_pass"]
+        line = f"- {row['check']} — {row['status']} ({verification.action(row)}). {row['reason']}"
+        if previous and row["needs_rerun"]:
+            line += f" Last pass: {previous['start']['run_id']}."
+        if row["how"]:
+            line += f" Check: {row['how']}"
+        yield line
+
+
+def focused(root, query, budget, role=None, environment=None):
     task_id = task_records.select(root, query)
     values, revision = task_records.load(root, task_id)
     name = f"docs/ai/tasks/{task_id}.md"
     shared, _ = project_sections(root)
     body, remaining = reserve(shared, budget)
+    checks = list(verification_lines(root, task_id, environment))
+    if checks:
+        remaining -= sum(len(line.split()) for line in checks)
+        body.extend(["<!-- Source: docs/ai/verification/ -->", *checks])
     body.append(f"<!-- Source: {name} -->")
     notes = [f"Task {task_id} · revision {revision}"]
     fields = ("title", "status", "scope", "constraints") + ROLES[role or "implementer"]
@@ -200,7 +216,7 @@ def focused(root, query, budget, role=None):
             if key == "references":
                 notes.append(f"References omitted due to budget. Read {name} before acting.")
                 continue
-            raise ValueError(f"required task context exceeds budget, read {name} and PROJECT.md or increase --budget")
+            raise ValueError(f"required task context exceeds budget, read {name}, PROJECT.md and supporting evidence or increase --budget")
         body.append(line)
         remaining -= size
     return body, notes, budget - remaining
@@ -219,6 +235,7 @@ def main():
     parser.add_argument("root", type=Path, help="existing project directory")
     parser.add_argument("--task", choices=ROUTES, default="resume")
     parser.add_argument("--focus", help="resume a specific task by ID or unambiguous title fragment")
+    parser.add_argument("--environment", help="current verification environment label for --focus")
     parser.add_argument("--role", choices=ROLES, help="select a focused implementation or review brief")
     parser.add_argument("--settings", type=Path, help="local preferences")
     parser.add_argument("--budget", type=positive_words, metavar="WORDS",
@@ -234,11 +251,13 @@ def main():
             parser.error(str(error))
     if args.focus is not None and args.task not in ("resume", "delegate"):
         parser.error("--focus requires resume or delegate")
+    if args.environment is not None and args.focus is None:
+        parser.error("--environment requires --focus")
     if args.role and args.focus is None:
         parser.error("--role requires --focus")
     try:
         if args.focus is not None:
-            body, notes, used = focused(args.root.resolve(), args.focus, args.budget, args.role)
+            body, notes, used = focused(args.root.resolve(), args.focus, args.budget, args.role, args.environment)
         else:
             body, notes, used = extract(args.root.resolve(), args.task, args.budget)
     except (ValueError, OSError) as exc:

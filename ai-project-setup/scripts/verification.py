@@ -1,0 +1,431 @@
+#!/usr/bin/env python3
+"""Record and inspect verification evidence without running the checks themselves."""
+
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import sys
+import tempfile
+import time
+import unicodedata
+import uuid
+
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
+
+from portable import configure_output, linked
+
+
+RECORDS = ("docs", "ai", "verification")
+LABEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,79}")
+RUN_ID = re.compile(r"[0-9]{20}-[0-9a-f]{32}")
+DIGEST = re.compile(r"[0-9a-f]{64}")
+DEVICE = re.compile(r"CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³]", re.I)
+RESULTS = ("passed", "failed", "interrupted")
+
+
+def label(value, field):
+    if not isinstance(value, str) or not LABEL.fullmatch(value):
+        raise ValueError(f"{field} must be a short label using letters, digits, '.', '_' or '-'.")
+    return value
+
+
+def input_paths(paths):
+    if not paths or isinstance(paths, str):
+        raise ValueError("Declare at least one input path.")
+    result = set()
+    prefixes = {}
+    for path in paths:
+        if not isinstance(path, str):
+            raise ValueError("Input paths must be strings.")
+        path = unicodedata.normalize("NFC", path)
+        parts = path.split("/")
+        if any(not part or part in {".", ".."} or part.endswith((".", " "))
+               or any(char in '<>:"\\|?*' or not char.isprintable() for char in part)
+               or DEVICE.fullmatch(part.split(".")[0].rstrip()) for part in parts):
+            raise ValueError(f"Invalid project-relative input path: {path!r}.")
+        if path in result:
+            raise ValueError(f"Duplicate input path: {path!r}.")
+        for index in range(1, len(parts) + 1):
+            prefix = "/".join(parts[:index])
+            if prefixes.setdefault(prefix.casefold(), prefix) != prefix:
+                raise ValueError(f"Case-colliding input path: {path!r}.")
+        result.add(path)
+    if any(parent.as_posix() in result for path in result for parent in Path(path).parents):
+        raise ValueError("An input file path cannot contain another input path.")
+    return sorted(result)
+
+
+def root_path(root):
+    root = Path(root)
+    if linked(root) or not root.is_dir():
+        raise ValueError("Project root must be a real directory.")
+    return root.resolve()
+
+
+def entry_in(directory, part):
+    """Match one exact portable spelling, even on a case-insensitive filesystem."""
+    entries = os.listdir(directory)
+    normalized = [(name, unicodedata.normalize("NFC", name)) for name in entries]
+    matches = [(name, canonical) for name, canonical in normalized
+               if canonical.casefold() == part.casefold()]
+    if not matches:
+        raise FileNotFoundError(part)
+    if len(matches) != 1 or matches[0][1] != part:
+        raise ValueError(f"Ambiguous or case-mismatched path component: {part!r}.")
+    return matches[0][0]
+
+
+def observed_state(info):
+    return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+
+
+def read_input(root, path):
+    parts = path.split("/")
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
+    no_follow = getattr(os, "O_NOFOLLOW", 0)
+    if no_follow and os.open in os.supports_dir_fd and os.listdir in os.supports_fd:
+        directory_flags = os.O_RDONLY | os.O_DIRECTORY | no_follow
+        parent = os.open(root, directory_flags)
+        try:
+            for part in parts[:-1]:
+                name = entry_in(parent, part)
+                child = os.open(name, directory_flags, dir_fd=parent)
+                os.close(parent)
+                parent = child
+            name = entry_in(parent, parts[-1])
+            before = os.stat(name, dir_fd=parent, follow_symlinks=False)
+            if not stat.S_ISREG(before.st_mode):
+                raise ValueError("Expected a regular file.")
+            with os.fdopen(os.open(name, flags | no_follow, dir_fd=parent), "rb") as stream:
+                return hash_input(stream, before)
+        finally:
+            os.close(parent)
+
+    current = root
+    for part in parts:
+        current = current / entry_in(current, part)
+        if linked(current):
+            raise ValueError("Symbolic links and junctions are unsupported.")
+    before = current.lstat()
+    if not stat.S_ISREG(before.st_mode):
+        raise ValueError("Expected a regular file.")
+    with os.fdopen(os.open(current, flags | no_follow), "rb") as stream:
+        return hash_input(stream, before)
+
+
+def hash_input(stream, before):
+    state = observed_state(before)
+    opened = os.fstat(stream.fileno())
+    if not stat.S_ISREG(opened.st_mode) or observed_state(opened) != state:
+        raise ValueError("File changed while it was being opened.")
+    digest = hashlib.sha256()
+    for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+        digest.update(chunk)
+    if observed_state(os.fstat(stream.fileno())) != state:
+        raise ValueError("File changed while it was being read.")
+    stamp = hashlib.sha256(repr(state).encode("ascii")).hexdigest()
+    return {"sha256": digest.hexdigest(), "file_state": stamp}
+
+
+def snapshot(root, paths, strict=False):
+    inputs = {}
+    for path in paths:
+        try:
+            inputs[path] = read_input(root, path)
+        except FileNotFoundError:
+            inputs[path] = {"issue": "missing"}
+        except (OSError, ValueError) as error:
+            if strict:
+                if isinstance(error, ValueError):
+                    raise ValueError(f"Invalid verification input {path!r}. {error}") from error
+                raise ValueError(f"Cannot safely read verification input {path!r}.") from error
+            inputs[path] = {"issue": "unreadable or unsafe"}
+    return inputs
+
+
+def record_dir(root, create=False):
+    directory = root
+    for part in RECORDS:
+        if create:
+            (directory / part).mkdir(exist_ok=True)
+        try:
+            directory = directory / entry_in(directory, part)
+        except FileNotFoundError:
+            return None
+        if linked(directory) or not directory.is_dir():
+            raise ValueError("Verification storage must use real directories.")
+    return directory
+
+
+def publish(directory, key, filename, evidence):
+    """Publish a complete immutable record, even when two writers finish a run."""
+    with tempfile.TemporaryDirectory(prefix=".pending-", dir=directory) as work:
+        staging = Path(work) / "record"
+        staging.mkdir()
+        with (staging / filename).open("w", encoding="utf-8", newline="\n") as stream:
+            json.dump(evidence, stream, indent=2, ensure_ascii=False)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        target = directory / key
+        if target.exists() or linked(target):
+            raise ValueError(f"Verification record already exists: {key}.")
+        try:
+            staging.rename(target)
+        except OSError as error:
+            if target.exists() or linked(target):
+                raise ValueError(f"Verification record already exists: {key}.") from error
+            raise
+
+
+def read_record(directory, filename):
+    path = directory / filename
+    if linked(directory) or not directory.is_dir() or linked(path) or not path.is_file():
+        raise ValueError(f"Invalid verification record location: {directory.name}/{filename}.")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (UnicodeError, ValueError) as error:
+        raise ValueError(f"Invalid verification record: {directory.name}/{filename}.") from error
+    if not isinstance(data, dict) or data.get("schema") != 1:
+        raise ValueError(f"Unsupported verification record: {directory.name}/{filename}.")
+    return data
+
+
+def description(how):
+    if how is not None and (not isinstance(how, str) or not how.strip()
+                            or len(how) > 500 or not how.isprintable()):
+        raise ValueError("The check description must be a single line of 1 to 500 characters.")
+    return how
+
+
+def input_evidence(inputs, issues):
+    if not isinstance(inputs, dict) or set(input_paths(list(inputs))) != inputs.keys():
+        raise ValueError("Invalid input paths.")
+    for item in inputs.values():
+        if isinstance(item, dict):
+            if item.get("issue") in issues and len(item) == 1:
+                continue
+            if (set(item) == {"sha256", "file_state"} and
+                    all(isinstance(value, str) and DIGEST.fullmatch(value)
+                        for value in item.values())):
+                continue
+        raise ValueError("Invalid input evidence.")
+    return inputs
+
+
+def read_start(directory):
+    data = read_record(directory, "start.json")
+    try:
+        if data["run_id"] != directory.name:
+            raise ValueError("Mismatched run ID.")
+        label(data["task"], "Task")
+        label(data["check"], "Check")
+        if data["environment"] is not None:
+            label(data["environment"], "Environment")
+        description(data["how"])
+        if not isinstance(data["started_at"], str):
+            raise ValueError("Invalid start time.")
+        input_evidence(data["inputs"], ("missing",))
+    except (KeyError, ValueError) as error:
+        raise ValueError(f"Invalid verification start record: {directory.name}.") from error
+    return data
+
+
+def read_finish(directory, started):
+    if not directory.exists() and not linked(directory):
+        return None
+    data = read_record(directory, "record.json")
+    try:
+        result = data["result"]
+        status = data["status"]
+        if (data["run_id"] != started["run_id"] or result not in RESULTS
+                or not isinstance(data["finished_at"], str)
+                or not isinstance(data["reason"], str)):
+            raise ValueError("Invalid finish metadata.")
+        after = input_evidence(data["inputs"], ("missing", "unreadable or unsafe"))
+        before = started["inputs"]
+        if after.keys() != before.keys():
+            raise ValueError("Mismatched finish input paths.")
+        unstable = any(compare_inputs(before, after, compare_state=True))
+        expected = "stale" if result == "passed" and unstable else result
+        if status != expected:
+            raise ValueError("The recorded status conflicts with the input evidence.")
+    except (KeyError, ValueError) as error:
+        raise ValueError(f"Invalid verification finish record: {directory.parent.name}.") from error
+    return data
+
+
+def records(directory):
+    if directory is None:
+        return []
+    return sorted(path.name for path in directory.iterdir() if RUN_ID.fullmatch(path.name))
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def start(root, task, check, paths, environment=None, how=None):
+    """Create a run and return its immutable ID."""
+    root = root_path(root)
+    label(task, "Task")
+    label(check, "Check")
+    if environment is not None:
+        label(environment, "Environment")
+    description(how)
+    inputs = snapshot(root, input_paths(paths), strict=True)
+    directory = record_dir(root, create=True)
+    existing = records(directory)
+    previous = int(existing[-1].split("-", 1)[0]) if existing else 0
+    run_id = f"{max(time.time_ns(), previous + 1):020d}-{uuid.uuid4().hex}"
+    evidence = {"schema": 1, "run_id": run_id, "task": task, "check": check,
+                "started_at": now(), "environment": environment, "how": how,
+                "inputs": inputs}
+    publish(directory, run_id, "start.json", evidence)
+    return run_id
+
+
+def compare_inputs(before, after, *, compare_state=False):
+    for path in sorted(before.keys() | after.keys()):
+        old, new = before.get(path), after.get(path)
+        if old is None or new is None:
+            yield f"Input list changed at {path!r}."
+        elif old.get("issue") or new.get("issue"):
+            yield f"Input {path!r} is {new.get('issue') or old['issue']} in the evidence."
+        elif old["sha256"] != new["sha256"] or (
+            compare_state and old["file_state"] != new["file_state"]
+        ):
+            yield f"Input {path!r} changed."
+
+
+def finish(root, run_id, result):
+    """Store the stated result and check whether a claimed pass has stable inputs."""
+    if not isinstance(run_id, str) or not RUN_ID.fullmatch(run_id):
+        raise ValueError("Invalid verification run ID.")
+    if result not in RESULTS:
+        raise ValueError("Result must be passed, failed or interrupted.")
+    root = root_path(root)
+    directory = record_dir(root)
+    if directory is None or not (directory / run_id).exists():
+        raise ValueError(f"Unknown verification run ID: {run_id}.")
+    run = directory / run_id
+    before = read_start(run)
+    if read_finish(run / "finish", before) is not None:
+        raise ValueError(f"Verification run already finished: {run_id}.")
+    after = snapshot(root, before["inputs"])
+    changes = list(compare_inputs(before["inputs"], after, compare_state=True))
+    status = "stale" if result == "passed" and changes else result
+    reasons = {"passed": "The check passed.", "failed": "The check failed.",
+               "interrupted": "The run was interrupted."}
+    reason = " ".join(changes) if status == "stale" else reasons[status]
+    evidence = {"schema": 1, "run_id": run_id, "finished_at": now(), "result": result,
+                "status": status, "reason": reason, "inputs": after}
+    publish(run, "finish", "record.json", evidence)
+    return evidence
+
+
+def report(root, task=None, environment=None):
+    """Return one current row per task and check, with the most recent valid pass."""
+    if task is not None:
+        label(task, "Task")
+    if environment is not None:
+        label(environment, "Environment")
+    root = root_path(root)
+    directory = record_dir(root)
+    latest = {}
+    last_pass = {}
+    for run_id in records(directory):
+        run = directory / run_id
+        started = read_start(run)
+        if task is not None and started["task"] != task:
+            continue
+        ended = read_finish(run / "finish", started)
+        key = (started["task"], started["check"])
+        current = {"start": started, "finish": ended}
+        latest[key] = current
+        if ended is not None and ended["status"] == "passed":
+            last_pass[key] = current
+    rows = []
+    for key, current in sorted(latest.items()):
+        started, ended = current["start"], current["finish"]
+        previous = last_pass.get(key)
+        expected = started["environment"]
+        status = ended["status"] if ended is not None else "running"
+        reason = ended["reason"] if ended is not None else "The run has no finish record."
+        actual = snapshot(root, started["inputs"])
+        if status == "passed":
+            differences = list(compare_inputs(started["inputs"], actual))
+            if expected is not None and expected != environment:
+                current_environment = repr(environment) if environment is not None else "unknown"
+                differences.append(f"Expected environment {expected!r}. Current environment is "
+                                   f"{current_environment}.")
+            if differences:
+                status, reason = "stale", " ".join(differences)
+        elif previous is not None:
+            differences = list(compare_inputs(previous["start"]["inputs"], actual))
+            if differences:
+                reason += " Since the last pass: " + " ".join(differences)
+        rows.append({"task": key[0], "check": key[1], "run_id": started["run_id"],
+                     "environment": expected, "how": started["how"], "status": status,
+                     "reason": reason, "needs_rerun": status != "passed", "last_pass": previous})
+    return rows
+
+
+def action(row):
+    if row["status"] == "running":
+        return "confirm with owner"
+    return "rerun" if row["needs_rerun"] else "reuse"
+
+
+def main():
+    configure_output()
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("root", type=Path)
+    subcommands = parser.add_subparsers(dest="action", required=True)
+    begin = subcommands.add_parser("start", help="Snapshot the inputs before running a check.")
+    begin.add_argument("--task", required=True)
+    begin.add_argument("--check", required=True)
+    begin.add_argument("--input", action="append", required=True)
+    begin.add_argument("--environment", help="Optional non-secret environment label.")
+    begin.add_argument("--how", help="Optional non-secret description of the check.")
+    end = subcommands.add_parser("finish", help="Record a result for a run.")
+    end.add_argument("run_id")
+    end.add_argument("--result", required=True, choices=RESULTS)
+    view = subcommands.add_parser("report", help="Show the latest result of each recorded check.")
+    view.add_argument("--task")
+    view.add_argument("--environment", help="Non-secret label for the current environment.")
+    view.add_argument("--json", action="store_true")
+    args = parser.parse_args()
+    try:
+        if args.action == "start":
+            print(start(args.root, args.task, args.check, args.input, args.environment, args.how))
+        elif args.action == "finish":
+            result = finish(args.root, args.run_id, args.result)
+            print(f"{result['status']}: {result['reason']}")
+        else:
+            rows = report(args.root, args.task, args.environment)
+            if args.json:
+                print(json.dumps(rows, indent=2, ensure_ascii=False))
+            elif not rows:
+                print("No verification runs found.")
+            else:
+                for row in rows:
+                    print(f"{row['task']} / {row['check']}: {row['status']} ({action(row)}). "
+                          f"{row['reason']}")
+                    if row["how"]:
+                        print(f"  Check: {row['how']}")
+                    if row["last_pass"]:
+                        previous = row["last_pass"]["start"]["run_id"]
+                        print(f"  Last pass: {previous}")
+    except (OSError, ValueError) as error:
+        parser.exit(2, f"error: {error}\n")
+
+
+if __name__ == "__main__":
+    main()
