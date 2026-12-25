@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.19.0
+
+- v1.19.0 - Support six non-code workflows and explicit evidence review
+- v1.18.0 - Block incompatible changes to project rules and permissions
+- v1.17.0 - Adopt selected capabilities in place without migrating records
+- v1.16.0 - Add offline zero-write assessment for existing projects
+- v1.15.0 - Map custom Markdown and CSV records for focused context
+- v1.14.0 - Discover existing records and scoped workflow rules
+
+[Compare with v1.13.0](https://github.com/berkayceylan/ai-project-setup/compare/v1.13.0...v1.19.0)
+
 ## v1.13.0
 
 - v1.13.0 - Rehearse role-specific transfers across changing hosts and verify complete artifact provenance
