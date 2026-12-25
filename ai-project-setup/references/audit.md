@@ -12,7 +12,7 @@ python3 -B "$SKILL_DIR/scripts/audit.py" "$PROJECT_ROOT" --json --max-age-days 3
 
 The default window for reviewing dated tool evidence is 30 days. Change it for the project. A host or dependency change warrants a fresh check regardless of the window. Exit 0 means the supplied checks passed, 1 flags review items, and 2 means a blocker or invalid input. Check stderr for argument errors. Omit `--json` for Markdown.
 
-The helper checks readable files, common local links, standard preference labels, unfinished scaffolds, the managed checkpoint, tool rows and newly detected profiles. For a custom layout, map roles to canonical files manually. Do not force migration to satisfy the helper.
+The helper checks readable files, common local links, standard preference labels, unfinished scaffolds, the managed checkpoint, tool rows and newly detected profiles. Start the fourth cell of each tool row with its check date in YYYY-MM-DD format. A single shared date above the table still covers older undated rows. A new check for one tool never refreshes another tool's dated evidence. For a custom layout, map roles to canonical files manually. Do not force migration to satisfy the helper.
 
 Use [instruction discovery](instructions.md) to check automatic loading in the active host. Add `--host HOST` for that check. Omitting it preserves the file-only audit.
 

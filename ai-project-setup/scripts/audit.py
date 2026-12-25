@@ -152,23 +152,35 @@ def assess(root, max_age, observations, host=None, autoload="unknown"):
 
     record = "docs/ai/TOOLS.md"
     text = docs.get("TOOLS.md", "")
-    dates = []
-    for value in DATES.findall(text):
+    today = date.today()
+
+    def check_age(values, label):
+        if not values:
+            warn("freshness", record, f"{label} has no check date.")
+            return
         try:
-            dates.append(date.fromisoformat(value))
+            dates = [date.fromisoformat(value) for value in values]
         except ValueError:
-            warn("date", record, "Invalid calendar date.")
-    if text:
-        if "No checks recorded yet." in text:
-            add("incomplete", record, "No tool checks recorded.")
-        if not dates or any(d > date.today() for d in dates) or (date.today() - max(dates)).days > max_age:
-            warn("freshness", record, "Tool evidence is undated, future-dated or older than the review window.")
+            warn("date", record, f"{label} has an invalid calendar date.")
+            return
+        if max(dates) > today or (today - max(dates)).days > max_age:
+            warn("freshness", record, f"{label} is future-dated or older than the review window.")
+
+    if "No checks recorded yet." in text:
+        add("incomplete", record, "No tool checks recorded.")
+    # Older records may declare one shared check date above the capability table.
+    shared = []
     for number, line in enumerate(text.splitlines(), 1):
         raw = line.strip().strip("|").split("|")
         cells = [normalized(c) for c in raw]
         if len(cells) < 3 or cells[1] not in ("required", "optional"):
+            if not tools and "|" not in line:
+                shared.extend(DATES.findall(line))
             continue
         name, need, status = cells[:3]
+        dates = DATES.findall(raw[3]) if len(raw) > 3 else []
+        check_age(dates or (shared if len(set(shared)) == 1 else []),
+                  f"{raw[0].strip()} (line {number})")
         if name in tools and tools[name] != (need, status):
             add("conflict", record, f"Multiple active results for {name}.")
         tools[name] = (need, status)
@@ -179,6 +191,9 @@ def assess(root, max_age, observations, host=None, autoload="unknown"):
             add(code, record, detail)
         elif status in ("blocked", "unused", "deprecated"):
             warn("optional", record, f"Review optional capability: {name}.")
+
+    if text and not tools:
+        check_age(DATES.findall(text), "Tool evidence")
 
     for observation in observations:
         name = normalized(observation["name"])

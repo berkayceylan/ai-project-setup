@@ -174,6 +174,28 @@ class AuditTest(unittest.TestCase):
 
         self.assert_audit("blocked")
 
+    def test_unrelated_fresh_evidence_does_not_refresh_an_old_exporter(self):
+        self.write_ready_project()
+        today = date.today()
+        self.write(RECORDS / "TOOLS.md",
+                   f"| Exporter | Required | Verified | {today - timedelta(days=45)} | Rebuild |\n"
+                   f"| UI | Optional | Verified | {today} | Review |\n")
+        report = json.loads(self.run_script("audit.py", "--json").stdout)
+        self.assertEqual(report["status"], "review")
+        self.assertEqual(len(report["findings"]), 1)
+        self.assertIn("Exporter", report["findings"][0]["message"])
+        self.assert_audit("pass", "--max-age-days", "45")
+
+    def test_missing_invalid_and_future_dates_are_independent(self):
+        self.write_ready_project()
+        self.write(RECORDS / "TOOLS.md",
+                   f"| UI | Optional | Verified | {date.today()} | Review |\n"
+                   f"| Build | Required | Verified | {date.today() + timedelta(days=1)} | |\n"
+                   "| SDK | Required | Verified | 2026-02-31 | |\n"
+                   f"| Export | Required | Verified | Unknown | Recheck {date.today()} |\n")
+        findings = json.loads(self.run_script("audit.py", "--json").stdout)["findings"]
+        self.assertEqual([f["code"] for f in findings], ["freshness", "date", "freshness"])
+
     def test_blocker_points_back_to_its_evidence(self):
         self.write_ready_project()
         self.write_tools(capability="Exporter", status="Blocked")
