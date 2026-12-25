@@ -12,6 +12,7 @@ if __name__ == "__main__":
 
 from portable import configure_output, linked
 from settings import DEFAULTS, read_settings, selected_path
+import task_records
 
 
 ROUTES = {
@@ -128,6 +129,23 @@ def extract(root, task, budget):
     return body, notes, budget - remaining
 
 
+def focused(root, query, budget):
+    task_id = task_records.select(root, query)
+    values, revision = task_records.load(root, task_id)
+    name = f"docs/ai/tasks/{task_id}.md"
+    body = [f"<!-- Source: {name} -->"]
+    notes = [f"Task {task_id} · revision {revision}"]
+    used = 0
+    for key in ("title", "status", "scope", "constraints", "next", "acceptance", "decisions", "references"):
+        line = f"- **{key.title()}** — {values[key]}"
+        size = len(line.split())
+        if used + size > budget:
+            raise ValueError(f"task exceeds budget, read {name} in full or increase --budget")
+        body.append(line)
+        used += size
+    return body, notes, used
+
+
 def positive_words(value):
     count = int(value)
     if count <= 0:
@@ -140,6 +158,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("root", type=Path, help="existing project directory")
     parser.add_argument("--task", choices=ROUTES, default="resume")
+    parser.add_argument("--focus", help="resume a specific task by ID or unambiguous title fragment")
     parser.add_argument("--settings", type=Path, help="local preferences")
     parser.add_argument("--budget", type=positive_words, metavar="WORDS",
                         help="maximum whitespace-delimited words of record content (default: 600)")
@@ -152,7 +171,15 @@ def main():
             args.budget = values.get("context_words", DEFAULTS["context_words"])
         except (OSError, ValueError) as error:
             parser.error(str(error))
-    body, notes, used = extract(args.root.resolve(), args.task, args.budget)
+    if args.focus is not None and args.task not in ("resume", "delegate"):
+        parser.error("--focus requires resume or delegate")
+    try:
+        if args.focus is not None:
+            body, notes, used = focused(args.root.resolve(), args.focus, args.budget)
+        else:
+            body, notes, used = extract(args.root.resolve(), args.task, args.budget)
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
     print(f"# Project context ({args.task})\n\n"
           f"Record content: {used}/{args.budget} words.\n")
     for note in notes:

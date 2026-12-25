@@ -88,6 +88,35 @@ class ContextTest(unittest.TestCase):
         self.assertIn("`docs/ai/PROJECT.md` is missing.", output)
         self.assertIn("Continue this work.", output)
 
+    def save_task(self, task_id, title):
+        return run_cli([sys.executable, str(SCRIPT.with_name("task_records.py")), str(self.root),
+                        "save", "--id", task_id, "--expect", "new", "--title", title,
+                        "--scope", "Exporter only", "--constraints", "Offline only",
+                        "--decisions", "Preserve the ABI", "--acceptance", "Launch the AppImage",
+                        "--next", "Rebuild", "--status", "active", "--references", "Use export.cfg"],
+                       check=True, text=True, capture_output=True).stdout.strip()
+
+    def test_named_resume_ignores_newer_unrelated_handoff(self):
+        revision = self.save_task("linux-package", "Linux packaging")
+        self.save_task("menu", "Menu rendering")
+        self.put("HANDOFF.md", "Resume menu rendering.")
+        output = self.run_context("--focus", "Packaging")
+        for expected in ("linux-package", revision, "Linux packaging", "Offline only", "Rebuild"):
+            self.assertIn(expected, output)
+        self.assertNotIn("menu", output.lower())
+        self.assertIn("Resume menu", self.run_context())
+
+    def test_ambiguous_named_resume_stops_with_choices(self):
+        for target in ("linux", "windows"):
+            self.save_task(target, target + " packaging")
+        self.put("HANDOFF.md", "Do not switch to the newest task.")
+        result = run_cli([sys.executable, str(SCRIPT), str(self.root), "--focus", "packaging"],
+                         capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(result.stdout)
+        for target in ("linux", "windows"):
+            self.assertIn(target, result.stderr)
+
     def test_symlinked_record_does_not_read_external_content(self):
         outside = self.workspace / "outside.md"
         outside.write_text("External record sentinel.", encoding="utf-8")

@@ -158,6 +158,7 @@ The skill combines [six project profiles](ai-project-setup/references/profiles.m
 
 ### Return to an existing project
 
+- **Resume a named task** — “Go back to Linux packaging, even if the last session worked on the UI. Ask me if more than one task matches.” Use [per-task checkpoints](ai-project-setup/references/tasks.md) for separate sessions. A single activity needs no additional files.
 - **Inspect only** — “Use the ai-project-setup skill to audit this repository offline. Report blockers without changing files.”
 - **Refresh** — “Change the project to use one worker. Keep the rest of the workflow and all progress.”
 - **Switch agents** — “Prepare a handoff. Have a fresh agent identify the next action without reading our chat.”

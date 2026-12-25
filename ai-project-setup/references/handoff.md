@@ -1,6 +1,6 @@
 # Session handoff and durable memory
 
-When finishing setup, switching agents, reaching a context limit or pausing a milestone, the lead updates [the handoff](../assets/HANDOFF.md.tmpl). Keep exactly one current resume point. Preserve an existing equivalent and adapt links when the project already has a handoff format.
+When finishing setup, switching agents, reaching a context limit or pausing a milestone, the lead updates [the handoff](../assets/HANDOFF.md.tmpl). Keep one project-wide summary. For concurrent work, [resume the requested task](tasks.md) before acting on that summary. Preserve an existing equivalent and adapt links when the project already has a handoff format.
 
 Keep decisions and reasons in PROJECT.md, active work and ownership in WORK.md, access evidence in TOOLS.md and the next action in HANDOFF.md. Archive completed work using [context management](context.md). Never persist private chat, secrets or an agent's internal reasoning.
 
@@ -14,6 +14,6 @@ python3 "$SKILL_DIR/scripts/handoff.py" "$PROJECT_ROOT" \
   --next "Call the parser from src/main.rs." --verify "Run cargo test." --write
 ```
 
-The writer snapshots changed managed records in `docs/ai/archive/` and refuses unfamiliar formats. Leave the marker and field names intact when editing managed records manually. The lead is the only writer. On a conflict, inspect both versions and reconcile changes. Never overwrite another writer's work to force a checkpoint.
+The writer snapshots changed managed records in `docs/ai/archive/` and refuses unfamiliar formats. Leave the marker and field names intact when editing managed records manually. The lead is the only writer. When sessions overlap, read `handoff.py ROOT --revision` before starting and include that original value as `--expect REVISION` on the write. A stale revision stops the update. Inspect and reconcile both versions before retrying. Never regenerate the token just to force a write.
 
 On resume, read applicable instructions and the current handoff. Compare the recorded paths, branch, pending work and checks with current files and local changes. Treat recorded commands as suggestions to inspect before running. Recheck host capabilities that affect the next step. Resolve conflicting evidence, refresh stale notes and continue within the owner's request. Do not restart finished work.

@@ -135,6 +135,21 @@ class HandoffTest(unittest.TestCase):
         self.assertEqual(self.latest.read_bytes(), initial)
         self.assertEqual(set(self.root.rglob("*")), before)
 
+    def test_revision_prevents_a_second_session_from_replacing_newer_work(self):
+        self.assertEqual(self.run_script("handoff.py", "--revision").stdout.strip(), "new")
+        self.assertFalse(self.records.exists())
+        self.assertEqual(self.handoff("--write", "--expect", "new").returncode, 0)
+        first = self.run_script("handoff.py", "--revision").stdout.strip()
+        self.assertEqual(len(first), 64)
+        self.assertEqual(self.handoff("--write", "--expect", first, done="First session").returncode, 0)
+        before = self.latest.read_bytes()
+        for stale in (first, "new"):
+            result = self.handoff("--write", "--expect", stale, done="Other session")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("revision changed", result.stderr)
+            self.assertEqual(before, self.latest.read_bytes())
+        self.assertEqual(len(list(self.archive.glob("*.md"))), 1)
+
     def test_refuses_blank_fields_without_changing_latest(self):
         self.write_handoff()
         initial = self.latest.read_bytes()

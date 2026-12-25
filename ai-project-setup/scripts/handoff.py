@@ -14,6 +14,7 @@ if __name__ == "__main__":
     sys.dont_write_bytecode = True
 
 from portable import configure_output, linked
+from task_records import locked
 
 
 LABELS = {
@@ -46,14 +47,35 @@ def parse(text):
     return fields
 
 
-def checkpoint(root, text):
+def locations(root):
     directory = root / "docs" / "ai"
     target = directory / "HANDOFF.md"
     archive = directory / "archive"
     for path in (root, root / "docs", directory, target, archive):
         if linked(path):
             raise ValueError(f"refusing symlink at {path}")
+    return directory, target, archive
+
+
+def revision(root):
+    _, target, _ = locations(root)
+    return hashlib.sha256(target.read_bytes()).hexdigest() if target.exists() else "new"
+
+
+def checkpoint(root, text, expected=None):
+    directory, target, archive = locations(root)
+    if expected is None:
+        expected = revision(root)
     directory.mkdir(parents=True, exist_ok=True)
+    with locked(directory, "handoff"):
+        locations(root)
+        if revision(root) != expected:
+            raise ValueError("handoff revision changed, read and reconcile before retrying")
+        return replace_record(target, archive, text)
+
+
+def replace_record(target, archive, text):
+    directory = target.parent
     data = text.encode("utf-8")
     if not target.exists():
         with target.open("xb") as file:
@@ -102,14 +124,25 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("root", type=Path)
     for key, label in LABELS.items():
-        parser.add_argument("--" + key, required=True, help=label)
+        parser.add_argument("--" + key, help=label)
+    parser.add_argument("--revision", action="store_true", help="read the current revision without writing")
+    parser.add_argument("--expect", help="only replace this revision, or 'new' to require absence")
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
     if not args.root.is_dir():
         parser.error("expected a project directory")
     try:
+        if args.revision:
+            if args.write or args.expect or any(vars(args)[key] is not None for key in LABELS):
+                parser.error("--revision cannot be combined with checkpoint options")
+            print(revision(args.root))
+            return
+        if not all(vars(args)[key] is not None for key in LABELS):
+            parser.error("all seven handoff fields are required")
+        if args.expect is not None and not args.write:
+            parser.error("--expect requires --write")
         text = render(vars(args))
-        print(checkpoint(args.root, text) if args.write else text, end="\n" if args.write else "")
+        print(checkpoint(args.root, text, args.expect) if args.write else text, end="\n" if args.write else "")
     except (OSError, ValueError) as error:
         parser.error(str(error))
 
