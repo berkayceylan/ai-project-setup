@@ -82,7 +82,78 @@ def instruction_check(root, host, autoload):
     return {"host": host, "autoload": autoload, "check_paths": present, "advice": advice[host]}
 
 
-def assess(root, max_age, observations, host=None, autoload="unknown"):
+def audit_memory(root, add, warn, environment, overrides):
+    """Check optional memory without mutating it or running project commands."""
+    import decisions
+    import task_records
+    import verification
+
+    def links(path, text):
+        for match in LINK.finditer(text):
+            try:
+                url = urlsplit(match[1] or match[2])
+                if url.scheme == "file":
+                    raise ValueError
+                if url.scheme or url.netloc or not url.path:
+                    continue
+                target = (root / path).parent / unquote(url.path)
+                resolved = target.resolve(strict=True)
+                if not resolved.is_relative_to(root):
+                    raise ValueError
+            except (OSError, ValueError, RuntimeError):
+                add("memory-link", path, "Missing or out-of-project reference.")
+
+    topics = {}
+    try:
+        for record in decisions.list_decisions(root):
+            path = f"docs/ai/decisions/{record['id']}.md"
+            links(path, record["reference"])
+            for task in record["tasks"]:
+                if "topic" in record:
+                    key = (task, record["topic"])
+                    if key in topics and topics[key]["choice"] != record["choice"]:
+                        add("decision-conflict", path,
+                            f"Conflicting active topic {key[1]} for {task} and {topics[key]['id']}.")
+                    topics[key] = record
+    except (OSError, ValueError) as error:
+        add("decision-integrity", "docs/ai/decisions", str(error))
+
+    evidence = {}
+    try:
+        for row in verification.report(root, environment=environment, overrides=overrides):
+            evidence.setdefault(row["task"], []).append(row)
+            if row["status"] == "stale":
+                warn("stale-evidence", "docs/ai/verification",
+                     f"{row['task']}/{row['check']} — {row['reason']}")
+    except (OSError, ValueError) as error:
+        add("evidence-integrity", "docs/ai/verification", str(error))
+
+    try:
+        directory = task_records.task_directory(root)
+    except FileNotFoundError:
+        return
+    except (OSError, ValueError) as error:
+        add("task-integrity", "docs/ai/tasks", str(error))
+        return
+    for task in task_records.names_by_task(directory):
+        path = f"docs/ai/tasks/{task}.md"
+        try:
+            values, _ = task_records.load(root, task)
+        except (OSError, ValueError) as error:
+            add("task-integrity", path, str(error))
+            continue
+        links(path, values["references"])
+        links(path, values["decisions"])
+        if values["status"] == "done":
+            rows = evidence.get(task, [])
+            missing = [row["check"] for row in rows if row["status"] != "passed"]
+            if not rows or missing:
+                warn("completion-evidence", path, "Review completion evidence for " +
+                     (", ".join(missing) if missing else "this task with no recorded checks") + ".")
+
+
+def assess(root, max_age, observations, host=None, autoload="unknown",
+           memory=False, environment=None, overrides=None):
     findings, docs, policies, tools, linked_records = [], {}, {}, {}, set()
 
     def add(code, path, message, level="error"):
@@ -219,6 +290,9 @@ def assess(root, max_age, observations, host=None, autoload="unknown"):
         for message in detected["warnings"]:
             warn("manifest", "docs/ai/PROJECT.md", message)
 
+    if memory:
+        audit_memory(root, add, warn, environment, overrides)
+
     report = {"supplied_observations": len(observations), "findings": findings}
     if host:
         check = instruction_check(root, host, autoload)
@@ -243,15 +317,22 @@ def main():
     parser.add_argument("--host", choices=HOSTS, help="review project instruction discovery")
     parser.add_argument("--autoload", choices=("unknown", "missed", "verified"),
                         help="supply a fresh session observation for --host")
+    parser.add_argument("--memory", action="store_true", help="inspect optional task and evidence records")
+    parser.add_argument("--environment", help="fallback environment for memory checks")
+    parser.add_argument("--check-environment", action="append", metavar="CHECK=LABEL")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
     if args.max_age_days < 0 or not args.root.is_dir():
         parser.error("provide a project directory and a nonnegative review window")
     if args.autoload and not args.host:
         parser.error("--autoload requires --host")
+    if (args.check_environment or args.environment) and not args.memory:
+        parser.error("environment labels require --memory")
     try:
+        from verification import environments
         report = assess(args.root.resolve(), args.max_age_days, probes(args.probes),
-                        args.host, args.autoload or "unknown")
+                        args.host, args.autoload or "unknown", args.memory, args.environment,
+                        environments(args.check_environment))
     except (OSError, ValueError) as error:
         parser.error(str(error))
     if args.json:

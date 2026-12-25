@@ -86,6 +86,59 @@ class AuditTest(unittest.TestCase):
                 for field in ("code", "path", "message"):
                     self.assertIsInstance(finding[field], str)
 
+    def test_memory_audit_resolves_lifecycle_links_and_completed_work_read_only(self):
+        self.write_ready_project()
+
+        def run(script, *args):
+            result = self.run_script(script + ".py", *args)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return result.stdout.strip()
+
+        def decision(name, choice, *extra):
+            run("decisions", "add", "--id", name, "--task", "package", "--choice", choice,
+                "--why", "Compatibility", "--scope", "project", "--revisit", "New driver",
+                "--reference", "[source](../../../app.py)", "--topic", "renderer", *extra)
+
+        decision("old", "legacy")
+        decision("current", "native")
+        run("task_records", "save", "--id", "package", "--expect", "new", "--status", "done",
+            "--title", "Linux package", "--scope", "Package", "--decisions", "See renderer",
+            "--constraints", "No network", "--next", "Review", "--acceptance", "Launch",
+            "--references", "[check](../../../check.py)")
+        self.assert_audit("pass")
+        before = self.snapshot()
+        result = self.run_script("audit.py", "--memory", "--json")
+        self.assertEqual(result.returncode, 2)
+        codes = {entry["code"] for entry in json.loads(result.stdout)["findings"]}
+        self.assertTrue({"decision-conflict", "memory-link", "completion-evidence"} <= codes)
+        self.assertEqual(self.snapshot(), before)
+        run("decisions", "retire", "old", "--reason", "Driver fixed")
+        self.write("check.py", "pass")
+        run("requirements", "set", "--task", "package", "--id", "launch", "--expect", "new",
+            "--text", "Open the package")
+        self.assert_audit("review", "--memory")
+        attempt = run("verification", "start", "--task", "package", "--check", "launch",
+                      "--input", "check.py")
+        run("verification", "finish", attempt, "--result", "passed")
+        self.assert_audit("pass", "--memory")
+        self.write("check.py", "changed")
+        self.assert_audit("review", "--memory")
+        decision("latest", "default", "--supersedes", "current")
+        (self.root / RECORDS / "decisions/current.md").unlink()
+        self.assert_audit("blocked", "--memory")
+
+    def test_corrupt_memory_reports_independent_failures(self):
+        self.write_ready_project()
+        for folder in ("decisions", "tasks", "requirements"):
+            (self.root / RECORDS / folder).mkdir()
+            self.write(RECORDS / folder / "broken.md", "unknown")
+        before = self.snapshot()
+        report = self.run_script("audit.py", "--memory", "--json")
+        self.assertEqual(report.returncode, 2)
+        codes = {row["code"] for row in json.loads(report.stdout)["findings"]}
+        self.assertTrue({"decision-integrity", "task-integrity", "evidence-integrity"} <= codes)
+        self.assertEqual(before, self.snapshot())
+
     def snapshot(self):
         return {
             path.relative_to(self.root): (

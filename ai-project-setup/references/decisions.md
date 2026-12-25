@@ -24,7 +24,14 @@ During transfer, distinguish committed changes, pending files in the shared copy
 
 Focused context skips damaged entries explicitly assigned to other tasks. If a record has no readable task assignment, inspect the warning before acting. A malformed matching entry blocks the brief. Use the unfiltered list to check all records.
 
-The helper creates `docs/ai/decisions/ID.md` only when requested. IDs follow the same portable rules as task IDs. Each field is a nonempty single line. Use a new ID when the decision changes. After review, move the superseded record into the dated archive, link it from the replacement and update the project map. The helper never overwrites a decision.
+The helper creates `docs/ai/decisions/ID.md` only when requested. IDs follow the same portable rules as task IDs. Each field is a nonempty single line. To replace an active decision, use `add` with a new ID, the same task set and `--supersedes OLD_ID`. An optional `--topic renderer` identifies an exclusive choice for each associated task. A replacement inherits the old topic. Use `retire` when the fix is unnecessary. Keep the original file in place. A replacement adds a final Supersedes field and a retirement adds a separate note under `decisions/retirements/`.
+
+```sh
+python3 "$SKILL_DIR/scripts/decisions.py" . retire legacy-renderer --reason "Upstream fixed blank frames."
+python3 "$SKILL_DIR/scripts/decisions.py" . list --task preview --history
+```
+
+The default list and both roles use only current decisions. History shows why each choice was made and how it ended. Retiring a replacement never restores an earlier workaround. Investigate a returning issue before creating a new decision. Check the [memory audit](audit.md) for conflicting topics and invalid chains. Preserve any older manually archived notes and links.
 
 Without Python, keep the same information in PROJECT.md or use this exact optional Markdown layout with a final newline.
 

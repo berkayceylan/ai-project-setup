@@ -61,7 +61,7 @@ class DecisionTests(unittest.TestCase):
             shutil.copyfile(SCRIPTS / name, scripts / name)
         help_result = self.cli("--help", scripts=scripts)
         self.assertEqual(help_result.returncode, 0, help_result.stderr)
-        self.assertIn("{add,list}", help_result.stdout)
+        self.assertIn("{add,retire,list}", help_result.stdout)
         listed = self.cli("list", scripts=scripts)
         self.assertEqual(listed.returncode, 0, listed.stderr)
         self.assertEqual(listed.stdout, "")
@@ -109,6 +109,132 @@ class DecisionTests(unittest.TestCase):
         self.assertEqual(listed.returncode, 0, listed.stderr)
         self.assertIn("local (recheck before applying)", listed.stdout)
         self.assertEqual(manual.read_bytes(), MANUAL.replace("\n", "\r\n").encode("utf-8"))
+
+    def test_supersession_chain_keeps_history_and_only_lists_the_current_decision(self):
+        self.assertEqual(self.add().returncode, 0)
+        original = self.directory / "revised-table.md"
+        original_data = original.read_bytes()
+        successor = self.add("new-table", tasks=("review", "report"), supersedes="revised-table",
+                             why="A later revision fixes a duplicate row.")
+        self.assertEqual(successor.returncode, 0, successor.stderr)
+        latest = self.add("final-table", supersedes="new-table")
+        self.assertEqual(latest.returncode, 0, latest.stderr)
+        self.assertEqual(original.read_bytes(), original_data)
+        self.assertEqual(list_decisions(self.root, "report"),
+                         [{"id": "final-table", "tasks": ["report", "review"], **VALUES}])
+        history = {record["id"]: record for record in list_decisions(self.root, "review", history=True)}
+        self.assertEqual(history["revised-table"]["state"], "superseded")
+        self.assertEqual(history["revised-table"]["superseded_by"], "new-table")
+        self.assertEqual(history["revised-table"]["why"], VALUES["why"])
+        self.assertEqual(history["new-table"]["supersedes"], "revised-table")
+        self.assertEqual(history["new-table"]["superseded_by"], "final-table")
+        self.assertEqual(history["final-table"]["state"], "active")
+        self.assertEqual(history["final-table"]["supersedes"], "new-table")
+        self.assertEqual(list_decisions(self.root, "unmatched", history=True), [])
+        normal = self.cli("list", "--task", "report")
+        self.assertEqual(normal.returncode, 0, normal.stderr)
+        self.assertIn("## final-table", normal.stdout)
+        self.assertNotIn("## revised-table", normal.stdout)
+        listed = self.cli("list", "--task", "review", "--history")
+        self.assertEqual(listed.returncode, 0, listed.stderr)
+        self.assertIn("- **Superseded by** — final-table", listed.stdout)
+        self.assertIn("- **Supersedes** — revised-table", listed.stdout)
+        self.assertIn("- **State** — active", listed.stdout)
+
+    def test_retirement_keeps_rationale_without_reviving_the_predecessor(self):
+        self.assertEqual(self.add().returncode, 0)
+        self.assertEqual(self.add("latest", supersedes="revised-table").returncode, 0)
+        latest = self.directory / "latest.md"
+        original = latest.read_bytes()
+        reason = "The report now reads directly from the source."
+        result = self.cli("retire", "latest", "--reason", reason)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "docs/ai/decisions/retirements/latest.md\n")
+        self.assertEqual(latest.read_bytes(), original)
+        self.assertEqual(list_decisions(self.root), [])
+        history = list_decisions(self.root, "report", history=True)
+        self.assertEqual([record["state"] for record in history], ["retired", "superseded"])
+        self.assertEqual(history[0]["retirement_reason"], reason)
+        self.assertEqual(history[0]["why"], VALUES["why"])
+        listed = self.cli("list", "--history")
+        self.assertEqual(listed.returncode, 0, listed.stderr)
+        self.assertIn(f"- **Retirement reason** — {reason}", listed.stdout)
+        for refused, error in ((self.cli("retire", "latest", "--reason", reason), "already retired"),
+                               (self.add("another", supersedes="latest"), "already retired"),
+                               (self.add("latest"), "already exists"),
+                               (self.cli("retire", "revised-table", "--reason", reason), "already superseded")):
+            self.assertNotEqual(refused.returncode, 0)
+            self.assertIn(error, refused.stderr)
+        self.assertEqual(list_decisions(self.root, history=True), history)
+
+    def test_rejects_missing_targets_task_changes_and_forks_before_publication(self):
+        for refused in (self.add("latest", supersedes="missing"),
+                        self.cli("retire", "missing", "--reason", "No longer applies."),
+                        self.add("latest", supersedes="latest"),
+                        self.add("latest", supersedes="../escape")):
+            self.assertNotEqual(refused.returncode, 0)
+        self.assertFalse(self.directory.exists())
+        self.assertEqual(self.add().returncode, 0)
+        different = self.add("latest", tasks=("report",), supersedes="revised-table")
+        self.assertNotEqual(different.returncode, 0)
+        self.assertIn("same task IDs", different.stderr)
+        self.assertNotEqual(self.cli("retire", "revised-table", "--reason", "two\nlines").returncode, 0)
+        self.assertFalse((self.directory / "retirements").exists())
+        self.assertEqual(self.add("latest", supersedes="revised-table").returncode, 0)
+        fork = self.add("fork", supersedes="revised-table")
+        self.assertNotEqual(fork.returncode, 0)
+        self.assertIn("already superseded", fork.stderr)
+        self.assertEqual(sorted(path.name for path in self.directory.iterdir()), ["latest.md", "revised-table.md"])
+
+    def test_manually_authored_invalid_lifecycle_links_are_reported(self):
+        self.directory.mkdir(parents=True)
+        first = self.directory / "first.md"
+        second = self.directory / "second.md"
+        third = self.directory / "third.md"
+        first.write_text(MANUAL + "- **Supersedes** — second\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "missing decision 'second'"):
+            list_decisions(self.root, "report")
+        second.write_text(MANUAL + "- **Supersedes** — first\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "supersession cycle"):
+            list_decisions(self.root, history=True)
+        second.write_text(MANUAL.replace("report, review", "menu"), encoding="utf-8")
+        for task in ("report", "menu"):
+            with self.assertRaisesRegex(ValueError, "same task IDs"):
+                list_decisions(self.root, task)
+        second.write_text(MANUAL, encoding="utf-8")
+        third.write_text(MANUAL + "- **Supersedes** — second\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "multiple replacements"):
+            list_decisions(self.root)
+        self.assertEqual(list_decisions(self.root, "unmatched", history=True), [])
+
+    def test_concurrent_replacement_and_retirement_exclude_each_other(self):
+        self.assertEqual(self.add().returncode, 0)
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            replace = workers.submit(self.add, "later", supersedes="revised-table")
+            retire = workers.submit(self.cli, "retire", "revised-table", "--reason", "No longer needed.")
+            results = [replace.result(), retire.result()]
+        problems = [result for result in results if result.returncode]
+        self.assertEqual(len(problems), 1)
+        history = {record["id"]: record for record in list_decisions(self.root, history=True)}
+        if results[0].returncode == 0:
+            self.assertIn("already superseded", problems[0].stderr)
+            self.assertEqual(history["revised-table"]["state"], "superseded")
+            self.assertEqual(history["later"]["state"], "active")
+        else:
+            self.assertIn("already retired", problems[0].stderr)
+            self.assertEqual(history["revised-table"]["state"], "retired")
+            self.assertNotIn("later", history)
+        self.assertFalse((self.directory / ".decisions.lock").exists())
+
+    def test_corrupt_retirement_cannot_make_a_decision_current(self):
+        self.assertEqual(self.add().returncode, 0)
+        self.assertEqual(self.cli("retire", "revised-table", "--reason", "Obsolete choice.").returncode, 0)
+        retirement = self.directory / "retirements" / "revised-table.md"
+        retirement.write_bytes(b"# Broken retirement\n")
+        with self.assertRaisesRegex(ValueError, "unrecognized decision retirement"):
+            list_decisions(self.root, "report", warnings=[])
+        self.assertEqual(list_decisions(self.root, "unmatched"), [])
+        self.assertEqual(retirement.read_bytes(), b"# Broken retirement\n")
 
     def test_invalid_inputs_do_not_create_the_directory(self):
         for args in ({"decision_id": "../escape"}, {"tasks": ()}, {"tasks": ("CON",)},

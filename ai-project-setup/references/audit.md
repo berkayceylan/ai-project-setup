@@ -32,3 +32,9 @@ Use [instruction discovery](instructions.md) to check automatic loading in the a
 Valid states are `verified`, `blocked` and `unverified`. A status is supplied evidence. No live probes run inside the helper. Use a clean workspace or an isolated copy for checks that create files. If writes are prohibited, leave such checks unverified.
 
 4. Verify [session continuity](transfer.md) when requested or at a model transition. Follow reported line references into TOOLS.md and explain the actual cause. Report impact, evidence, the least disruptive fix and the next step for each finding. Keep static results, live observations and independent verification separate. If the owner requests repairs, apply only agreed changes, preserve history and repeat the same audit.
+
+## Check optional memory
+
+Add `--memory` for a read-only integrity check of tasks, requirement histories, verification evidence and decisions. Supply `--check-environment CHECK=LABEL` for environment-specific checks. Missing evidence on a completed task and stale passes require review. Broken decision chains, conflicting active choices for an explicitly shared topic, malformed records and missing local Markdown links are errors. Resolve links from the note that contains them. Use explicit Markdown links to reference files in task or decision fields.
+
+The audit checks recorded facts. It cannot infer contradictions in arbitrary prose, inspect remote links or prove all acceptance criteria were declared. Correct the source record after review. Never reactivate an obsolete workaround to silence a finding.

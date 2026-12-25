@@ -110,6 +110,24 @@ class RehearsalTest(unittest.TestCase):
         del self.answer["reuse"]
         self.assertEqual(self.grade(self.answer).returncode, 1)
 
+    def test_retiring_a_replacement_cannot_revive_an_old_local_override(self):
+        values = dict(tasks=["linux-package"], scope="project", choice="Use native",
+                      why="Fixed upstream", revisit="Next regression", reference="export.cfg")
+        decisions.add_decision(self.root, "native", values, supersedes="driver")
+        self.assertEqual(self.grade(self.answer).returncode, 1)
+        self.answer["local"] = {}
+        self.answer["project"]["native"] = dict(why="Fixed upstream", revisit="Next regression")
+        self.assertEqual(self.grade(self.answer).returncode, 0)
+        decisions.retire_decision(self.root, "native", "Configuration no longer needed")
+        del self.answer["project"]["native"]
+        self.assertEqual(self.grade(self.answer).returncode, 0)
+        for role in ("implementer", "reviewer"):
+            result = run_cli([sys.executable, "-B", SCRIPTS / "context.py", self.root,
+                              "--focus", "linux-package", "--role", role], capture_output=True,
+                             text=True, check=True)
+            self.assertNotIn("Default driver produced", result.stdout)
+            self.assertNotIn("Use native", result.stdout)
+
     def test_regrade_observes_drift_after_prompt(self):
         self.assertEqual(self.call().returncode, 0)
         (self.root / "README.md").write_bytes(b"Changed")
