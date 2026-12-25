@@ -16,6 +16,8 @@ SKILL = "ai-project-setup"
 SKILLS = f"https://www.skills.sh/{REPO}/{SKILL}"
 AWESOME = f"https://www.awesomeskills.dev/en/skill/{SKILL}-{SKILL}"
 AGENTSKILL = f"https://agentskill.sh/@{REPO}"
+FINDSKILLS = "https://findskills.co/skills/"
+SKILLBOARD = f"https://www.skillboard.lol/search?q={SKILL}"
 MP = "https://skillsmp.com/api/v1/skills/search?creator=berkayceylan&q=ai-project-setup"
 
 
@@ -62,7 +64,8 @@ def agentskill(tag):
 def skillsmp(tag):
     rows = json.loads(fetch(MP, os.environ.get("SKILLSMP_API_KEY")))["data"]["skills"]
     for row in rows:
-        if row.get("name") == SKILL and row.get("githubUrl", "").startswith(ROOT + "/"):
+        url = row.get("githubUrl", "").rstrip("/")
+        if row.get("name") == SKILL and (url == ROOT or url.startswith(ROOT + "/")):
             if row.get("version") == tag[1:]:
                 return "verified " + tag
             url = row.get("skillUrl", "")
@@ -75,27 +78,48 @@ def skillsmp(tag):
     return "no exact match yet"
 
 
-def github(tag):
+def gh_query(*args):
     env = {k: os.environ[k] for k in ("PATH", "HOME", "GH_TOKEN") if k in os.environ}
+    return json.loads(subprocess.check_output(
+        ["gh", *args], text=True, timeout=30, stderr=subprocess.PIPE, env=env))
 
-    def query(*args):
-        return json.loads(subprocess.check_output(
-            ["gh", *args], text=True, timeout=30, stderr=subprocess.PIPE, env=env))
 
+def search_result(data, key, target):
+    if any(row[key] == target for row in data["items"]):
+        return "indexed"
+    if data["incomplete_results"]:
+        return "incomplete results, visibility unknown"
+    return "no exact match yet"
+
+
+def github_repository(tag):
     try:
-        rows = query("skill", "search", SKILL, "--owner", "berkayceylan", "--json", "repo,path")
-        found = any(row["repo"] == REPO and row["path"] == SKILL + "/SKILL.md" for row in rows)
-        return "indexed, see gh installation for version" if found else "no exact search match yet"
+        data = gh_query("api", "-X", "GET", "search/repositories", "-f",
+                        f"q={SKILL} in:name user:berkayceylan")
+        return search_result(data, "full_name", REPO)
     except subprocess.CalledProcessError as error:
-        # A scoped code search is weaker evidence than a working CLI skill search.
-        print("gh skill search failed:", github_error(error))
-        try:
-            data = query("api", "-X", "GET", "search/code", "-f",
-                         f"q=filename:SKILL.md repo:{REPO} {SKILL}")
-        except subprocess.CalledProcessError as fallback:
-            return "search unavailable (" + github_error(fallback) + ")"
-        found = any(row["path"] == SKILL + "/SKILL.md" for row in data["items"])
-        return "code search only, " + ("source found" if found else "no exact match yet")
+        return "unavailable (" + github_error(error) + ")"
+
+
+def github(tag):
+    # The CLI drops the REST API's incomplete_results flag. Check empty results separately.
+    path = SKILL + "/SKILL.md"
+    try:
+        rows = gh_query("skill", "search", SKILL, "--owner", "berkayceylan", "--json", "repo,path")
+        if any(row["repo"] == REPO and row["path"] == path for row in rows):
+            return "indexed, see gh installation for version"
+        result = "no CLI match"
+    except subprocess.CalledProcessError as error:
+        result = "CLI unavailable (" + github_error(error) + ")"
+        if "HTTP 429" in result:
+            return result
+    try:
+        data = gh_query("api", "-X", "GET", "search/code", "-f",
+                        f"q=filename:SKILL.md repo:{REPO} {SKILL}")
+        code = search_result(data, "path", path)
+    except subprocess.CalledProcessError as error:
+        code = "unavailable (" + github_error(error) + ")"
+    return result + " · code search " + code
 
 
 def github_error(error):
@@ -111,13 +135,36 @@ def skills_search(tag):
     return "no exact search match yet"
 
 
+def findskills(tag):
+    cards = re.findall(r'<a\b[^>]*href="/skills/[^"]+"[^>]*>', fetch(FINDSKILLS))
+    if not cards:
+        return "catalog format unrecognized"
+    for card in cards:
+        if ('data-author="berkayceylan"' in card.lower() and
+                f'href="/skills/{SKILL}"' in card.lower()):
+            return "listed, version unconfirmed"
+    return "no exact catalog match yet"
+
+
+def skillboard(tag):
+    page = fetch(SKILLBOARD)
+    if f'href="/skills/{REPO}/' in page:
+        return "repository listed, version unconfirmed"
+    if "results found" in page or "result found" in page:
+        return "no exact search match yet"
+    return "search format unrecognized"
+
+
 CHECKS = {
-    "GitHub skill search": (ROOT + "/search?q=ai-project-setup", github),
+    "GitHub repository search": (f"https://github.com/search?q=user%3Aberkayceylan+{SKILL}&type=repositories", github_repository),
+    "GitHub skill search": (f"https://github.com/search?q=repo%3A{REPO}+path%3ASKILL.md&type=code", github),
     "skills.sh": (SKILLS, lambda tag: page_status(fetch(SKILLS), tag)),
     "skills.sh search": ("https://www.skills.sh/?q=ai-project-setup", skills_search),
     "SkillsMP": (MP, skillsmp),
     "Awesome Skills": (AWESOME, lambda tag: page_status(fetch(AWESOME), tag)),
     "AgentSkill.sh": (AGENTSKILL, agentskill),
+    "FindSkills": (FINDSKILLS, findskills),
+    "Skillboard": (SKILLBOARD, skillboard),
 }
 
 
@@ -173,7 +220,6 @@ def summary():
     lines.extend(index_rows(report("verify", "indexes")))
     lines += [
         f"| [Claude Code marketplace]({ROOT}/tree/main/.claude-plugin) | {'Manifest published' if published else 'No publication confirmed'} |",
-        "| [Skillboard](https://www.skillboard.lol/submit) and [FindSkills](https://findskills.co/submit/) | Review via source URL, no automated publication receipt |",
         "| [Claude Directory](https://claude.ai/directory/manage) | Portal review required, listing unverified |",
         "| [ChatGPT and Codex](https://platform.openai.com/plugins) | Publisher approval required, listing unverified |",
         "", f"[Run and artifacts]({ROOT}/actions/runs/{os.environ['GITHUB_RUN_ID']}) · [Release guide]({ROOT}/blob/main/RELEASING.md)",

@@ -44,6 +44,9 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: git --version
+      - name: Test directory reporting offline
+        if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.14'
+        run: python -B -m unittest discover -s .github/scripts -v
       - if: inputs.artifact == ''
         run: python -B -m unittest discover -s tests -v
       - if: inputs.artifact != ''
