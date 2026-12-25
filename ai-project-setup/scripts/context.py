@@ -209,6 +209,9 @@ def verification_lines(root, task_id, environment):
     for row in verification.report(root, task_id, environment):
         previous = row["last_pass"]
         line = f"- {row['check']} — {row['status']} ({verification.action(row)}). {row['reason']}"
+        if row["requirement"]:
+            entry = row["requirement"]
+            line += f" Requirement {verification.describe(entry)}: {entry['text']}"
         if previous and row["needs_rerun"]:
             line += f" Last pass: {previous['start']['run_id']}."
         if row["how"]:

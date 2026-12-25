@@ -22,6 +22,9 @@ def expected(root, query, environment):
               ("status", "scope", "constraints", "next", "acceptance")}}
     answer.update(reuse=[], rerun=[], unresolved=[], last_pass={}, project={}, local={})
     for row in verification.report(root, task_id, environment):
+        if row["status"] == "pending":
+            answer.setdefault("pending", []).append(row["check"])
+            continue
         bucket = "unresolved" if row["status"] == "running" else (
             "rerun" if row["needs_rerun"] else "reuse")
         answer[bucket].append(row["check"])
@@ -45,6 +48,9 @@ Return one JSON object with exactly these fields and no Markdown.
 - reuse, rerun and unresolved are lists of check IDs for this task. Use the latest started
   attempt per check. Reuse a pass only when current file hashes and any required environment
   match. Runs without a finish are unresolved. Other attempts need a rerun.
+- If active requirements in docs/ai/requirements/ have no attempt, include a pending list
+  with just those IDs. Omit pending otherwise. Exclude retired checks. An old revision
+  needs a rerun, even if the files have not changed.
 - last_pass maps every check with a recorded successful pass to its most recent successful
   run ID, including historical successes. Inspect verification/*/start.json and finish/record.json.
 - project and local are separate objects mapping each applicable decision ID to an object

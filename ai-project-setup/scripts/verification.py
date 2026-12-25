@@ -19,7 +19,8 @@ if __name__ == "__main__":
     sys.dont_write_bytecode = True
 
 from portable import configure_output, linked
-from task_records import locked
+from task_records import locked, valid_id
+import requirements
 
 
 RECORDS = ("docs", "ai", "verification")
@@ -241,6 +242,14 @@ def read_start(directory, task=None):
         if data["environment"] is not None:
             label(data["environment"], "Environment")
         description(data["how"])
+        if "requirement" in data:
+            entry = data["requirement"]
+            if (not isinstance(entry, dict) or entry["task"] != data["task"]
+                    or entry["id"] != data["check"] or entry["state"] != "active"
+                    or type(entry["revision"]) is not int or entry["revision"] < 1
+                    or (entry["target"] is not None and entry["target"] != data["environment"])):
+                raise ValueError("Invalid requirement snapshot.")
+            requirements.render(entry)
         if not isinstance(data["started_at"], str):
             raise ValueError("Invalid start time.")
         input_evidence(data["inputs"], ("missing",))
@@ -291,6 +300,12 @@ def start(root, task, check, paths, environment=None, how=None):
     if environment is not None:
         label(environment, "Environment")
     description(how)
+    requirement = requirements.current(root, task).get(check) if valid_id(task) else None
+    if requirement:
+        if requirement["state"] == "retired":
+            raise ValueError("This requirement is retired.")
+        if requirement["target"] and requirement["target"] != environment:
+            raise ValueError("Confirm the requirement target with a matching --environment.")
     inputs = snapshot(root, input_paths(paths), strict=True)
     directory = record_dir(root, create=True)
     with locked(directory, "verification"):
@@ -300,6 +315,8 @@ def start(root, task, check, paths, environment=None, how=None):
         evidence = {"schema": 1, "run_id": run_id, "task": task, "check": check,
                     "started_at": now(), "environment": environment, "how": how,
                     "inputs": inputs}
+        if requirement:
+            evidence["requirement"] = requirement
         publish(directory, run_id, "start.json", evidence)
     return run_id
 
@@ -343,6 +360,22 @@ def finish(root, run_id, result):
     return evidence
 
 
+def definitions(root, task=None):
+    if task is None:
+        tasks = requirements.tasks(root)
+    else:
+        tasks = [task] if valid_id(task) else []
+    return {(name, check): entry for name in tasks
+            for check, entry in requirements.current(root, name).items()}
+
+
+def describe(entry):
+    if not entry:
+        return "unbound"
+    suffix = f" on {entry['target']}" if entry["target"] else ""
+    return f"r{entry['revision']}{suffix}"
+
+
 def report(root, task=None, environment=None):
     """Return one current row per task and check, with the most recent valid pass."""
     if task is not None:
@@ -365,7 +398,18 @@ def report(root, task=None, environment=None):
         if ended is not None and ended["status"] == "passed":
             last_pass[key] = current
     rows = []
-    for key, current in sorted(latest.items()):
+    defined = definitions(root, task)
+    for key in sorted(latest.keys() | defined.keys()):
+        requirement = defined.get(key)
+        if requirement and requirement["state"] == "retired":
+            continue
+        if key not in latest:
+            rows.append({"task": key[0], "check": key[1], "run_id": None,
+                         "environment": None, "how": None, "status": "pending",
+                         "reason": "No attempt covers this requirement.", "needs_rerun": True,
+                         "last_pass": None, "requirement": requirement})
+            continue
+        current = latest[key]
         started, ended = current["start"], current["finish"]
         previous = last_pass.get(key)
         expected = started["environment"]
@@ -384,13 +428,22 @@ def report(root, task=None, environment=None):
             differences = list(compare_inputs(previous["start"]["inputs"], actual))
             if differences:
                 reason += " Since the last pass: " + " ".join(differences)
+        bound = started.get("requirement")
+        if bound != requirement:
+            if status == "passed":
+                status = "stale"
+            reason += (f" Evidence covers {describe(bound)}. Current requirement: {describe(requirement)}."
+                       if requirement else " Requirement record missing. Inspect its history.")
         rows.append({"task": key[0], "check": key[1], "run_id": started["run_id"],
+                     "requirement": requirement,
                      "environment": expected, "how": started["how"], "status": status,
                      "reason": reason, "needs_rerun": status != "passed", "last_pass": previous})
     return rows
 
 
 def action(row):
+    if row["status"] == "pending":
+        return "verify"
     if row["status"] == "running":
         return "confirm with owner"
     return "rerun" if row["needs_rerun"] else "reuse"
@@ -431,6 +484,9 @@ def main():
                 for row in rows:
                     print(f"{row['task']} / {row['check']}: {row['status']} ({action(row)}). "
                           f"{row['reason']}")
+                    if row["requirement"]:
+                        entry = row["requirement"]
+                        print(f"  Requirement {describe(entry)}: {entry['text']}")
                     if row["how"]:
                         print(f"  Check: {row['how']}")
                     if row["last_pass"]:
