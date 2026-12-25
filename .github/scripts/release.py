@@ -18,7 +18,7 @@ OUT = Path(os.environ.get("CANDIDATE_DIR", "candidate")).resolve()
 ARCHIVE = OUT / "ai-project-setup.zip"
 BUNDLE = OUT / "candidate.bundle"
 REPO = os.environ.get("GITHUB_REPOSITORY", "berkayceylan/ai-project-setup")
-SEMVER = r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)"
+SEMVER = r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
 FIELD = re.compile(r'^  version: "(' + SEMVER + ')"$', re.M)
 
 
@@ -50,6 +50,17 @@ def bump(old, level):
     index = ("major", "minor", "patch").index(level)
     parts[index] += 1
     return ".".join(map(str, parts[:index + 1] + [0] * (2 - index)))
+
+
+def release_version(old, level, rollback, target):
+    if not target:
+        return bump(old, "patch" if rollback else level)
+    check(not rollback, "Choose either a target version or a rollback")
+    check(re.fullmatch("v" + SEMVER, target), "Expected a stable vX.Y.Z target")
+    new = target[1:]
+    check(tuple(map(int, new.split("."))) > tuple(map(int, old.split("."))),
+          f"Target must be newer than v{old}")
+    return new
 
 
 def digest(path):
@@ -97,14 +108,14 @@ def package():
         f"{digest(path)}  {path.name}\n" for path in sorted(OUT.glob("*.zip"))), encoding="utf-8")
 
 
-def prepare(level, rollback):
-    OUT.mkdir(parents=True, exist_ok=True)
-    check(not list(OUT.iterdir()), "Use a clean artifact directory")
+def prepare(level, rollback, target=""):
     check(not git("status", "--porcelain", "--untracked-files=no"), "Expected a clean checkout")
     old = version()
+    new = release_version(old, level, rollback, target)
     base = git("rev-parse", "HEAD")
     git("merge-base", "--is-ancestor", "refs/tags/v" + old, base)
-    new = bump(old, "patch" if rollback else level)
+    OUT.mkdir(parents=True, exist_ok=True)
+    check(not list(OUT.iterdir()), "Use a clean artifact directory")
     tag = "v" + new
     if rollback:
         check(re.fullmatch("v" + SEMVER, rollback), "Expected a stable vX.Y.Z tag")
@@ -239,9 +250,10 @@ if __name__ == "__main__":
     parser.add_argument("step", choices=("prepare", "test", "publish"))
     parser.add_argument("--bump", choices=("major", "minor", "patch"), default="patch")
     parser.add_argument("--rollback", default="")
+    parser.add_argument("--target", default="", help="stable release tag to prepare (for example v1.8.0)")
     args = parser.parse_args()
     if args.step == "prepare":
-        prepare(args.bump, args.rollback)
+        prepare(args.bump, args.rollback, args.target)
     elif args.step == "test":
         test_tree()
     else:

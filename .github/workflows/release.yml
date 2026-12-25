@@ -1,5 +1,5 @@
 name: Release
-run-name: "${{ inputs.dry_run && 'Dry run' || 'Release' }} · ${{ inputs.rollback || inputs.bump }}"
+run-name: "${{ inputs.dry_run && 'Dry run' || 'Release' }} · ${{ inputs.target || inputs.rollback || inputs.bump }}"
 on:
   workflow_dispatch:
     inputs:
@@ -15,6 +15,10 @@ on:
         default: false
       rollback:
         description: Optional earlier stable tag to restore as a new patch (for example v1.2.0)
+        type: string
+        required: false
+      target:
+        description: Optional newer stable tag to release directly (for example v1.8.0). Leave rollback blank.
         type: string
         required: false
 
@@ -52,14 +56,15 @@ jobs:
         env:
           LEVEL: ${{ inputs.bump }}
           RESTORE: ${{ inputs.rollback }}
+          TARGET: ${{ inputs.target }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [[ -n "$RESTORE" ]]; then
+          if [[ -n "$RESTORE" && -z "$TARGET" ]]; then
             [[ "$RESTORE" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
             test "$(gh release view "$RESTORE" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" = false
           fi
-          python3 -B .github/scripts/release.py prepare --bump "$LEVEL" --rollback "$RESTORE"
+          python3 -B .github/scripts/release.py prepare --bump "$LEVEL" --rollback "$RESTORE" --target "$TARGET"
           echo "artifact=candidate-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - name: Validate skill structure
         env:
