@@ -174,6 +174,14 @@ A single project can keep using the five records above. No migration is required
 - [Decision records](ai-project-setup/references/decisions.md) keep a fix, its rationale and when to reconsider it together. Record a local override once and reassess it after switching machines.
 - [Rehearse a handoff](ai-project-setup/references/transfer.md) using a fresh reader and a repeatable offline exercise. Compare its answers with the current files.
 
+### When requirements change
+
+A build succeeds. Later you ask for a clean-machine launch test, then change the target distribution. [Track that criterion](ai-project-setup/references/requirements.md) as a separate revision. The build remains reusable if its inputs, output and build environment match. [Check the impact](ai-project-setup/references/verification.md) with `report --impact` to see which checks still apply and which need new evidence.
+
+- Replace or retire [a workaround](ai-project-setup/references/decisions.md) while preserving its original rationale. Run [the memory audit](ai-project-setup/references/audit.md) with `--memory` to inspect references, decisions and completion evidence.
+- Measure a focused brief with `--cost`. Large projects can use a [private, disposable index](ai-project-setup/references/context.md). No additional setup is required for a small project.
+- [Rehearse both roles](ai-project-setup/references/transfer.md) after changing machines or requirements. The offline exercise uses synthetic checks. Live agents and real product builds require separate validation.
+
 ## Working across hosts
 
 [Check session capabilities](ai-project-setup/references/capabilities.md) again after switching agents. A [session plan](ai-project-setup/references/fallbacks.md) can limit work to verified controls without changing saved preferences. A missing dispatcher leaves unpinned work with the lead. A required model stays blocked until available. Use the [read-only audit](ai-project-setup/references/audit.md) with `--host` to check instruction discovery separately.

@@ -37,3 +37,16 @@ The grader checks task identity, status, scope, constraints, next action, accept
 Exit code 0 means the prompt was generated or the supplied answer matched. Code 1 identifies mismatched fields. Code 2 means invalid input or unreadable records. A match tests recovery of recorded facts. Check actual ownership, shared policy, referenced files and permission to proceed separately. Only call this an independent rehearsal if the reader really started without the prior chat.
 
 From a source checkout, create an offline exercise with `python3 -B tests/test_rehearsal.py --demo /path/to/new-directory`. Supply a path that does not exist. Set `PROJECT_ROOT` to that directory and run the two commands above. The exercise uses synthetic check results. No real build is required.
+
+## Exercise changing requirements and machines
+
+From a source checkout, use `python3 -B tests/test_advanced_rehearsal.py --demo /path/to/new-directory`. It creates a new, offline copy with a synthetic portable build, a changed launch target, an absent local setting, a retired workaround and a newer menu handoff. No binary is executed. Set `PROJECT_ROOT` to that copy.
+
+```sh
+python3 "$SKILL_DIR/scripts/rehearsal.py" "$PROJECT_ROOT" --focus packaging \
+  --role reviewer --check-environment build=builder --check-environment launch=fedora
+```
+
+Repeat with `--role implementer` in a separate fresh session. Grade each answer with the exact same arguments used to generate its prompt plus `--answers PATH`. The role-specific schema checks shared policy, active requirements and revisions, historical targets and available outputs. A reviewer must independently assess the evidence and omit the proposed next action. An implementer must recover it. The original prompt and answer format remain available without a role for legacy projects.
+
+Use authorized, non-sensitive environment labels. After a requirement change, distinguish pending checks from stale results and verify that the same package remains available. A passing fixture demonstrates the expected behavior of the helper. Record a live reader's outcome separately, including whether prior chat was excluded. Neither test establishes that a real binary worked on a distribution.

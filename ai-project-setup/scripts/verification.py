@@ -257,6 +257,9 @@ def read_start(directory, task=None):
             if not isinstance(data["outputs"], list) or not data["outputs"]:
                 raise ValueError("Invalid output paths.")
             input_paths([*data["inputs"], *data["outputs"]])
+            baseline = input_evidence(data.get("output_baseline"), ("missing",))
+            if sorted(baseline) != data["outputs"]:
+                raise ValueError("Invalid output baseline.")
         if "from_check" in data:
             label(data["from_check"], "Producer")
             if (data["from_check"] == data["check"] or not isinstance(data.get("from_run"), str)
@@ -287,7 +290,7 @@ def read_finish(directory, started):
             outputs = input_evidence(data.get("outputs"), ("missing", "unreadable or unsafe"))
             if sorted(outputs) != started.get("outputs"):
                 raise ValueError("Mismatched finish output paths.")
-            unstable |= any("issue" in value for value in outputs.values())
+            unstable |= bool(output_issues(started, outputs))
         expected = "stale" if result == "passed" and unstable else result
         if status != expected:
             raise ValueError("The recorded status conflicts with the input evidence.")
@@ -306,9 +309,19 @@ def now():
     return datetime.now(timezone.utc).isoformat()
 
 
-def matching_artifact(inputs, outputs):
-    return any("sha256" in info and info["sha256"] == outputs.get(path, {}).get("sha256")
-               for path, info in inputs.items())
+def matching_artifacts(inputs, outputs):
+    return {path for path, info in inputs.items()
+            if "sha256" in info and info["sha256"] == outputs.get(path, {}).get("sha256")}
+
+
+def output_issues(started, outputs):
+    issues = []
+    for path, info in outputs.items():
+        if "issue" in info:
+            issues.append(f"Output {path!r} is {info['issue']}.")
+        elif started["output_baseline"][path] == info:
+            issues.append(f"Output {path!r} predates this attempt and was not updated.")
+    return issues
 
 
 def start(root, task, check, paths, environment=None, how=None, outputs=None, from_check=None):
@@ -329,7 +342,7 @@ def start(root, task, check, paths, environment=None, how=None, outputs=None, fr
     if outputs:
         outputs = input_paths(outputs)
         input_paths([*inputs, *outputs])
-        snapshot(root, outputs, strict=True)
+        baseline = snapshot(root, outputs, strict=True)
     if from_check is not None:
         label(from_check, "Producer")
         if from_check == check:
@@ -338,7 +351,7 @@ def start(root, task, check, paths, environment=None, how=None, outputs=None, fr
         sources = {r["check"]: r for r in report(root, task, binding=True)}
         producer = sources.get(from_check)
         if (not producer or producer["status"] != "passed"
-                or not matching_artifact(inputs, producer["outputs"])):
+                or not matching_artifacts(inputs, producer["outputs"])):
             raise ValueError("Declare an input matching an available, verified output of --from-check.")
         parent = producer
         while parent:
@@ -354,7 +367,7 @@ def start(root, task, check, paths, environment=None, how=None, outputs=None, fr
                     "started_at": now(), "environment": environment, "how": how,
                     "inputs": inputs}
         if outputs:
-            evidence["outputs"] = outputs
+            evidence.update(outputs=outputs, output_baseline=baseline)
         if from_check:
             evidence.update(from_check=from_check, from_run=producer["run_id"])
         if requirement:
@@ -393,8 +406,7 @@ def finish(root, run_id, result):
     after = snapshot(root, before["inputs"])
     changes = list(compare_inputs(before["inputs"], after, compare_state=True))
     outputs = snapshot(root, before.get("outputs", []))
-    changes.extend(f"Output {path!r} is {info['issue']}." for path, info in outputs.items()
-                   if "issue" in info)
+    changes.extend(output_issues(before, outputs))
     status = "stale" if result == "passed" and changes else result
     reasons = {"passed": "The check passed.", "failed": "The check failed.",
                "interrupted": "The run was interrupted."}
@@ -445,6 +457,7 @@ def report(root, task=None, environment=None, overrides=None, *, binding=False, 
     directory = record_dir(root)
     latest = {}
     last_pass = {}
+    proven = {}
     names = records(directory)
     for run_id in (scan.select("runs", names, task) if scan else names):
         run = directory / run_id
@@ -459,6 +472,8 @@ def report(root, task=None, environment=None, overrides=None, *, binding=False, 
         latest[key] = current
         if ended is not None and ended["status"] == "passed":
             last_pass[key] = current
+            if ended.get("outputs"):
+                proven[run_id] = (key, ended["outputs"])
     rows = []
     defined = definitions(root, task)
     for key in sorted(latest.keys() | defined.keys()):
@@ -516,8 +531,13 @@ def report(root, task=None, environment=None, overrides=None, *, binding=False, 
         while child.get("from_check"):
             key = (child["task"], child["check"])
             source = by_key.get((child["task"], child["from_check"]))
+            inputs = latest[key]["start"]["inputs"]
+            original, outputs = proven.get(child["from_run"], (None, {}))
+            consumed = matching_artifacts(inputs, outputs)
             if (key in seen or not source or source["status"] != "passed"
-                    or not matching_artifact(latest[key]["start"]["inputs"], source["outputs"])):
+                    or original != (child["task"], child["from_check"])
+                    or child["from_run"] >= child["run_id"]
+                    or not consumed or not consumed <= matching_artifacts(inputs, source["outputs"])):
                 row.update(status="stale", needs_rerun=True,
                            reason=f"Recheck output from {child['from_check']} before reuse.")
                 break

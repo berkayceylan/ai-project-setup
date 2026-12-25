@@ -1,6 +1,7 @@
 """Check focused context costs and equivalence as unrelated history grows."""
 
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -110,6 +111,18 @@ class LargeHistoryTest(unittest.TestCase):
             self.assertEqual(cost["index"], "stale")
             self.assertEqual(current, before)
             self.index.unlink(missing_ok=True)
+
+    def test_restoring_mtime_cannot_hide_a_same_length_task_change(self):
+        self.write_decision("rerouted", "other-package")
+        path = self.root / "docs/ai/decisions/rerouted.md"
+        self.build_index()
+        stamp = path.stat()
+        self.write_decision("rerouted", "linux-package")
+        self.assertEqual(stamp.st_size, path.stat().st_size)
+        os.utime(path, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+        brief, cost = self.focus("--index", self.index)
+        self.assertEqual(cost["index"], "stale")
+        self.assertIn("Reason for rerouted", brief)
 
     def test_index_must_be_new_and_outside_project(self):
         for path in (self.root / "memory.json", "memory.json"):

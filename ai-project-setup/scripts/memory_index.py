@@ -23,11 +23,38 @@ def outside(root, path):
     task_records.check_directory(path.parent)
 
 
+def windows_change_time(path):
+    """Use NT change time. Python's Windows st_ctime represents creation."""
+    import ctypes
+    from ctypes import wintypes
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    create = kernel.CreateFileW
+    create.argtypes = (wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p,
+                       wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE)
+    create.restype = wintypes.HANDLE
+    # Metadata-only handle, all sharing, OPEN_EXISTING, OPEN_REPARSE_POINT.
+    handle = create(str(path), 0x80, 7, None, 3, 0x00200000, None)
+    if handle == wintypes.HANDLE(-1).value:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        # FILE_BASIC_INFO begins with four signed 64-bit timestamps.
+        basic = (ctypes.c_longlong * 5)()
+        get_info = kernel.GetFileInformationByHandleEx
+        get_info.argtypes = (wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD)
+        if not get_info(handle, 0, ctypes.byref(basic), ctypes.sizeof(basic)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        return basic[3]
+    finally:
+        kernel.CloseHandle(wintypes.HANDLE(handle))
+
+
 def stamp(path):
     info = path.lstat()
     if not stat.S_ISREG(info.st_mode) or getattr(info, "st_reparse_tag", 0):
         raise ValueError("cannot index linked or non-file records")
-    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+    changed = windows_change_time(path) if sys.platform == "win32" else info.st_ctime_ns
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, changed
 
 
 def inventory(root):

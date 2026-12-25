@@ -94,6 +94,40 @@ class ArtifactTests(unittest.TestCase):
                     self.assertEqual(rows[check]["status"], "stale", rows[check])
                     self.assertEqual(rows[check]["last_pass"]["start"]["run_id"], run_id)
 
+    def test_preexisting_output_cannot_be_credited_to_a_new_attempt(self):
+        self.build()
+        self.launch()
+        self.source.write_bytes(b"new source")
+        run = self.start_build()
+        self.assertIn("stale", self.finish(run))
+        self.assertEqual(self.report()["launch"]["status"], "stale")
+
+    def test_every_consumed_output_must_remain_proven(self):
+        manifest = self.root / "manifest.txt"
+        first = self.start_build("--output", manifest.name)
+        self.package.write_bytes(b"artifact")
+        manifest.write_bytes(b"v1")
+        self.finish(first)
+        self.finish(self.start("launch", self.package.name, "--input", manifest.name,
+                               "--from-check", "build"))
+        self.assertEqual(self.report()["launch"]["status"], "passed")
+        self.source.write_bytes(b"new")
+        manifest.unlink()
+        second = self.start("build", self.source.name, "--output", manifest.name)
+        manifest.write_bytes(b"v1")
+        self.finish(second)
+        self.assertEqual(self.report()["build"]["status"], "passed")
+        self.assertEqual(self.report()["launch"]["status"], "stale")
+
+    def test_same_bytes_cannot_fill_a_missing_provenance_record(self):
+        old = self.build()
+        self.launch()
+        self.package.unlink()
+        self.build()
+        self.assertEqual(self.report()["launch"]["status"], "passed")
+        (self.records / old).rename(self.root / "missing-evidence")
+        self.assertEqual(self.report()["launch"]["status"], "stale")
+
     def test_all_declared_outputs_must_exist_to_pass(self):
         run_id = self.start_build("--output", "manifest.txt")
         self.package.write_bytes(b"built package")

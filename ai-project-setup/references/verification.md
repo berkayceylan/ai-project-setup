@@ -28,7 +28,7 @@ Without Python, compare the recorded paths, revisions, environment and last succ
 
 ## Reuse the exact artifact
 
-Declare an expected output at the start of a build. The helper records its SHA-256 digest at finish. An absent or unreadable output prevents a pass. For a dependent check, name the producer and include its actual output as an input. Inspect the package and perform the checks separately. Replace the sample results below with observed outcomes.
+Declare an expected output at the start of a build. The helper records its SHA-256 digest at finish. An absent, unreadable or untouched pre-existing output prevents a pass. For a cached artifact, verify the existing file as an input or build to a fresh destination. For a dependent check, name the producer and include its actual output as an input. Inspect the package and perform the checks separately. Replace the sample results below with observed outcomes.
 
 ```sh
 check="$SKILL_DIR/scripts/verification.py"
