@@ -8,6 +8,8 @@ Open [Actions → Release](https://github.com/berkayceylan/ai-project-setup/acti
 
 ## What runs
 
+If GitHub cancels a macOS job before assigning a runner, check the job annotations. To use the standard Intel pool during an Arm capacity shortage, set the Actions repository variable `MACOS_RUNNER` to `macos-26-intel`. Remove it to use `macos-latest` again. Both choices run the same suite. This setting applies to new workflow runs and does not change old workflow definitions.
+
 The quoted `metadata.version` in `ai-project-setup/SKILL.md` is the only version to maintain. The workflow computes its successor, updates the visible heading and plugin manifests, builds a changelog from commit subjects, and creates a local candidate commit. The tests consume its exact ZIP on Ubuntu, macOS and Windows. The publisher checks the artifact hashes and commit parent, pushes the commit and tag atomically, uploads missing assets to a draft, verifies their digests and marks the release latest. Conflicting assets and a changed main branch stop publication. The two skill ZIP names contain identical bytes. The plugin ZIP wraps the same skill files.
 
 Clean public installations check all files, version metadata, scaffold generation and session resume. GitHub CLI adds source metadata and can reformat the YAML, so the verifier compares its original fields and Markdown body separately. Automated installs disable skills CLI telemetry. Index checks are bounded observations. A delayed or unavailable directory is reported separately from a failed public install.
