@@ -47,7 +47,36 @@ def probes(path):
     return data
 
 
-def assess(root, max_age, observations):
+HOSTS = ("codex", "claude-code", "gemini-cli", "antigravity", "opencode", "copilot", "other")
+
+
+def instruction_check(root, host, autoload):
+    # Report hints from this project only. Never resolve imports or inspect user settings.
+    hints = {
+        "codex": ("AGENTS.override.md",),
+        "claude-code": ("CLAUDE.md", "CLAUDE.local.md", ".claude/CLAUDE.md"),
+        "gemini-cli": ("GEMINI.md",),
+        "antigravity": ("GEMINI.md",),
+        "copilot": (".github/copilot-instructions.md",),
+    }
+    present = []
+    for name in hints.get(host, ()):
+        path = root / name
+        if path.parent.is_symlink() or path.is_symlink() or path.is_file():
+            present.append(name)
+    advice = {
+        "codex": "Check override precedence, directory scope and instruction size limits.",
+        "claude-code": "Check the version, parent instructions, imports and Project instructions setting.",
+        "gemini-cli": "Check context.fileName or an import in GEMINI.md and inspect /memory show.",
+        "antigravity": "Check both project instruction files for conflicting rules.",
+        "opencode": "Check workspace scope and instruction settings.",
+        "copilot": "Check the active harness and applied instructions.",
+        "other": "Check the active host's project instruction settings.",
+    }
+    return {"host": host, "autoload": autoload, "check_paths": present, "advice": advice[host]}
+
+
+def assess(root, max_age, observations, host=None, autoload="unknown"):
     findings, docs, policies, tools, linked = [], {}, {}, {}, set()
 
     def add(code, path, message, level="error"):
@@ -169,9 +198,19 @@ def assess(root, max_age, observations):
         for message in detected["warnings"]:
             warn("manifest", "docs/ai/PROJECT.md", message)
 
+    report = {"supplied_observations": len(observations), "findings": findings}
+    if host:
+        check = instruction_check(root, host, autoload)
+        report["instructions"] = check
+        if autoload != "verified":
+            paths = ", ".join(check["check_paths"])
+            message = "Host missed AGENTS.md." if autoload == "missed" else "Automatic loading is unverified."
+            warn("autoload", "AGENTS.md", " ".join(filter(None, (
+                message, f"Inspect {paths}." if paths else "", check["advice"],
+                "Explicitly read AGENTS.md before resuming."))))
     blocked = any(row["level"] == "error" for row in findings)
-    return {"status": "blocked" if blocked else ("review" if findings else "pass"),
-            "supplied_observations": len(observations), "findings": findings}
+    report["status"] = "blocked" if blocked else ("review" if findings else "pass")
+    return report
 
 
 def main():
@@ -179,12 +218,18 @@ def main():
     parser.add_argument("root", type=Path)
     parser.add_argument("--max-age-days", type=int, default=30)
     parser.add_argument("--probes", type=Path)
+    parser.add_argument("--host", choices=HOSTS, help="review project instruction discovery")
+    parser.add_argument("--autoload", choices=("unknown", "missed", "verified"),
+                        help="supply a fresh session observation for --host")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
     if args.max_age_days < 0 or not args.root.is_dir():
         parser.error("provide a project directory and a nonnegative review window")
+    if args.autoload and not args.host:
+        parser.error("--autoload requires --host")
     try:
-        report = assess(args.root.resolve(), args.max_age_days, probes(args.probes))
+        report = assess(args.root.resolve(), args.max_age_days, probes(args.probes),
+                        args.host, args.autoload or "unknown")
     except (OSError, ValueError) as error:
         parser.error(str(error))
     if args.json:
@@ -192,6 +237,8 @@ def main():
     else:
         print(f"# Project audit — {report['status']}")
         print(f"\nLive observations supplied by the host — {report['supplied_observations']}")
+        if args.host:
+            print(f"Instruction autoload ({args.host}) — {report['instructions']['autoload']}")
         for row in report["findings"]:
             print(f"- {row['level']} · {row['path']} · {row['message']}")
     return {"pass": 0, "review": 1, "blocked": 2}[report["status"]]

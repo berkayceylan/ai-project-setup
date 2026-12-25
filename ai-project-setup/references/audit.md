@@ -14,6 +14,8 @@ The default window for reviewing dated tool evidence is 30 days. Change it for t
 
 The helper checks readable files, common local links, standard preference labels, unfinished scaffolds, the managed checkpoint, tool rows and newly detected profiles. For a custom layout, map roles to canonical files manually. Do not force migration to satisfy the helper.
 
+Use [instruction discovery](instructions.md) to check automatic loading in the active host. Add `--host HOST` for that check. Omitting it preserves the file-only audit.
+
 ## Verify actual behavior
 
 1. Compare the project map to manifests, entry points and current changes. Review scoped instructions and equivalent vendor files for conflicting rules. Check ownership, dependency order, stale completed work, missing acceptance checks and obsolete decisions. Review the date and source of each critical claim individually.

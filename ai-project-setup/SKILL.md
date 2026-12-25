@@ -38,6 +38,6 @@ Before dispatch, apply [cost and review policy](references/routing.md) for model
 
 ## 4. Verify and hand off
 
-For the standard layout run [the static audit](references/audit.md) after completing the records. Review the diff, follow every new local link, remove template prompts and check that agent assignments cannot collide. Confirm a fresh reader can identify the next action, its files and verification method. Report readiness, choices, changed paths, checks, unresolved tools and the next step in the owner's language.
+After completing the records, [check project instruction loading](references/instructions.md) and run [the audit](references/audit.md) with the active host for the standard layout. Review the diff, follow every new local link, remove template prompts and check that agent assignments cannot collide. Confirm a fresh reader can identify the next action, its files and verification method. Report readiness, choices, changed paths, checks, unresolved tools and the next step in the owner's language.
 
 For setup alone, stop here. If implementation was also requested, start only after this review and only where prerequisites are met. Explicitly identify blocked work. An optional integration failure need not stall unrelated work.

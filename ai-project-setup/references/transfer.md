@@ -10,7 +10,7 @@ Use this procedure on a requested model change, host migration or clean-context 
 
 ## Incoming session
 
-Start from the target root and AGENTS.md. Follow the session handoff. Inspect the matching files, actual Git state and required tools before acting. [Recheck the incoming session](capabilities.md) before depending on its controls. Reconcile any drift with observed evidence. Report the milestone, next action, boundaries, unresolved failures and verification method. Take over the work only within the owner's request. Do not assume a prior model's permissions or completed checks apply on this host.
+At the target root, [check instruction discovery](instructions.md) before opening AGENTS.md manually. Follow the session handoff. Inspect the matching files, actual Git state and required tools before acting. [Recheck the incoming session](capabilities.md) before depending on its controls. Reconcile any drift with observed evidence. Report the milestone, next action, boundaries, unresolved failures and verification method. Take over the work only within the owner's request. Do not assume a prior model's permissions or completed checks apply on this host.
 
 ## Independent rehearsal
 

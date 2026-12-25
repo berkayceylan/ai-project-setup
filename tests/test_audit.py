@@ -103,6 +103,30 @@ class AuditTest(unittest.TestCase):
 
         self.assertEqual(self.snapshot(), before)
 
+    def test_host_evidence_is_separate_from_file_presence(self):
+        self.write_ready_project()
+        self.write("CLAUDE.local.md", "Other instructions")
+        before = self.snapshot()
+        for host in ("claude-code", "codex", "gemini-cli", "opencode", "antigravity", "copilot", "other"):
+            with self.subTest(host=host):
+                result = self.run_script("audit.py", "--json", "--host", host)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                check = json.loads(result.stdout)["instructions"]
+                self.assertEqual(check["autoload"], "unknown")
+                self.assertEqual(check["check_paths"], ["CLAUDE.local.md"] if host == "claude-code" else [])
+        self.assert_audit("review", "--host", "gemini-cli", "--autoload", "missed")
+        self.assert_audit("pass", "--host", "claude-code", "--autoload", "verified")
+        self.assertEqual(self.snapshot(), before)
+
+    def test_autoload_evidence_cannot_mask_bad_records(self):
+        self.write_ready_project()
+        self.write("AGENTS.override.md", "Alternate entry")
+        result = self.run_script("audit.py", "--host", "codex")
+        self.assertIn("AGENTS.override.md", result.stdout)
+        self.assertEqual(self.run_script("audit.py", "--autoload", "verified").returncode, 2)
+        (self.root / "AGENTS.md").unlink()
+        self.assert_audit("blocked", "--host", "codex", "--autoload", "verified")
+
     def test_uncompleted_scaffold_is_blocked(self):
         result = self.run_script("scaffold.py", "--goal", "Prepare a project", "--write")
         self.assertEqual(result.returncode, 0, result.stderr)
