@@ -15,6 +15,6 @@ Use economy for the lowest known suitable cost, balanced for a task-matched tier
 
 The lead owns shared records and integration. Assign each worker an outcome, inputs, dependencies, exclusive write scope and acceptance check. Under `auto`, run independent tasks concurrently when worthwhile. A number caps simultaneous workers. With parallelism `off`, run tasks sequentially. Serialize shared writes, lockfile changes and dependent work. Stop and reassign overlapping scopes.
 
-For substantial parallel writes, use separate Git worktrees when isolation is required or beneficial in auto mode. With isolation off, serialize any overlapping scopes. Never discard changes to obtain a clean base. If required isolation is unavailable, stop parallel writes.
+With required isolation, use separate Git worktrees for every parallel write. In auto mode, prefer isolation for substantial independent edits. With isolation off, serialize any overlapping scopes. Never discard changes to obtain a clean base. If required isolation is unavailable, stop parallel writes.
 
 Workers return changed paths, results, checks and open risks. The lead reviews, integrates in dependency order and runs combined checks.

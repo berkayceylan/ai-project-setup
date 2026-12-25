@@ -131,6 +131,7 @@ class ScaffoldTests(unittest.TestCase):
                 link = self.root / relative_link
                 link.parent.mkdir(parents=True, exist_ok=True)
                 symlink_or_skip(link, target, target_is_directory=target.is_dir())
+                link_target = link.readlink()
                 before = set(self.root.rglob("*"))
 
                 try:
@@ -139,7 +140,7 @@ class ScaffoldTests(unittest.TestCase):
                     self.assertNotEqual(result.returncode, 0)
                     self.assertEqual(set(self.root.rglob("*")), before)
                     self.assertTrue(link.is_symlink())
-                    self.assertEqual(link.readlink(), target)
+                    self.assertEqual(link.readlink(), link_target)
                     self.assertEqual(list(outside.iterdir()), [])
                 finally:
                     if link.is_symlink():

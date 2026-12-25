@@ -100,7 +100,7 @@ class HandoffTest(unittest.TestCase):
     def test_scaffold_handoff_can_be_updated_after_windows_checkout(self):
         result = self.run_script("scaffold.py", "--goal", "Prepare a project", "--write")
         self.assertEqual(result.returncode, 0, result.stderr)
-        original = self.latest.read_text(encoding="utf-8").replace("\n", "\r\n").encode()
+        original = self.latest.read_text(encoding="utf-8").replace("\n", "\r\n").encode("utf-8")
         self.latest.write_bytes(original)
         self.write_handoff()
         self.assertEqual(next(self.archive.glob("*.md")).read_bytes(), original)
@@ -156,12 +156,13 @@ class HandoffTest(unittest.TestCase):
         outside = self.root.with_name("outside")
         outside.mkdir()
         symlink_or_skip(self.archive, outside, target_is_directory=True)
+        link_target = self.archive.readlink()
         before = set(self.root.rglob("*"))
 
         result = self.handoff("--write", done="Updated session result.")
 
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(self.latest.read_bytes(), initial)
-        self.assertEqual(self.archive.readlink(), outside)
+        self.assertEqual(self.archive.readlink(), link_target)
         self.assertEqual(list(outside.iterdir()), [])
         self.assertEqual(set(self.root.rglob("*")), before)

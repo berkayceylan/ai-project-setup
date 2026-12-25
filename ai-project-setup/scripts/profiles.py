@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 import shutil
 
+from portable import linked
+
 
 # Each entry is a public search phrase and a list of candidate executables.
 PROFILES = {
@@ -40,18 +42,18 @@ def candidates(root):
         path = root
         for part in base.split("/"):
             path = path / part
-            if path.is_symlink() or not path.is_dir():
+            if linked(path) or not path.is_dir():
                 break
         else:
             yield path
     for name in ("src-tauri", "web", "frontend", "backend", "mobile", "app", "android",
                  "ios", "game", "ProjectSettings", "apps", "packages"):
         path = root / name
-        if not path.is_symlink() and path.is_dir():
+        if not linked(path) and path.is_dir():
             yield path
             if name in ("apps", "packages"):
                 for child in sorted(path.iterdir()):
-                    if not child.is_symlink() and child.is_dir() and child.name != "node_modules":
+                    if not linked(child) and child.is_dir() and child.name != "node_modules":
                         yield child
 
 
@@ -74,7 +76,7 @@ def dependencies(path):
 def detect(root, evidence, warnings):
     for directory in candidates(root):
         for path in directory.iterdir():
-            if path.is_symlink():
+            if linked(path):
                 continue
             label = path.relative_to(root).as_posix()
             if path.is_dir():

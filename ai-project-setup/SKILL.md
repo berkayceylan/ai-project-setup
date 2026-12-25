@@ -3,7 +3,7 @@ name: ai-project-setup
 description: Prepare or refresh portable AI workflows in a project, audit an existing setup, or hand work to a fresh model. Use for AGENTS.md and project memory, subagent and worktree policies, or project-specific MCP, skill, plugin and local tool discovery during onboarding. Skip routine feature work and isolated tool fixes.
 license: BSD-3-Clause-Attribution
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # AI Project Setup

@@ -8,6 +8,8 @@ from pathlib import Path
 import stat
 import tempfile
 
+from portable import configure_output, linked
+
 
 LABELS = {
     "done": "Last completed", "pending": "Pending", "failed": "Failed attempts",
@@ -44,7 +46,7 @@ def checkpoint(root, text):
     target = directory / "HANDOFF.md"
     archive = directory / "archive"
     for path in (root, root / "docs", directory, target, archive):
-        if path.is_symlink():
+        if linked(path):
             raise ValueError(f"refusing symlink at {path}")
     directory.mkdir(parents=True, exist_ok=True)
     data = text.encode("utf-8")
@@ -60,7 +62,7 @@ def checkpoint(root, text):
     parse(previous.decode("utf-8"))
     archive.mkdir(exist_ok=True)
     snapshot = archive / ("handoff-" + hashlib.sha256(previous).hexdigest()[:16] + ".md")
-    if snapshot.is_symlink():
+    if linked(snapshot):
         raise ValueError("refusing symlink in archive")
     if snapshot.exists():
         if snapshot.read_bytes() != previous:
@@ -79,7 +81,7 @@ def checkpoint(root, text):
         with tempfile.NamedTemporaryFile(dir=directory, delete=False) as file:
             temporary = Path(file.name)
             file.write(data)
-        if (target.is_symlink() or target.read_bytes() != previous
+        if (linked(target) or target.read_bytes() != previous
                 or target.stat().st_mode & 0o777 != mode):
             raise ValueError("handoff changed during update, review before retrying")
         temporary.chmod(mode)
@@ -91,6 +93,7 @@ def checkpoint(root, text):
 
 
 def main():
+    configure_output()
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("root", type=Path)
     for key, label in LABELS.items():

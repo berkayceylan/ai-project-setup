@@ -129,7 +129,7 @@ class ProfilesTest(unittest.TestCase):
              "--goal", "Build the editor", "--profile", "web-development",
              "--profile", "rust-desktop", "--write"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        project = (self.root / "docs/ai/PROJECT.md").read_text()
+        project = (self.root / "docs/ai/PROJECT.md").read_text(encoding="utf-8")
         self.assertIn("web-development", project)
         self.assertIn("rust-desktop", project)
         self.assertNotIn("game-development", project)

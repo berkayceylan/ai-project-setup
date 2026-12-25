@@ -4,8 +4,8 @@
 import argparse
 from pathlib import Path
 import re
-import stat
 
+from portable import configure_output, linked
 from settings import DEFAULTS, read_settings, selected_path
 
 
@@ -28,7 +28,7 @@ def read_record(root, name):
     path = root
     for component in ("docs", "ai", name):
         path /= component
-        if stat.S_ISLNK(path.lstat().st_mode):
+        if linked(path):
             raise ValueError("symlink refused")
     resolved = path.resolve(strict=True)
     if not resolved.is_relative_to(root):
@@ -131,6 +131,7 @@ def positive_words(value):
 
 
 def main():
+    configure_output()
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("root", type=Path, help="existing project directory")
     parser.add_argument("--task", choices=ROUTES, default="resume")

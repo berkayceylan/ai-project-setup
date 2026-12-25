@@ -22,12 +22,15 @@ class WorktreesTest(unittest.TestCase):
         self.root = self.workspace / "primary project"
         self.root.mkdir()
         self.env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
-        self.env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
+        global_config = self.workspace / "empty-gitconfig"
+        global_config.touch()
+        self.env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=str(global_config))
         self.git(self.root, "init", "--initial-branch=main")
         for key, value in (
             ("user.name", "Worktree Test"),
             ("user.email", "worktree@example.invalid"),
             ("commit.gpgsign", "false"),
+            ("core.autocrlf", "false"),
         ):
             self.git(self.root, "config", "--local", key, value)
         (self.root / "shared.txt").write_text("base\n", encoding="utf-8")
@@ -139,7 +142,8 @@ class WorktreesTest(unittest.TestCase):
         existing = self.worker("tests")
         target = self.workspace / "missing"
         symlink_or_skip(existing, target, target_is_directory=True)
+        link_target = existing.readlink()
 
         self.assert_refused("docs", "tests")
-        self.assertEqual(existing.readlink(), target)
+        self.assertEqual(existing.readlink(), link_target)
         self.assertFalse(target.exists())

@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 import subprocess
 
+from portable import configure_output
+
 
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
@@ -74,6 +76,7 @@ def plan_worktrees(root, env, tasks):
 
 
 def main():
+    configure_output()
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("root", type=Path, help="exact root of the source Git worktree")
     parser.add_argument("--task", action="append", required=True, metavar="SLUG")

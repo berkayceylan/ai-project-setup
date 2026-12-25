@@ -182,7 +182,7 @@ class AuditTest(unittest.TestCase):
         finding, = report["findings"]
         self.assertEqual(finding["code"], "blocked")
         self.assertIn("exporter", finding["message"].lower())
-        lines = (self.root / finding["path"]).read_text().splitlines()
+        lines = (self.root / finding["path"]).read_text(encoding="utf-8").splitlines()
         line = next(i for i, text in enumerate(lines, start=1) if "Exporter" in text)
         self.assertIn(str(line), finding["message"])
 
@@ -195,13 +195,16 @@ class AuditTest(unittest.TestCase):
                 ("unverified", True, False, "blocked"),
                 ("verified", False, False, "review")):
             with self.subTest(state=state, needed=needed):
-                probes.write_text(json.dumps([{"name": "Python", "status": state,
-                                              "needed": needed, "required": required}]))
+                probes.write_text(
+                    json.dumps([{"name": "Python", "status": state,
+                                 "needed": needed, "required": required}]),
+                    encoding="utf-8",
+                )
                 self.assert_audit(expected, "--probes", str(probes))
 
     def test_new_stack_evidence_triggers_review(self):
         self.write_ready_project()
-        with (self.root / RECORDS / "PROJECT.md").open("a") as project:
+        with (self.root / RECORDS / "PROJECT.md").open("a", encoding="utf-8") as project:
             project.write("\nProject profiles — general\n")
         self.assert_audit("pass")
         self.write("project.godot", "config_version=5")
@@ -209,7 +212,7 @@ class AuditTest(unittest.TestCase):
 
     def test_missing_route_and_optional_tool_failure_need_review(self):
         self.write_ready_project()
-        with (self.root / RECORDS / "TOOLS.md").open("a") as tools:
+        with (self.root / RECORDS / "TOOLS.md").open("a", encoding="utf-8") as tools:
             tools.write("| Scene tool | Optional | Blocked | No connection | Local inspection |\n")
         self.assert_audit("review")
         self.write_tools()
@@ -218,6 +221,6 @@ class AuditTest(unittest.TestCase):
 
     def test_disabled_workers_cannot_have_a_parallel_assignment(self):
         self.write_ready_project()
-        with (self.root / "AGENTS.md").open("a") as agents:
+        with (self.root / "AGENTS.md").open("a", encoding="utf-8") as agents:
             agents.write("\nSubagents — off\nParallel workers — 3\n")
         self.assert_audit("blocked")

@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 from urllib.parse import unquote, urlsplit
 
+from portable import configure_output, linked
 from context import read_record
 from handoff import parse
 from profiles import inspect_project
@@ -62,7 +63,7 @@ def instruction_check(root, host, autoload):
     present = []
     for name in hints.get(host, ()):
         path = root / name
-        if path.parent.is_symlink() or path.is_symlink() or path.is_file():
+        if linked(path.parent) or linked(path) or path.is_file():
             present.append(name)
     advice = {
         "codex": "Check override precedence, directory scope and instruction size limits.",
@@ -77,7 +78,7 @@ def instruction_check(root, host, autoload):
 
 
 def assess(root, max_age, observations, host=None, autoload="unknown"):
-    findings, docs, policies, tools, linked = [], {}, {}, {}, set()
+    findings, docs, policies, tools, linked_records = [], {}, {}, {}, set()
 
     def add(code, path, message, level="error"):
         findings.append(dict(level=level, code=code, path=path, message=message))
@@ -90,7 +91,7 @@ def assess(root, max_age, observations, host=None, autoload="unknown"):
         path = root / relative
         try:
             if name == "AGENTS.md":
-                if path.is_symlink() or not path.is_file():
+                if linked(path) or not path.is_file():
                     raise ValueError
                 text = path.read_text(encoding="utf-8")
             else:
@@ -121,12 +122,12 @@ def assess(root, max_age, observations, host=None, autoload="unknown"):
                 if not dest.is_relative_to(root) or not dest.exists():
                     raise ValueError
                 if name == "AGENTS.md":
-                    linked.add(dest)
+                    linked_records.add(dest)
             except (OSError, RuntimeError, ValueError):
                 add("link", relative, f"Missing or outside the project at line {prose.count(chr(10), 0, match.start()) + 1}.")
 
     for name in RECORDS:
-        if name in docs and root / "docs" / "ai" / name not in linked:
+        if name in docs and root / "docs" / "ai" / name not in linked_records:
             warn("routing", "AGENTS.md", f"Check how a new agent will find {name}.")
     if policies.get("subagents") == "off" and policies.get("parallel workers", "off") != "off":
         add("parallel", "AGENTS.md", "Workers are disabled but parallel assignment is enabled.")
@@ -214,6 +215,7 @@ def assess(root, max_age, observations, host=None, autoload="unknown"):
 
 
 def main():
+    configure_output()
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("root", type=Path)
     parser.add_argument("--max-age-days", type=int, default=30)

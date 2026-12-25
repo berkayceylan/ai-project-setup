@@ -100,9 +100,15 @@ class RoutingTests(unittest.TestCase):
     def test_settings_control_order_and_retry_cap(self):
         with tempfile.TemporaryDirectory() as root:
             settings, task = (Path(root) / name for name in ("config.json", "task.json"))
-            settings.write_text(json.dumps({"mode": "custom", "order": ["b", "a"], "max_retries": 0}))
+            settings.write_text(
+                json.dumps({"mode": "custom", "order": ["b", "a"], "max_retries": 0}),
+                encoding="utf-8",
+            )
             for failures, expected in ((0, "b"), (1, None)):
-                task.write_text(json.dumps({"models": [model("a", 3), model("b", 2)], "failures": failures}))
+                task.write_text(
+                    json.dumps({"models": [model("a", 3), model("b", 2)], "failures": failures}),
+                    encoding="utf-8",
+                )
                 result = run_cli([sys.executable, str(SCRIPT), str(task), "--settings", str(settings)],
                                         capture_output=True, text=True, check=True)
                 self.assertEqual(json.loads(result.stdout)["model"], expected)

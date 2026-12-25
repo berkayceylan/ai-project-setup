@@ -18,7 +18,7 @@ Define shared contracts first. Record a named owner or unassigned status, inputs
 python3 "$SKILL_DIR/scripts/parallel.py" "$PLAN" --limit 2
 ```
 
-Use literal project-relative files or directories, no trailing slash. Empty writes mean read-only. The planner serializes overlapping scopes and respects dependencies and the supplied cap. It cannot infer symlink aliases, shared databases, generated files, ports, resource contention or undeclared dependencies. Check those manually. Run only the first ready batch. Release dependent work only after its prerequisites pass and are integrated.
+Use literal project-relative files or directories with forward slashes and no trailing slash. Avoid Windows device names, reserved characters and components ending in a space or period. The planner rejects these on every platform to prevent path collisions. Empty writes mean read-only. The planner serializes overlapping scopes and respects dependencies and the supplied cap. It cannot infer symlink aliases, shared databases, generated files, ports, resource contention or undeclared dependencies. Check those manually. Run only the first ready batch. Release dependent work only after its prerequisites pass and are integrated.
 
 ## Isolate
 

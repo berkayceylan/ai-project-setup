@@ -12,8 +12,13 @@ def scope(path):
     if not isinstance(path, str) or any(c in path for c in "\\:*?[]"):
         raise ValueError("use literal repository-relative paths")
     parts = unicodedata.normalize("NFC", path).casefold().split("/")
-    if any(not p.strip() or p in (".", "..", ".git") for p in parts):
-        raise ValueError("invalid task path")
+    for part in parts:
+        # Windows normalizes trailing spaces and periods, including in intermediate names.
+        stem = part.split(".", 1)[0].rstrip(" ")
+        if (not part or part == ".git" or part.endswith((" ", "."))
+                or any(ord(c) < 32 or c in '<>"|' for c in part)
+                or re.fullmatch(r"con|prn|aux|nul|(?:com|lpt)[1-9¹²³]", stem)):
+            raise ValueError("invalid or non-portable task path")
     return tuple(parts)
 
 

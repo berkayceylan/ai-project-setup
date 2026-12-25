@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 from string import Template
 
+from portable import configure_output, linked
 from profiles import PROFILES
 from settings import read_settings, resolve, selected_path
 
@@ -46,11 +47,11 @@ def preflight(root):
         target = root / relative
         for parent in reversed(relative.parents):
             directory = root / parent
-            if directory.is_symlink():
+            if linked(directory):
                 raise ValueError(f"symlink in destination path: {directory}")
             if directory.exists() and not directory.is_dir():
                 raise ValueError(f"destination parent is not a directory: {directory}")
-        if target.is_symlink():
+        if linked(target):
             raise ValueError(f"symlink in destination path: {target}")
         if target.exists():
             raise ValueError(f"destination already exists: {target}")
@@ -82,6 +83,7 @@ def create_documents(root, rendered):
 
 
 def main():
+    configure_output()
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("root", type=Path, help="existing project directory")
     parser.add_argument("--goal", required=True, type=single_line)

@@ -13,6 +13,8 @@ Find the directory containing `SKILL.md`, `references/`, `assets/` and `scripts/
 
 For a shared Codex and Claude Code installation on a system supporting directory symlinks, point `.claude/skills/ai-project-setup` at `../../.agents/skills/ai-project-setup` from the link's parent. Check for an existing entry first. Avoid duplicate independent copies. A user-level installation can instead use `~/.agents/skills/` for Codex or `~/.claude/skills/` for Claude Code.
 
+The [shared helper code](../scripts/portable.py) handles UTF-8 output and checks for linked paths, including Windows junctions. Preserve it alongside the command-line scripts. Redirected Markdown is UTF-8. Legacy terminals may show escape sequences for unsupported characters.
+
 ## Verify the two entry points
 
 1. Reload the host. Check the skill list, selected path and permissions. Try “Use the ai-project-setup skill to show setup choices only. Do not write files, delegate or go online.” If it cannot find the skill, ask it to read the absolute path to the installed `SKILL.md` and follow the relative references there. Keep the target project as the working directory.

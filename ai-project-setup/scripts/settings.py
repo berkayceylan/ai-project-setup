@@ -6,6 +6,8 @@ import json
 import os
 from pathlib import Path
 
+from portable import configure_output
+
 
 DEFAULTS = {
     "project_language": "English",
@@ -105,6 +107,7 @@ def initialize(path, preset):
 
 
 def main():
+    configure_output()
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--init", type=Path, help="create a new local JSON file without replacing one")

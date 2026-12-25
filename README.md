@@ -138,7 +138,7 @@ An audit-only request leaves the repository untouched. Setting `tools` to `audit
 
 ## Runtime and verification
 
-The Markdown workflow works without Python. Optional helpers use Python 3.9+ and the standard library. Git isolation needs a Git installation with worktree support. Local testing used Python 3.10 and Git 2.54 on macOS.
+The Markdown workflow works without Python. Optional helpers use Python 3.9+ and the standard library. Git isolation needs a Git installation with worktree support. The test matrix covers Python 3.9 on Linux and Python 3.14 on Linux, macOS and Windows. It exercises file handling and helper behavior. Live agent capabilities must be checked in the target session.
 
 The host provides [tool access](ai-project-setup/references/tool-checks.md), [worker dispatch](ai-project-setup/references/routing.md) and live quota or cost evidence. The helpers can [plan independent tasks](ai-project-setup/references/parallel.md), create approved worktrees and [audit records](ai-project-setup/references/audit.md). They cannot grant permissions or connect accounts by themselves.
 

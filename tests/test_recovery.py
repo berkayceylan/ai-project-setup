@@ -26,7 +26,7 @@ class RecoveryTests(unittest.TestCase):
                 def fail_late(path, mode="r", *args, **kwargs):
                     if path.name == "AGENTS.md" and mode == "xb":
                         if concurrent:
-                            first.write_text("Another writer")
+                            first.write_text("Another writer", encoding="utf-8")
                         raise PermissionError("test failure")
                     return original_open(path, mode, *args, **kwargs)
 
@@ -35,7 +35,7 @@ class RecoveryTests(unittest.TestCase):
 
                 if concurrent:
                     self.assertEqual(list(root.rglob("*.md")), [first])
-                    self.assertEqual(first.read_text(), "Another writer")
+                    self.assertEqual(first.read_text(encoding="utf-8"), "Another writer")
                 else:
                     self.assertEqual(list(root.rglob("*.md")), [])
                     scaffold.create_documents(root, documents)
