@@ -117,6 +117,26 @@ class ContextTest(unittest.TestCase):
         for target in ("linux", "windows"):
             self.assertIn(target, result.stderr)
 
+    def test_durable_reasons_and_local_rechecks_follow_task_across_roles(self):
+        self.save_task("package", "Linux package")
+        for task, decision, scope in (("package", "compat", "local"), ("package", "abi", "project"),
+                                      ("menu", "icon", "project")):
+            run_cli([sys.executable, str(SCRIPT.with_name("decisions.py")), str(self.root),
+                     "add", "--id", decision, "--task", task, "--scope", scope,
+                     "--choice", "Choose " + decision, "--why", "Older clients fail",
+                     "--revisit", "Reproduce on target", "--reference", "docs/loader.md explains ABI"],
+                    check=True, capture_output=True, text=True)
+        for role in ("implementer", "reviewer"):
+            output = self.run_context("--focus", "package", "--role", role)
+            for value in ("compat (local, recheck before applying)", "abi (project)", "Older clients fail",
+                          "Reproduce on target", "docs/loader.md explains ABI"):
+                self.assertIn(value, output)
+            self.assertNotIn("Choose icon", output)
+        result = run_cli([sys.executable, str(SCRIPT), str(self.root), "--focus", "package",
+                          "--budget", "45"], text=True, capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(result.stdout)
+
     def test_evidence_tracks_only_selected_task_and_environment(self):
         self.save_task("package", "Linux package")
         self.put("export.cfg", "portable")

@@ -12,6 +12,7 @@ if __name__ == "__main__":
 
 from portable import configure_output, linked
 from settings import DEFAULTS, read_settings, selected_path
+import decisions
 import task_records
 import verification
 
@@ -183,6 +184,13 @@ ROLES = {
 }
 
 
+def decision_lines(root, task_id):
+    for record in decisions.list_decisions(root, task_id):
+        scope = "local, recheck before applying" if record["scope"] == "local" else "project"
+        yield (f"- {record['id']} ({scope}) — {record['choice']} "
+               f"Why: {record['why']} Revisit: {record['revisit']} Reference: {record['reference']}")
+
+
 def verification_lines(root, task_id, environment):
     for row in verification.report(root, task_id, environment):
         previous = row["last_pass"]
@@ -200,10 +208,11 @@ def focused(root, query, budget, role=None, environment=None):
     name = f"docs/ai/tasks/{task_id}.md"
     shared, _ = project_sections(root)
     body, remaining = reserve(shared, budget)
-    checks = list(verification_lines(root, task_id, environment))
-    if checks:
-        remaining -= sum(len(line.split()) for line in checks)
-        body.extend(["<!-- Source: docs/ai/verification/ -->", *checks])
+    for source, lines in (("decisions", list(decision_lines(root, task_id))),
+                          ("verification", list(verification_lines(root, task_id, environment)))):
+        if lines:
+            remaining -= sum(len(line.split()) for line in lines)
+            body.extend([f"<!-- Source: docs/ai/{source}/ -->", *lines])
     body.append(f"<!-- Source: {name} -->")
     notes = [f"Task {task_id} · revision {revision}"]
     fields = ("title", "status", "scope", "constraints") + ROLES[role or "implementer"]

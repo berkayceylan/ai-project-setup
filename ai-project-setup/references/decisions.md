@@ -1,0 +1,39 @@
+# Keep the reason for a decision
+
+Use PROJECT.md or an existing design record for ordinary decisions. Keep a reason when reconstructing it would be expensive, the code alone is misleading or a regression could undo a compatibility fix. Leave run logs and short-lived workarounds in the handoff. Preserve observable evidence and rationale without recording private reasoning.
+
+## Link once
+
+When several [tasks](tasks.md) need the same choice across sessions, use the [decision helper](../scripts/decisions.py). Link the file from PROJECT.md. Refer to its ID in task notes instead of repeating the explanation. The two focused roles load the matching records automatically.
+
+```sh
+python3 "$SKILL_DIR/scripts/decisions.py" . add --id legacy-renderer --task linux-package \
+  --task preview --scope local --choice "Use the compatibility renderer." \
+  --why "The preview was blank with the default driver on the original host." \
+  --revisit "Try the default renderer on the target GPU before applying this override." \
+  --reference "tests/render.md describes the blank-frame reproduction."
+python3 "$SKILL_DIR/scripts/decisions.py" . list --task linux-package
+```
+
+- `project` covers a shared choice. Inspect the referenced file or test and check whether the revisit condition applies.
+- `local` records a fix applied only on the outgoing machine. Transfer the explanation, never credentials, private paths or personal configuration. Compare the new environment, reproduce the symptom safely and apply the change only if necessary and authorized. Record the observed outcome separately.
+
+During transfer, distinguish committed changes, pending files in the shared copy and changes left on the previous host. Check that a reference exists and say why it matters. A missing file or unresolved contradiction is a reason to investigate.
+
+## Maintain the record
+
+The helper creates `docs/ai/decisions/ID.md` only when requested. IDs follow the same portable rules as task IDs. Each field is a nonempty single line. Use a new ID when the decision changes. After review, move the superseded record into the dated archive, link it from the replacement and update the project map. The helper never overwrites a decision.
+
+Without Python, keep the same information in PROJECT.md or use this exact optional Markdown layout with a final newline.
+
+```md
+# Decision record
+<!-- ai-project-setup:decision-v1 -->
+
+- **Tasks** — linux-package, preview
+- **Choice** — Keep the portable export format.
+- **Why** — The older loader cannot read compressed metadata.
+- **Scope** — project
+- **Revisit** — Drop this restriction when support for the old loader ends.
+- **Reference** — export.cfg selects the metadata format.
+```
