@@ -35,6 +35,24 @@ class PackageTests(unittest.TestCase):
                 if resource.is_file() and resource.suffix in (".md", ".py", ".tmpl", ".json"):
                     self.assertIn(resource, found)
 
+    def test_documented_project_locations_keep_the_package_usable(self):
+        guide = (PACKAGE / "references/platforms.md").read_text(encoding="utf-8")
+        locations = set(re.findall(r"`(\.[a-z]+/skills/)`", guide))
+        self.assertTrue({".agents/skills/", ".claude/skills/", ".github/skills/"} <= locations)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for directory in locations:
+                with self.subTest(directory=directory):
+                    skill = shutil.copytree(PACKAGE, root / directory / PACKAGE.name)
+                    entry = (skill / "SKILL.md").read_text(encoding="utf-8")
+                    self.assertIn(f"\nname: {skill.name}\n", entry)
+                    preview = run_cli([sys.executable, "-B", "-S", str(skill / "scripts/scaffold.py"),
+                                       str(root), "--goal", "Check portability", "--tools", "offline"],
+                                      cwd=root, capture_output=True, text=True, timeout=15)
+                    self.assertEqual(preview.returncode, 0, preview.stderr)
+                    self.assertIn("docs/ai/HANDOFF.md", preview.stdout)
+                    self.assertFalse((root / "AGENTS.md").exists())
+
     def test_clean_copy_without_host_metadata(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

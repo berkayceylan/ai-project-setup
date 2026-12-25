@@ -16,4 +16,4 @@ Keep account details out of the project. Apply ordinary tool setup defaults unle
 
 Example request
 
-> Use $ai-project-setup with tr-firefox-neon for an offline video editor. Use defaults for the remaining choices. Prepare the workspace only.
+> Use the ai-project-setup skill with tr-firefox-neon for an offline video editor. Use defaults for the remaining choices. Prepare the workspace only.

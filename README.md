@@ -9,16 +9,31 @@ Start an AI-assisted project with a few decisions about how you want to work. Th
 ## Quick start
 
 1. Download the [skill ZIP](https://github.com/berkayceylan/ai-project-setup/releases/latest) and extract it, or clone this repository. Keep the **entire** `ai-project-setup/` folder containing [SKILL.md](ai-project-setup/SKILL.md) together.
-2. Place that folder in a skill directory supported by your agent. If the agent can read files directly, you can give it the absolute path to `SKILL.md` instead.
+2. Copy that folder into the project directory for your host in the [platform guide](#platform-guide). If the agent can read files directly, you can give it the absolute path to `SKILL.md` instead.
 3. Open the **target project** and try this prompt.
 
-> Use $ai-project-setup for a desktop photo organizer. Before writing files or using online tools, show me the workflow choices. Wait for my answer. Setup only.
+> Use the ai-project-setup skill for a desktop photo organizer. Before writing files or using online tools, show me the workflow choices. Wait for my answer. Setup only.
 
 You can also specify everything in one message.
 
-> Use $ai-project-setup for this Godot game. Chat in Spanish, keep project work in English, use two adaptive workers, no external providers and no browser. Work offline. Target Linux. Use defaults for the rest. Setup only.
+> Use the ai-project-setup skill for this Godot game. Chat in Spanish, keep project work in English, use two adaptive workers, no external providers and no browser. Work offline. Target Linux. Use defaults for the rest. Setup only.
 
 A host without skill discovery can use the same request beginning with “Read and follow `/absolute/path/to/ai-project-setup/SKILL.md` in the current project.”
+
+## Platform guide
+
+Use the row for the active agent in your editor. Each directory below is relative to the **target project**. Copy the complete skill folder into it. For example, Codex should see `.agents/skills/ai-project-setup/SKILL.md`. Avoid a second `ai-project-setup/` wrapper when cloning the repository.
+
+| Agent | Project directory | How to start |
+| --- | --- | --- |
+| Codex | `.agents/skills/` | `$ai-project-setup` |
+| Claude Code | `.claude/skills/` | `/ai-project-setup` |
+| Gemini CLI | `.agents/skills/` | Check `/skills list`, then ask it to use the skill by name |
+| Antigravity | `.agents/skills/` | `/ai-project-setup` |
+| OpenCode | `.agents/skills/` | `@ai-project-setup` in v2, or ask by name |
+| VS Code with Copilot | `.github/skills/` | Choose the skill from the slash menu |
+
+Check [platform-specific instructions and troubleshooting](ai-project-setup/references/platforms.md) before switching agents. Discovering the skill and loading a project's `AGENTS.md` are separate checks. The optional `agents/openai.yaml` supplies interface text for OpenAI clients. Other clients can use the same package unchanged.
 
 ## Personal settings
 
@@ -109,7 +124,7 @@ The skill combines [six project profiles](ai-project-setup/references/profiles.m
 
 ### Return to an existing project
 
-- **Inspect only** — “Use $ai-project-setup to audit this repository offline. Report blockers without changing files.”
+- **Inspect only** — “Use the ai-project-setup skill to audit this repository offline. Report blockers without changing files.”
 - **Refresh** — “Change the project to use one worker. Keep the rest of the workflow and all progress.”
 - **Switch agents** — “Prepare a handoff. Have a fresh agent identify the next action without reading our chat.”
 
