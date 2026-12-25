@@ -1,0 +1,12 @@
+{
+  "instructions": "CLAUDE.md",
+  "project": "00_Facts/STATUS.md",
+  "decisions": "00_Facts/decisions.md",
+  "tasks": {
+    "path": "06_Queue/_state.csv",
+    "task_id": "slug",
+    "status": "stage",
+    "folder": "folder"
+  },
+  "verification": "06_Queue/*/review.md"
+}

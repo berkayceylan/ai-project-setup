@@ -274,7 +274,19 @@ def main():
     parser.add_argument("--settings", type=Path, help="local preferences")
     parser.add_argument("--budget", type=positive_words, metavar="WORDS",
                         help="maximum whitespace-delimited words of record content (default: 600)")
+    parser.add_argument("--map", type=Path, help="external record aliases, print JSON paths and task metadata")
     args = parser.parse_args()
+    if args.map is not None:
+        if (args.task != "resume" or any(value is not None for value in
+                (args.settings, args.budget, args.index, args.environment, args.check_environment, args.role))
+                or args.cost):
+            parser.error("--map accepts only the project root and optional --focus")
+        from record_map import mapped
+        try:
+            print(json.dumps(mapped(args.root, args.map, args.focus), indent=2))
+        except (ValueError, OSError) as exc:
+            parser.error(str(exc))
+        return
     if not args.root.is_dir():
         parser.error(f"project root is not an existing directory: {args.root}")
     if args.budget is None:
