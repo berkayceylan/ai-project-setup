@@ -71,6 +71,20 @@ class AuditTest(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_worker_limit_is_distinct_from_current_usage(self):
+        self.write_ready_project()
+        entry = self.root / "AGENTS.md"
+        text = entry.read_text(encoding="utf-8")
+        for declaration in ("## Parallel workers — 0", "- Parallel workers — 0",
+                            "**Parallel workers**: -1", "## Parallel workers — 3\n- Parallel workers — 2"):
+            with self.subTest(declaration=declaration):
+                self.write("AGENTS.md", text + "\n" + declaration + "\n")
+                self.assert_audit("blocked")
+        self.write("AGENTS.md", text + "\n## Parallel workers — 2\nActive workers — 0\n")
+        self.assert_audit("pass", "--expect-workers", "2")
+        self.write("AGENTS.md", text + "\n## History\n### Parallel workers — 0\n")
+        self.assert_audit("pass")
+
     def test_transition_requires_the_requested_worker_cap(self):
         self.write_ready_project()
         entry = self.root / "AGENTS.md"

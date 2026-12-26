@@ -21,7 +21,7 @@ Before searching online, delegating, installing or writing project files, give t
 
 For `--mode custom`, pass `--settings` with an `order` array of eligible worker IDs. Keep this order private and record the local dependency. Resolve a missing order before dispatch. Include `--max-retries N` to change the retry limit.
 
-Apply the resolved choices during setup and future work. State assumptions. Defaults grant no new permissions. With workers off, disable parallel and external delegation. With the same model selected, omit external routes. In offline mode, make no external calls even if a preset allows them for later use.
+Apply the resolved choices during setup and future work. For a request allowing up to N workers when useful, keep `--parallel N` and the requested delegation policy, including when setup uses no workers. Verify the saved entry against the request with `audit.py ROOT --expect-workers N`. Never derive the cap from current usage. State assumptions. Defaults grant no new permissions. With workers off, disable parallel and external delegation. With the same model selected, omit external routes. In offline mode, make no external calls even if a preset allows them for later use.
 
 ## Write the handoff
 

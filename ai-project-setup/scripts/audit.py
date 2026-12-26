@@ -33,6 +33,14 @@ def normalized(text):
     return text.strip(" *`").casefold()
 
 
+def worker_limits(text):
+    """Read active declarations, including hand-written headings, never current usage."""
+    blocks, _ = markdown_blocks(policy_prose(text))
+    pattern = r"^ {0,3}(?:#{1,6}\s+|[-*+]\s+)?[*`]*parallel workers[*`]*\s*(?:—|:)\s*(.*)$"
+    return {normalized(match[1].rstrip("# ")) for block in blocks for line in block.splitlines()
+            if (match := re.match(pattern, line, re.I))}
+
+
 def probes(path):
     if not path:
         return []
@@ -207,13 +215,13 @@ def assess(root, max_age, observations, host=None, autoload="unknown",
             warn("routing", "AGENTS.md", f"Check how a new agent will find {name}.")
     if policies.get("subagents") == "off" and policies.get("parallel workers", "off") != "off":
         add("parallel", "AGENTS.md", "Workers are disabled but parallel assignment is enabled.")
-    if expect_workers is not None:
-        entry = policy_prose(docs.get("AGENTS.md", ""))
-        blocks, _ = markdown_blocks(entry)
-        caps = {normalized(v) for key, v in POLICY.findall("\n".join(blocks))
-                if key.casefold() == "parallel workers"}
-        if caps != {str(expect_workers)}:
-            add("worker-cap", "AGENTS.md", f"Cannot confirm the requested parallel worker limit of {expect_workers}.")
+    caps = worker_limits(docs.get("AGENTS.md", ""))
+    if len(caps) > 1 or any(re.fullmatch(r"[+-]?[0-9]+", value) and
+                           not re.fullmatch(r"[1-9][0-9]*", value) for value in caps):
+        add("worker-cap", "AGENTS.md", "Use one positive parallel limit, auto or off. "
+            "Record active workers separately from the authorized maximum.")
+    elif expect_workers is not None and (caps != {str(expect_workers)} or policies.get("subagents") == "off"):
+        add("worker-cap", "AGENTS.md", f"Cannot confirm the requested parallel worker limit of {expect_workers}.")
     handoff = docs.get("HANDOFF.md", "")
     if handoff:
         if "ai-project-setup:handoff-v1" in handoff:

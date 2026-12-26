@@ -38,3 +38,7 @@ Valid states are `verified`, `blocked` and `unverified`. A status is supplied ev
 Add `--memory` for a read-only integrity check of tasks, requirement histories, verification evidence and decisions. Supply `--check-environment CHECK=LABEL` for environment-specific checks. Missing evidence on a completed task and stale passes require review. Broken decision chains, conflicting active choices for an explicitly shared topic, malformed records and missing local Markdown links are errors. Resolve links from the note that contains them. Use explicit Markdown links to reference files in task or decision fields.
 
 The audit checks recorded facts. It cannot infer contradictions in arbitrary prose, inspect remote links or prove all acceptance criteria were declared. Correct the source record after review. Never reactivate an obsolete workaround to silence a finding.
+
+## Worker limits
+
+When a numeric cap was requested, compare it with the active entry using `audit.py ROOT --expect-workers N`. Use the number the owner approved even if no worker ran during setup. A zero or negative declared maximum and contradictory active limits block the standard audit. An unspecified expected maximum cannot establish the owner's intent. Review custom wording manually and distinguish `Subagents — off` from serial delegation.
