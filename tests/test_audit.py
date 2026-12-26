@@ -186,6 +186,14 @@ class AuditTest(unittest.TestCase):
 
         self.assert_audit("blocked")
 
+    def test_resume_budget_is_optional_and_flags_omissions(self):
+        self.write_ready_project()
+        self.assert_audit("pass")
+        self.assert_audit("review", "--resume-budget", "240")
+        self.write(RECORDS / "PROJECT.md", "## Shared constraints\n\nNo deployments.\n")
+        self.assert_audit("review", "--resume-budget", "10")
+        self.assert_audit("pass", "--resume-budget", "240")
+
     def test_missing_record_is_blocked(self):
         self.write_ready_project()
         (self.root / RECORDS / "WORK.md").unlink()

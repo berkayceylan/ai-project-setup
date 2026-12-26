@@ -14,7 +14,7 @@ if __name__ == "__main__":
     sys.dont_write_bytecode = True
 
 from portable import configure_output, linked
-from context import read_record
+from context import positive_words, read_record, strict_resume
 from handoff import parse
 from profiles import inspect_project
 from settings import unique
@@ -153,7 +153,7 @@ def audit_memory(root, add, warn, environment, overrides):
 
 
 def assess(root, max_age, observations, host=None, autoload="unknown",
-           memory=False, environment=None, overrides=None):
+           memory=False, environment=None, overrides=None, resume_budget=None):
     findings, docs, policies, tools, linked_records = [], {}, {}, {}, set()
 
     def add(code, path, message, level="error"):
@@ -290,6 +290,11 @@ def assess(root, max_age, observations, host=None, autoload="unknown",
         for message in detected["warnings"]:
             warn("manifest", "docs/ai/PROJECT.md", message)
 
+    if resume_budget is not None:
+        try:
+            strict_resume(root, resume_budget)
+        except ValueError as error:
+            warn("resume-budget", "docs/ai/HANDOFF.md", str(error))
     if memory:
         audit_memory(root, add, warn, environment, overrides)
 
@@ -318,6 +323,7 @@ def main():
     parser.add_argument("--autoload", choices=("unknown", "missed", "verified"),
                         help="supply a fresh session observation for --host")
     parser.add_argument("--memory", action="store_true", help="inspect optional task and evidence records")
+    parser.add_argument("--resume-budget", type=positive_words, help="check a complete managed resume fits")
     parser.add_argument("--environment", help="fallback environment for memory checks")
     parser.add_argument("--check-environment", action="append", metavar="CHECK=LABEL")
     parser.add_argument("--json", action="store_true")
@@ -332,7 +338,7 @@ def main():
         from verification import environments
         report = assess(args.root.resolve(), args.max_age_days, probes(args.probes),
                         args.host, args.autoload or "unknown", args.memory, args.environment,
-                        environments(args.check_environment))
+                        environments(args.check_environment), args.resume_budget)
     except (OSError, ValueError) as error:
         parser.error(str(error))
     if args.json:

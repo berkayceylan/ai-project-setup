@@ -37,6 +37,12 @@ Use `resume` for current state, `plan` for project locations and decisions, `too
 
 When active records exceed the useful budget, extract completed milestones into dated Markdown under `docs/ai/archive/`. Preserve evidence, fix relative links and link the archive from its former location. Verify the copy before removing completed entries from active records. Keep open blockers and current decisions accessible. Split growing reference topics by task and link them from the project map. Before compaction, session end or a model switch, persist the next action and pending checks.
 
+## Resume with an intact checkpoint
+
+For an ambiguous continuation on the managed layout, run `context.py ROOT --task resume --strict` if the helper is available. It returns shared policy and the entire managed handoff or exits 2 without a partial brief. Test a proposed content limit with `audit.py ROOT --resume-budget 240`. This is a trial value. The default remains 600 words and explicit settings still apply. Read applicable instructions separately. The check cannot establish freshness, infer custom policies or clear an approval.
+
+For a custom layout or a failed check, read the equivalent sources directly. Confirm unresolved decisions, failed checks and permitted paths against the current tree. Use the work record for gaps and the relevant tool entry for changed capabilities. For a self-contained edit skip the handoff unless a governing instruction or an unresolved dependency requires it.
+
 ## Hand off a named assignment
 
 Read applicable AGENTS.md files directly. The reader reserves any active `## Project choices` and `## Shared constraints` sections of PROJECT.md on every route. Put cross-task requirements there, including limits on tools and editable paths. Keep unrelated choices under other headings. For older layouts, inspect the equivalent sections manually.

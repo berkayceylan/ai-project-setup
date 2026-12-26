@@ -271,5 +271,34 @@ class ContextTest(unittest.TestCase):
         self.assertIn("symlink refused", output)
         self.assertNotIn("External directory sentinel.", output)
 
+    def test_strict_resume_keeps_entire_handoff_or_requests_expansion(self):
+        template = SCRIPT.parents[1] / "assets/HANDOFF.md.tmpl"
+        handoff = template.read_text(encoding="utf-8").replace("Review the project map", "Ask the owner")
+        self.put("HANDOFF.md", handoff)
+        self.put("PROJECT.md", "## Shared constraints\n\nDo not ship.\n\n## Other\n\n" + "old " * 400)
+        output = self.run_context("--strict", "--budget", "160")
+        self.assertIn("Do not ship.", output)
+        self.assertIn("Ask the owner", output)
+        self.assertNotIn("old old", output)
+        self.assertNotIn("Ask the owner", self.run_context("--budget", "16"))
+        self.strict_error("HANDOFF.md", "--budget", "16")
+
+    def strict_error(self, message, *args):
+        result = run_cli([sys.executable, str(SCRIPT), str(self.root), "--strict", *args],
+                         text=True, capture_output=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+        self.assertIn(message, result.stderr)
+
+    def test_strict_resume_requires_a_known_record_and_project_policies(self):
+        self.strict_error("PROJECT.md")
+        self.put("PROJECT.md", "## Project choices\n\nNo external access.")
+        self.strict_error("HANDOFF.md")
+        self.put("HANDOFF.md", "Custom work record")
+        self.strict_error("HANDOFF.md")
+        self.assertIn("Custom work record", self.run_context())
+        self.strict_error("--strict", "--task", "tools")
+        self.strict_error("--strict", "--focus", "something")
+
     def put(self, name, content):
         (self.records / name).write_text(content, encoding="utf-8")

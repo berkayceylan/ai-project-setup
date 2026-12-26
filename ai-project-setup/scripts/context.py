@@ -142,6 +142,32 @@ def reserve(shared, budget):
     return body, remaining
 
 
+def strict_resume(root, budget):
+    """Return only protected policy and an intact, recognized checkpoint."""
+    from handoff import parse
+
+    try:
+        shared, other = project_sections(root)
+        if not any(line.strip() for line in shared + (other or "").splitlines()):
+            raise ValueError
+    except (OSError, ValueError):
+        raise ValueError("inspect docs/ai/PROJECT.md for missing or unreadable policy before resuming") from None
+    if not shared:
+        raise ValueError("inspect docs/ai/PROJECT.md for project choices or shared constraints before resuming")
+    body, remaining = reserve(shared, budget)
+    try:
+        text = read_record(root, "HANDOFF.md")
+        parse(text)
+    except (OSError, ValueError):
+        raise ValueError("read docs/ai/HANDOFF.md manually or resolve the missing checkpoint") from None
+    size = len(text.split())
+    if size > remaining:
+        raise ValueError(f"docs/ai/HANDOFF.md and policy need {budget - remaining + size} words, "
+                         "increase --budget or read both records directly")
+    body.extend(("<!-- Source: docs/ai/HANDOFF.md -->", text.rstrip()))
+    return body, ["Check current files and open relevant work or decision records before acting."], budget - remaining + size
+
+
 def extract(root, task, budget):
     notes = []
     records = list(ROUTES[task])
@@ -265,6 +291,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("root", type=Path, help="existing project directory")
     parser.add_argument("--task", choices=ROUTES, default="resume")
+    parser.add_argument("--strict", action="store_true", help="require a complete managed resume and shared policy")
     parser.add_argument("--focus", help="resume a specific task by ID or unambiguous title fragment")
     parser.add_argument("--environment", help="current verification environment label for --focus")
     parser.add_argument("--check-environment", action="append", metavar="CHECK=LABEL")
@@ -276,6 +303,8 @@ def main():
                         help="maximum whitespace-delimited words of record content (default: 600)")
     parser.add_argument("--map", type=Path, help="external record aliases, print JSON paths and task metadata")
     args = parser.parse_args()
+    if args.strict and (args.task != "resume" or args.focus is not None or args.map is not None):
+        parser.error("--strict requires a standard resume without --focus or --map")
     if args.map is not None:
         if (args.task != "resume" or any(value is not None for value in
                 (args.settings, args.budget, args.index, args.environment, args.check_environment, args.role))
@@ -314,7 +343,10 @@ def main():
             if args.cost:
                 print(json.dumps(dict(scan.stats, words=used, budget=args.budget)), file=sys.stderr)
         else:
-            body, notes, used = extract(args.root.resolve(), args.task, args.budget)
+            if args.strict:
+                body, notes, used = strict_resume(args.root.resolve(), args.budget)
+            else:
+                body, notes, used = extract(args.root.resolve(), args.task, args.budget)
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
     print(f"# Project context ({args.task})\n\n"

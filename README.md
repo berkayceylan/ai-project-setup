@@ -190,6 +190,7 @@ An audit-only request leaves the repository untouched. Setting `tools` to `audit
 
 A single project can keep using the five records above. No migration is required. Add [task checkpoints](ai-project-setup/references/tasks.md) when sessions work in parallel. For example, ask “Resume Linux packaging as a reviewer. Show the acceptance checks, which results still hold and which fixes only existed on the last machine.”
 
+- For a short managed resume, `context.py ROOT --strict` returns the complete handoff and shared policy or asks for expansion. Preview a limit with `audit.py ROOT --resume-budget 240`. Existing project instructions remain unchanged until you approve a refresh.
 - [Role-specific briefs](ai-project-setup/references/context.md) reserve the shared rules first. A brief stops if the required context cannot fit.
 - [Verification records](ai-project-setup/references/verification.md) compare declared inputs and environment labels. An interrupted rebuild preserves the earlier pass as history. An unrelated passing check can still be reused.
 - [Decision records](ai-project-setup/references/decisions.md) keep a fix, its rationale and when to reconsider it together. Record a local override once and reassess it after switching machines.

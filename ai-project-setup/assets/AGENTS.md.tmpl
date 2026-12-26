@@ -8,11 +8,13 @@ Owner conversation — $chat
 
 ## Find the right context
 
-- Start with the [session handoff](docs/ai/HANDOFF.md) and check [current work](docs/ai/WORK.md) for your scope. For a named task, prefer its checkpoint in `docs/ai/tasks/` when present. Ask when several tasks could match. Check the working tree and any narrower instructions before editing.
-- For scope, project-specific choices, code locations, commands and decision history, read [the project map](docs/ai/PROJECT.md).
-- Before relying on an integration, check [tool access](docs/ai/TOOLS.md). Recheck anything affected by a host or configuration change.
+Check applicable root and scoped rules, [project choices and shared constraints](docs/ai/PROJECT.md) and relevant dirty paths. Open the target directly for a self-contained request.
 
-Read only the sections needed for the task. Use local preferences supplied by the owner where permitted. Keep personal configuration and account data outside the repository. Before a context limit or session change, update HANDOFF.md with the last result, pending work, failed attempts, issues, changed paths, next action and verification. Retain the field names and archive the previous checkpoint. Move completed history out of active notes with a dated link.
+- For a named task use its checkpoint in `docs/ai/tasks/`. Resolve ambiguous matches before editing.
+- When resuming, compare the [handoff](docs/ai/HANDOFF.md) with current files. Check [work](docs/ai/WORK.md) for missing status, ownership or dependencies.
+- Check [tools](docs/ai/TOOLS.md) only for affected capabilities. Recheck access after host changes.
+
+Keep approvals, scope and failed checks visible. Expand missing context at its source. Before a switch, archive the previous handoff and update all seven fields. Leave private settings outside the project.
 
 ## Project workflow
 

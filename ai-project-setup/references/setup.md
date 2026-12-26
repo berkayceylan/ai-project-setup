@@ -40,7 +40,7 @@ The helper takes single-line values in the project language and repeated `--choi
 
 On an existing project, merge only missing or changed guidance. Replace the entire superseded rule, including any old fallback in the same paragraph. Check every linked record for conflicting active values. A change to chat language replaces language matching without changing the project language. Leave unrelated edits, completed history and unchanged files intact.
 
-Complete the records before reporting success, adapting names and links to the repository.
+Complete the records before reporting success, adapting names and links to the repository. Check the actual generated instructions in a clean session. A small edit should go straight from applicable rules and protected choices to its target. A continuation needs a current checkpoint. Keep the four links conditional, with changing milestones in the work record. For older setups propose a targeted routing diff and preserve user sections. A package upgrade alone leaves existing instructions intact.
 
 - [AGENTS.md](../assets/AGENTS.md.tmpl) routes future agents to the right files and records the language, delegation, parallel ownership and handoff rules. For enabled workers insert [delegation rules](../assets/DELEGATION.md.tmpl) at the workflow slot. With workers off, state that the lead works alone. Remove instructions for unused modes. Keep the finished project usable without this skill.
 - [PROJECT.md](../assets/PROJECT.md.tmpl) maps actual tasks to files, commands, constraints and durable decisions. Mark proposed paths and untested commands clearly. For new projects state what has yet to be created.
