@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.34.0
+
+- v1.34.0 - Validate platform limits and keep offline workflows portable
+- v1.33.0 - Stream task tables and reuse validated directory inventories
+- v1.32.0 - Expand critical context on demand and expose discovery gaps
+- v1.31.0 - Check staged revisions and independently verify saved edits
+- v1.30.0 - Protect live policies and release changes around Markdown code examples
+- v1.29.0 - Measure rendered briefs independently of source and package size
+
+[Compare with v1.28.1](https://github.com/berkayceylan/ai-project-setup/compare/v1.28.1...v1.34.0)
+
 ## v1.28.1
 
 - Fix formatted worker conflicts and preserve inline code, approval rules and active release sections
