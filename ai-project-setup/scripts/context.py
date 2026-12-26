@@ -367,7 +367,7 @@ def main():
     parser.add_argument("--focus", help="resume a specific task by ID or unambiguous title fragment")
     parser.add_argument("--environment", help="current verification environment label for --focus")
     parser.add_argument("--check-environment", action="append", metavar="CHECK=LABEL")
-    parser.add_argument("--cost", action="store_true", help="print focused read counts as JSON on stderr")
+    parser.add_argument("--cost", action="store_true", help="report brief size and focused read counts as JSON on stderr")
     parser.add_argument("--index", type=Path, help="explicit local lookup outside the project")
     parser.add_argument("--role", choices=ROLES, help="select a focused implementation or review brief")
     parser.add_argument("--settings", type=Path, help="local preferences")
@@ -400,8 +400,8 @@ def main():
         parser.error("--focus requires resume or delegate")
     if (args.check_environment or args.environment is not None) and args.focus is None:
         parser.error("--environment requires --focus")
-    if (args.cost or args.index) and args.focus is None:
-        parser.error("--cost and --index require --focus")
+    if args.index and args.focus is None:
+        parser.error("--index requires --focus")
     if args.task == "release" and args.focus is not None:
         parser.error("--task release cannot be combined with --focus")
     if args.role and args.focus is None:
@@ -414,8 +414,6 @@ def main():
                 scan = Scan(args.root.resolve(), args.index)
             body, notes, used = focused(args.root.resolve(), args.focus, args.budget, args.role,
                                        args.environment, verification.environments(args.check_environment), scan)
-            if args.cost:
-                print(json.dumps(dict(scan.stats, words=used, budget=args.budget)), file=sys.stderr)
         else:
             if args.strict:
                 body, notes, used = strict_resume(args.root.resolve(), args.budget)
@@ -423,12 +421,17 @@ def main():
                 body, notes, used = extract(args.root.resolve(), args.task, args.budget)
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
-    print(f"# Project context ({args.task})\n\n"
-          f"Record content: {used}/{args.budget} words.\n")
-    for note in notes:
-        print(f"- {note}")
+    brief = (f"# Project context ({args.task})\n\n"
+             f"Record content: {used}/{args.budget} words.\n\n")
+    brief += "".join(f"- {note}\n" for note in notes)
     if body:
-        print("\n" + "\n\n".join(body))
+        brief += "\n" + "\n\n".join(body) + "\n"
+    if args.cost:
+        stats = scan.stats if args.focus is not None else {}
+        print(json.dumps(dict(stats, words=used, budget=args.budget, notes=len(notes),
+                              brief_words=len(brief.split()), brief_bytes=len(brief.encode("utf-8")))),
+              file=sys.stderr)
+    sys.stdout.write(brief)
 
 
 if __name__ == "__main__":

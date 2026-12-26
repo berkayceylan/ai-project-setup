@@ -62,7 +62,9 @@ python3 "$SKILL_DIR/scripts/context.py" "$PROJECT_ROOT" --focus packaging --role
 
 Both briefs include the selected task's scope, status, constraints and acceptance checks. An implementer gets the current action and task decisions. A reviewer gets a read-only assignment without the author's proposed next step or conclusions. Supply the actual diff and required evidence separately. If a reference is omitted, read it at the indicated source. If the required material exceeds the budget, increase `--budget` or read the original records before proceeding. Never trim a constraint to fit.
 
-## Measure a large handoff
+## Measure the selected context
+
+Use `--cost` with a standard route to report record words, budget, the number of notes and the complete rendered brief in UTF-8 bytes and whitespace-delimited words. The JSON goes to stderr. A longer source file can yield the same brief. Measure actual model usage separately, including follow-up calls and retries. Compare results only alongside delivery quality and retained constraints. File counts, line counts and ZIP sizes have no independent targets.
 
 For a named task, add `--cost` to print a JSON report on stderr without changing the brief. `available` counts decision records and verification runs. `read` counts the ones opened for routing or content, `relevant` includes matching history, and `inactive_decisions` counts superseded or retired choices for that task. A run counts once even when both its start and finish are read. These counts exclude filesystem metadata checks, the project map, task files, requirements and the source inputs hashed for verification. `words` counts the emitted record content against `budget`. These are not provider token estimates.
 

@@ -1,5 +1,6 @@
 """Exercise the project context helper through its command-line interface."""
 
+import json
 from pathlib import Path
 import re
 import sys
@@ -61,6 +62,24 @@ class ContextTest(unittest.TestCase):
         self.assertNotIn("Carry out", output)
         self.assertIn("`docs/ai/HANDOFF.md` truncated", output)
         self.assertIn("`docs/ai/PROJECT.md` omitted", output)
+
+    def test_measure_rendered_brief_independently_of_history_size(self):
+        self.put("PROJECT.md", "## Shared constraints\nOwner approval required.")
+        initial = None
+        for count in (1, 20000):
+            self.put("TOOLS.md", "Check résumé export.\n\n## Archive\n" + "Past entry.\n" * count)
+            run = run_cli([sys.executable, str(SCRIPT), str(self.root), "--task", "tools", "--cost"],
+                          text=True, capture_output=True, check=True)
+            self.assertEqual(self.run_context("--task", "tools"), run.stdout)
+            self.assertIn("Owner approval required", run.stdout)
+            self.assertNotIn("Past entry", run.stdout)
+            stats = json.loads(run.stderr)
+            self.assertEqual(stats["brief_bytes"], len(run.stdout.encode("utf-8")))
+            self.assertEqual(stats["brief_words"], len(run.stdout.split()))
+            self.assertGreater(stats["brief_words"], stats["words"])
+            if initial:
+                self.assertEqual(initial, (run.stdout, stats))
+            initial = run.stdout, stats
 
     def test_history_and_archive_sections_are_skipped(self):
         self.put("TOOLS.md", "# Tools\n\nRead supported access.\n\n"
