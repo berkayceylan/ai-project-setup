@@ -192,6 +192,7 @@ A single project can keep using the five records above. No migration is required
 
 - For a short managed resume, `context.py ROOT --strict` returns the complete handoff and shared policy or asks for expansion. Preview a limit with `audit.py ROOT --resume-budget 240`. Existing project instructions remain unchanged until you approve a refresh.
 - [Role-specific briefs](ai-project-setup/references/context.md) reserve the shared rules first. A brief stops if the required context cannot fit.
+- [Short check output](ai-project-setup/references/verification.md#short-check-output) keeps the shell status visible and flags empty selections. The optional helper reads a supplied log without executing anything.
 - [Verification records](ai-project-setup/references/verification.md) compare declared inputs and environment labels. An interrupted rebuild preserves the earlier pass as history. An unrelated passing check can still be reused.
 - [Decision records](ai-project-setup/references/decisions.md) keep a fix, its rationale and when to reconsider it together. Record a local override once and reassess it after switching machines.
 - [Rehearse a handoff](ai-project-setup/references/transfer.md) using a fresh reader and a repeatable offline exercise. Compare its answers with the current files.

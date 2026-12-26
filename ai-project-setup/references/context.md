@@ -37,6 +37,12 @@ Use `resume` for current state, `plan` for project locations and decisions, `too
 
 When active records exceed the useful budget, extract completed milestones into dated Markdown under `docs/ai/archive/`. Preserve evidence, fix relative links and link the archive from its former location. Verify the copy before removing completed entries from active records. Keep open blockers and current decisions accessible. Split growing reference topics by task and link them from the project map. Before compaction, session end or a model switch, persist the next action and pending checks.
 
+## Limit repeated output
+
+For a known path and symbol, start with the relevant section. Reuse previously inspected content only while it is still current. Check new, untracked and user-edited paths before assuming a cached view still applies. Refresh on compaction, external edits, changed instructions or worker return. Review the complete relevant change before integration, including shared callers. Keep the pre-edit state distinct from the original commit.
+
+Prefer concise native test output. Review failures, skipped checks and unexpected counts. Preserve status when filtering output. Use the [optional log reader](verification.md#short-check-output) only when a large log warrants it. Short output that triggers repeated searches can cost more than a complete small result.
+
 ## Resume with an intact checkpoint
 
 For an ambiguous continuation on the managed layout, run `context.py ROOT --task resume --strict` if the helper is available. It returns shared policy and the entire managed handoff or exits 2 without a partial brief. Test a proposed content limit with `audit.py ROOT --resume-budget 240`. This is a trial value. The default remains 600 words and explicit settings still apply. Read applicable instructions separately. The check cannot establish freshness, infer custom policies or clear an approval.

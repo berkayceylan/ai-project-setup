@@ -1,0 +1,41 @@
+"""An existing log can be shortened without executing it or masking failure."""
+
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+from cli_support import run_cli
+
+SCRIPT = Path(__file__).resolve().parents[1] / "ai-project-setup/scripts/check_output.py"
+
+
+class CheckOutputTest(unittest.TestCase):
+    def compact(self, data, status, *args):
+        with tempfile.TemporaryDirectory() as td:
+            result = run_cli([sys.executable, "-B", str(SCRIPT), "--command", "echo x > invented",
+                              "--exit-code", str(status), *args], cwd=td,
+                             input=data, capture_output=True, encoding="utf-8")
+            self.assertEqual(list(Path(td).iterdir()), [])
+            return result
+
+    def test_failure_retains_first_assertion_tail_and_status(self):
+        data = "verbose\nAssertionError expected Monday\n" + "x" * 100000 + "\n3 failed\n"
+        r = self.compact(data, 7, "--limit", "160", "--selected", "11")
+        self.assertEqual(r.returncode, 7)
+        self.assertIn("selected 11", r.stdout)
+        self.assertIn("expected Monday", r.stdout)
+        self.assertIn("3 failed", r.stdout)
+        self.assertLess(len(r.stdout), 350)
+
+    def test_empty_selection_stays_unverified_without_changing_shell_status(self):
+        r = self.compact("OK", 0, "--selected", "0")
+        self.assertEqual(r.returncode, 0)
+        self.assertIn("Unverified", r.stdout)
+
+    def test_unknown_count_and_invalid_status(self):
+        r = self.compact("one two", 0)
+        self.assertIn("selected unknown", r.stdout)
+        self.assertIn("one two", r.stdout)
+        for status, args in [(256, []), (0, ["--selected", "-1"]), (1, ["--limit", "10"])]:
+            self.assertEqual(self.compact("", status, *args).returncode, 2)

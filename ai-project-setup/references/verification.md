@@ -47,3 +47,14 @@ python3 "$check" . report --task linux-package --check-environment build=builder
 `--impact` groups reusable checks, first attempts, reruns and attempts awaiting confirmation. Omit it to inspect reasons and output digests. Both report and focused context support repeated `--check-environment CHECK=LABEL` values overriding the shared fallback. Confirm actual environments. An unknown required environment cannot establish reuse.
 
 When only the [launch target](requirements.md) changes, keep the verified build and test the existing copy on the new target. If its bytes or build inputs change, reassess the build and its consumers. A source-only pass has no artifact identity. Do not silently attach an old result to a new file. Declare a separate check for each independently reusable artifact. Output identity alone cannot prove that the claimed build or launch occurred.
+
+## Short check output
+
+Prefer a native concise summary for ordinary checks. When a large log already exists, [check_output.py](../scripts/check_output.py) reads stdin and returns the original shell exit code supplied by the caller. Capture the status immediately after the check. For example, with an approved local log and an observed test count, use the following command.
+
+```sh
+python3 -B "$SKILL_DIR/scripts/check_output.py" --command "unit suite" \
+  --exit-code "$status" --selected "$count" < "$log"
+```
+
+Use a non-sensitive label. Omit the count if unknown. The reader writes no files and runs no commands. It keeps a short tail and tries to retain the first error. Review the original whenever an assertion, skip, count or dependency is unclear. An exit of zero with zero selected tests is unverified. Keep the original result available locally, never store raw output in shared records and respect explicit rerun requests.
