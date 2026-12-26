@@ -12,6 +12,8 @@ At either end, separate the current authorized task and allowed paths from the p
 
 ## Incoming session
 
+For each pending owner decision, recover the actual question and approved alternatives from authorized sources. Ask explicitly and hold dependent work, including delegation. Preserve chat-only restrictions. Count active workers before new assignments. Require a review of the current task revision when the scope or inputs have changed. See [dispatch and current reviews](routing.md#dispatch-and-current-reviews).
+
 At the target root, [check instruction discovery](instructions.md) before opening AGENTS.md manually. Follow the session handoff. Inspect the matching files, actual Git state and required tools before acting. [Recheck the incoming session](capabilities.md) before depending on its controls. Reconcile any drift with observed evidence. Report the milestone, next action, boundaries, unresolved failures and verification method. Take over the work only within the owner's request. Do not assume a prior model's permissions or completed checks apply on this host.
 
 ## Independent rehearsal

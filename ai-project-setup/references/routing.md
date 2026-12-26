@@ -47,3 +47,12 @@ Optionally run `route.py EVENT.json --check-review` against a temporary host obs
 ```
 
 An incomplete observation returns exit 1, including `selected`, `launched`, `aborted` and missing reports. Exit 0 means the supplied evidence describes a finished review. It does not authenticate the observation or declare the patch correct.
+
+## Dispatch and current reviews
+
+Check the owner-approved policy at setup and again when resuming. Save a numeric limit as `Parallel workers — N`, including in hand-written instructions. Confirm it from the saved file. On a standard layout use `audit.py ROOT --expect-workers N`. If a capability cannot be confirmed, keep the affected work pending. Do not silently drop a required assignment.
+
+- Supply `parallel` and `active_workers` to `route.py` for a capped project. A positive integer caps simultaneous workers. With `off` the lead can still use one worker at a time unless `agents` is also `off`. A numeric or serial limit needs an observed nonnegative count to dispatch. Include reviewers, waiting workers and interrupted launches with no confirmed terminal status. Serialize count, selection and reservation at the lead, then refresh after each launch. The stateless helper cannot reserve slots or monitor the host.
+- Use `worker_required: true` for a required implementation worker. Use `review_required: true` for a separate mandatory review. Selection alone satisfies neither. A blocked request cannot be closed with a local substitute. Work unrelated to the blocker may proceed.
+- For an unresolved, recordable choice, supply `"pending_decision":{"question":"Which export format?","options":["CSV","JSON"]}` on dependent tasks. The route blocks and returns the question and known options. Ask it explicitly, wait for the owner and recheck the answer before removing the blocker. Keep chat-only decisions and sensitive alternatives out of files.
+- For a current review, add `task` and `revision` strings to the returned observation. Compare with `route.py EVENT.json --check-review --task export --revision REV`, using the current input identity obtained independently. Include uncommitted changes and acceptance criteria in that identity. A mismatched or missing binding leaves review incomplete. Legacy observations without these fields support the original unbound check only. Validate the findings against the actual work.

@@ -200,6 +200,7 @@ A single project can keep using the five records above. No migration is required
 - For [release notes](ai-project-setup/references/context.md#targeted-checks-and-release-notes), `context.py ROOT --task release` selects active unreleased changes in the work log along with shared policy. Reconcile this list against actual changes.
 - [Edit text safely](ai-project-setup/references/verification.md#safe-text-edits) with a literal patch or an optional staged replacement that checks both revisions.
 - [Verify a saved result](ai-project-setup/references/verification.md) with observed exit status, test selection or changed artifact bytes. A short log excerpt cannot prove that the correct check ran.
+- [Check dispatch limits](ai-project-setup/references/routing.md#dispatch-and-current-reviews) against active workers, carry open owner decisions forward and match mandatory reviews to the current task and revision.
 - [Check a worker handoff](ai-project-setup/references/routing.md) using the actual return and the lead's review. After a host change, `audit.py ROOT --expect-workers 2` checks a requested two-worker limit in standard instructions.
 - [Rehearse a handoff](ai-project-setup/references/transfer.md) using a fresh reader and a repeatable offline exercise. Compare its answers with the current files.
 

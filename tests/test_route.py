@@ -55,6 +55,58 @@ class RoutingTests(unittest.TestCase):
                 self.assertEqual(status["complete"], not change)
                 self.assertEqual(status["independent_result"], not change or "reconciled" in change)
 
+    def test_capped_workers_need_real_capacity_before_launch(self):
+        workers = [model("small", 1)]
+        for opts in (dict(parallel=2), dict(parallel=2, active_workers=2),
+                     dict(parallel="off", active_workers=1), dict(parallel=1, active_workers=3)):
+            self.route(workers, "blocked", review_required=True, **opts)
+        self.route(workers, "delegate", "small", parallel=2, active_workers=1)
+        self.route(workers, "delegate", "small", parallel="off", active_workers=0)
+        self.route(workers, "local", parallel=2, trivial=True)
+
+    def test_required_implementation_cannot_silently_run_locally(self):
+        workers = [model("small", 1)]
+        self.route(workers, "delegate", "small", worker_required=True, trivial=True)
+        for opts in (dict(agents="off"), dict(shared_writes=True)):
+            self.route(workers, "blocked", worker_required=True, **opts)
+
+    def test_observed_assignment_and_current_inputs_must_match(self):
+        with tempfile.TemporaryDirectory() as root:
+            data = Path(root) / "event.json"
+            event = dict(state="returned", author="a", worker="b", result="Checked.", reconciled=True)
+            for extra, code in (({}, 1), (dict(task="deploy", revision="r2"), 1),
+                                (dict(task="export", revision="r1"), 1), (dict(task="export", revision="r2"), 0)):
+                data.write_text(json.dumps(event | extra), encoding="utf-8")
+                cmd = [sys.executable, str(SCRIPT), str(data), "--check-review"]
+                result = run_cli(cmd + ["--task", "export", "--revision", "r2"], text=True, capture_output=True)
+                self.assertEqual(result.returncode, code, result.stderr)
+                self.assertEqual(json.loads(result.stdout)["current"], code == 0)
+            self.assertEqual(run_cli(cmd, capture_output=True).returncode, 2)
+
+    def test_pending_decision_blocks_dependent_local_or_worker_changes(self):
+        with tempfile.TemporaryDirectory() as root:
+            data = Path(root) / "request.json"
+            decision = {"question": "Which format?", "options": ["HTML", "CSV"]}
+            for trivial in (True, False):
+                data.write_text(json.dumps(dict(models=[model("x", 1)], trivial=trivial,
+                                                pending_decision=decision)), encoding="utf-8")
+                result = run_cli([sys.executable, str(SCRIPT), str(data)], text=True, capture_output=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                output = json.loads(result.stdout)
+                self.assertEqual(output["action"], "blocked")
+                self.assertEqual(output["pending_decision"], decision)
+                self.assertIsNone(output["model"])
+
+    def test_invalid_capacity_and_decision_are_rejected(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "routing.json"
+            for fields in (dict(active_workers=True), dict(active_workers=-1), dict(parallel=0),
+                           dict(parallel=True), dict(pending_decision={"question": " "}),
+                           dict(pending_decision={"question": "Choose", "options": "a"})):
+                path.write_text(json.dumps(dict(models=[], **fields)), encoding="utf-8")
+                result = run_cli([sys.executable, str(SCRIPT), str(path)], capture_output=True)
+                self.assertEqual(result.returncode, 2, fields)
+
     def test_policy_modes_rank_suitable_models(self):
         models = [model("small", 1, cost=1), model("medium", 2, cost=4),
                   model("large", 3, cost=8)]

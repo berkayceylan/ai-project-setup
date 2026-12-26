@@ -27,7 +27,8 @@ def validate(request):
         raise ValueError("expected a task object")
     allowed = {"models", "mode", "risk", "agents", "lead", "pin", "trivial", "required",
                "allow_external", "excluded", "order", "budget", "failures", "max_retries",
-               "author_family", "offline", "review_required", "shared_writes"}
+               "author_family", "offline", "review_required", "shared_writes", "worker_required",
+               "parallel", "active_workers", "pending_decision"}
     if request.keys() - allowed or not isinstance(request.get("models"), list):
         raise ValueError("provide a models list and supported task fields only")
     for key in ("order", "required", "excluded", "allow_external"):
@@ -39,7 +40,17 @@ def validate(request):
     for key in ("budget", "failures", "max_retries"):
         if not count(request.get(key, 0)):
             raise ValueError(f"{key} must be a nonnegative integer")
-    for key in ("trivial", "offline", "review_required", "shared_writes"):
+    parallel = request.get("parallel", "auto")
+    if parallel not in ("auto", "off") and not (count(parallel) and parallel > 0):
+        raise ValueError("parallel must be auto, off or a positive integer")
+    if not count(request.get("active_workers", 0)):
+        raise ValueError("active_workers must be a nonnegative integer")
+    if "pending_decision" in request:
+        decision = request["pending_decision"]
+        if (not isinstance(decision, dict) or decision.keys() - {"question", "options"}
+                or not names([decision.get("question")]) or not names(decision.get("options", []))):
+            raise ValueError("provide a pending question and any known options")
+    for key in ("trivial", "offline", "review_required", "shared_writes", "worker_required"):
         if type(request.get(key, False)) is not bool:
             raise ValueError(f"{key} must be a boolean")
     seen = set()
@@ -69,6 +80,7 @@ def choose(request, session=None):
     order = request.get("order", [])
     pin = request.get("pin")
     mandatory = request.get("review_required", False)
+    required = bool(pin or mandatory or request.get("worker_required"))
     if mode not in ("economy", "balanced", "quality", "custom") or risk not in ("low", "medium", "high"):
         raise ValueError("invalid mode or risk")
     if agents not in ("adaptive", "same", "off"):
@@ -81,22 +93,32 @@ def choose(request, session=None):
                 "estimated_cents": model and model.get("cost"),
                 "review": "independent" if mandatory or risk == "high" or failed else "checks"}
 
+    if "pending_decision" in request:
+        return {**result("blocked", "Ask the owner before dependent work or dispatch"),
+                "pending_decision": request["pending_decision"]}
     if failed > request.get("max_retries", 1):
         return result("blocked", "Retry limit reached")
-    if agents == "off" and (pin or mandatory):
+    if agents == "off" and required:
         return result("blocked", "Required worker conflicts with disabled delegation")
     if request.get("shared_writes"):
-        return result("blocked" if pin or mandatory else "local",
+        return result("blocked" if required else "local",
                       "Serialize shared writes and assign any independent review separately as read-only")
-    if agents == "off" or (request.get("trivial") and not pin and not mandatory and risk != "high" and not failed):
+    if agents == "off" or (request.get("trivial") and not required and risk != "high" and not failed):
         return result("local", "No delegation requested or needed")
+    parallel = request.get("parallel", "auto")
+    if parallel != "auto":
+        limit = 1 if parallel == "off" else parallel
+        if "active_workers" not in request:
+            return result("blocked", "Confirm active worker count before dispatch")
+        if request["active_workers"] >= limit:
+            return result("blocked", "Worker limit reached, wait for a confirmed terminal state")
     if agents == "same" and not request.get("lead"):
         return result("blocked", "Missing lead model id")
 
     if session is not None:
         for control in ("workers", "model-selection"):
             if session[control] != "verified":
-                return result("blocked" if pin or mandatory else "local", f"Unavailable in this session or plan: {control}")
+                return result("blocked" if required else "local", f"Unavailable in this session or plan: {control}")
 
     floor = min(3, (2 if risk == "high" else 1) + failed)
     eligible, rejected = [], {}
@@ -144,10 +166,16 @@ def choose(request, session=None):
     return {**result("delegate", mode, selected), "effort": effort, "excluded": rejected}
 
 
-def review_status(event):
+def review_status(event, task=None, revision=None):
     """Classify a host observation separately from a routing recommendation."""
-    if not isinstance(event, dict) or event.keys() - {"state", "author", "worker", "result", "reconciled"}:
+    if not isinstance(event, dict) or event.keys() - {
+            "state", "author", "worker", "result", "reconciled", "task", "revision"}:
         raise ValueError("expected a review observation")
+    bound = task is not None or revision is not None
+    if bound and not names([task, revision]):
+        raise ValueError("supply both current task and revision")
+    if not bound and ("task" in event or "revision" in event):
+        raise ValueError("compare the review with --task and --revision")
     state = event.get("state")
     if state not in ("selected", "launched", "aborted", "returned"):
         raise ValueError("unknown review state")
@@ -156,14 +184,20 @@ def review_status(event):
     author, worker, result = (event.get(k) for k in ("author", "worker", "result"))
     independent = (state == "returned" and names([author, worker, result])
                    and author.strip().casefold() != worker.strip().casefold())
-    return {"state": state, "independent_result": independent,
-            "complete": independent and event.get("reconciled", False)}
+    status = {"state": state, "independent_result": independent,
+              "complete": independent and event.get("reconciled", False)}
+    if bound:
+        status["current"] = event.get("task") == task and event.get("revision") == revision
+        status["complete"] = status["complete"] and status["current"]
+    return status
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("request", type=Path)
     parser.add_argument("--check-review", action="store_true", help="classify a host review observation")
+    parser.add_argument("--task", help="current review assignment")
+    parser.add_argument("--revision", help="current review input revision")
     parser.add_argument("--settings", type=Path, help="local preferences")
     parser.add_argument("--capabilities", type=Path, help="current session inventory from capabilities.py")
     args = parser.parse_args()
@@ -172,15 +206,19 @@ def main():
         if args.check_review:
             if args.settings or args.capabilities:
                 parser.error("--check-review uses only the observation")
-            status = review_status(request)
+            status = review_status(request, args.task, args.revision)
             print(json.dumps(status))
             return 0 if status["complete"] else 1
+        if args.task is not None or args.revision is not None:
+            parser.error("--task and --revision require --check-review")
         path = selected_path(args.settings)
         if path and isinstance(request, dict):
             prefs = read_settings(path)
             for key in ("mode", "agents", "max_retries", "order"):
                 if key in prefs:
                     request.setdefault(key, prefs[key])
+            if "parallel" in prefs:
+                request.setdefault("parallel", prefs["parallel"])
             if prefs.get("tools") == "offline":
                 request["offline"] = True
         session = read_session(args.capabilities) if args.capabilities else None
