@@ -1,9 +1,10 @@
 # Compose project profiles
 
-Run [profile discovery](../scripts/profiles.py) in a target project during setup or when the stack changes. This read-only helper looks at common manifests in the root, common application directories and direct children of apps and packages. It checks executable presence on PATH without running them. Run it at a nested application root if needed.
+Run [profile discovery](../scripts/profiles.py) in a target project during setup or when the stack changes. The default scans the root, common application directories and direct children of apps and packages. It reads manifests up to 512,000 bytes and checks whether executables are present on PATH. For additional evidence use `--deep` to examine up to 10,000 entries through eight directory levels and read manifests up to 2,048,000 bytes. Both modes skip linked, hidden, private and common build paths. These checks are local and read-only. Run the helper at a nested application root if a bounded scan leaves a gap.
 
 ```sh
 python3 "$SKILL_DIR/scripts/profiles.py" "$PROJECT_ROOT"
+python3 "$SKILL_DIR/scripts/profiles.py" "$PROJECT_ROOT" --deep
 python3 "$SKILL_DIR/scripts/profiles.py" "$PROJECT_ROOT" --only --profile rust-desktop --profile web-development
 ```
 

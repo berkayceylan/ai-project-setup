@@ -37,7 +37,63 @@ SIGNALS = {
 }
 COLUMNS = {"id", "task_id", "slug", "key", "stage", "state", "status", "folder",
            "path", "task", "title", "priority", "updated", "review", "rank"}
-LIMIT = 2000
+LIMIT = 2_000
+DEEP_LIMIT = 10_000
+DEPTH = 4
+DEEP_DEPTH = 8
+ROOT_INSTRUCTIONS = (
+    "AGENTS.md", "AGENTS.override.md", "CLAUDE.md", "CLAUDE.local.md", "GEMINI.md",
+    "CODEX.md", "OPENCODE.md", "INSTRUCTIONS.md", "RULES.md", "CONTRIBUTING.md",
+)
+
+
+class EntryBudget:
+    def __init__(self, deep=False):
+        self.remaining = DEEP_LIMIT if deep else LIMIT
+        self.partial = False
+
+    def entries(self, directory):
+        if not self.remaining:
+            self.partial = True
+            return
+        with os.scandir(directory) as children:
+            for child in children:
+                if not self.remaining:
+                    self.partial = True
+                    break
+                self.remaining -= 1
+                yield child
+
+
+def skipped(name, allow_claude=False):
+    name = name.casefold()
+    return name in SKIP or (name.startswith(".") and not (allow_claude and name == ".claude"))
+
+
+def tree_entries(root, budget, depth_limit, warnings, allow_claude=False):
+    pending = deque([(root, 0)])
+    while pending and not budget.partial:
+        directory, depth = pending.popleft()
+        try:
+            for child in budget.entries(directory):
+                path = Path(child.path)
+                if skipped(child.name, allow_claude):
+                    continue
+                try:
+                    if linked(path):
+                        warnings.add("Skipped linked entries.")
+                    elif child.is_dir(follow_symlinks=False):
+                        yield path, True
+                        if depth < depth_limit:
+                            pending.append((path, depth + 1))
+                        else:
+                            warnings.add("Depth limit reached.")
+                    elif child.is_file(follow_symlinks=False):
+                        yield path, False
+                except OSError:
+                    warnings.add("Some entries could not be inspected.")
+        except OSError:
+            warnings.add("Some directories could not be inspected.")
 
 
 def project_root(path):
@@ -46,14 +102,15 @@ def project_root(path):
     return path.resolve(strict=True)
 
 
-def inspect_file(path, label):
+def inspect_file(path, label, deep=False):
     name = path.name.casefold()
     if name in {"settings.json", "config.json", "workflow.json", "project.json", "mcp.json"}:
         return {"role": "configuration", "path": label}
     if name.endswith(".csv"):
+        header_bytes = (32 if deep else 8) * 1024
         with path.open("rb") as stream:
-            header = stream.readline(8193)
-        if len(header) > 8192:
+            header = stream.readline(header_bytes + 1)
+        if len(header) > header_bytes:
             raise ValueError("oversized header")
         fields = next(csv.reader([header.decode("utf-8-sig")], strict=True))
         known = [field for field in fields if field.casefold() in COLUMNS]
@@ -66,57 +123,61 @@ def inspect_file(path, label):
         return None
     record = {"role": role, "path": label}
     if role in {"instructions", "project"}:
+        read_bytes = (256 if deep else 64) * 1024
+        hint_limit = 32 if deep else 8
         with path.open("rb") as stream:
-            content = stream.read(65537)
-        if len(content) > 65536:
+            content = stream.read(read_bytes + 1)
+        if len(content) > read_bytes:
             record["partial"] = True
-        lines = content[:65536].decode("utf-8-sig", "replace").splitlines()
+        lines = content[:read_bytes].decode("utf-8-sig", "replace").splitlines()
         record["signals"] = {}
         for key, pattern in SIGNALS.items():
-            hits = [n for n, line in enumerate(lines, 1) if re.search(pattern, line, re.I)]
-            if hits:
-                record["signals"][key] = hits[:8]
+            matches = [n for n, line in enumerate(lines, 1) if re.search(pattern, line, re.I)]
+            if matches:
+                record["signals"][key] = matches[:hint_limit]
+            if len(matches) > hint_limit:
+                record.setdefault("omitted_signals", {})[key] = len(matches) - hint_limit
     return record
 
 
-def discover(root):
+def add_record(path, root, deep, records, warnings):
+    try:
+        record = inspect_file(path, path.relative_to(root).as_posix(), deep)
+        if record:
+            records.append(record)
+    except (OSError, ValueError, csv.Error, StopIteration):
+        warnings.add("Some entries could not be inspected.")
+
+
+def discover(root, *, deep=False):
     root = project_root(root)
-    pending = deque([(root, 0)])
     records, warnings = [], set()
-    remaining = LIMIT
-    while pending and remaining:
-        directory, depth = pending.popleft()
-        try:
-            with os.scandir(directory) as children:
-                for child in children:
-                    remaining -= 1
-                    path = Path(child.path)
-                    name = path.name.casefold()
-                    if not ((name.startswith(".") and name != ".claude") or name in SKIP):
-                        try:
-                            if linked(path):
-                                warnings.add("Skipped linked entries.")
-                            elif path.is_dir():
-                                if depth < 4:
-                                    pending.append((path, depth + 1))
-                                else:
-                                    warnings.add("Depth limit reached.")
-                            elif path.is_file():
-                                record = inspect_file(path, path.relative_to(root).as_posix())
-                                if record:
-                                    records.append(record)
-                        except (OSError, ValueError, csv.Error, StopIteration):
-                            warnings.add("Some entries could not be inspected.")
-                    if not remaining:
-                        warnings.add("Entry limit reached.")
+    budget = EntryBudget(deep)
+    for path, is_dir in tree_entries(root, budget, DEEP_DEPTH if deep else DEPTH, warnings, allow_claude=True):
+        if not is_dir:
+            add_record(path, root, deep, records, warnings)
+    if budget.partial:
+        warnings.add("Entry limit reached.")
+        # A fixed set of direct probes protects known root instructions in wide trees.
+        found = {record["path"].casefold() for record in records if "/" not in record["path"]}
+        for name in ROOT_INSTRUCTIONS:
+            if name.casefold() in found:
+                continue
+            for filename in (name, name.lower()):
+                path = root / filename
+                try:
+                    if linked(path):
+                        warnings.add("Skipped linked entries.")
+                    elif path.is_file():
+                        add_record(path, root, deep, records, warnings)
                         break
-        except OSError:
-            warnings.add("Some directories could not be inspected.")
+                except OSError:
+                    warnings.add("Some entries could not be inspected.")
     return {"records": sorted(records, key=lambda record: record["path"]),
             "warnings": sorted(warnings), "review_required": True}
 
 
-def sources(root, directory, topic=None):
+def sources(root, directory, topic=None, *, deep=False):
     """List current local candidates without reading document bodies or inferring approval."""
     from record_map import portable_part
 
@@ -125,35 +186,34 @@ def sources(root, directory, topic=None):
     for part in directory.split("/"):
         portable_part(part)
         path /= part
-        if part.startswith(".") or part.casefold() in SKIP or linked(path) or not path.is_dir():
+        if skipped(part) or linked(path) or not path.is_dir():
             raise ValueError("use an accessible project-relative source directory without links")
     if not path.resolve(strict=True).is_relative_to(root):
         raise ValueError("source directory leaves the project")
     if topic is not None and not topic.strip():
         raise ValueError("supply a nonempty filename topic")
     matches, warnings = [], set()
-    with os.scandir(path) as entries:
-        for index, entry in enumerate(entries):
-            if index >= LIMIT:
-                warnings.add("Entry limit reached. Inspect the remaining directory before deciding.")
-                break
-            name = entry.name
-            if name.startswith(".") or (topic and topic.casefold() not in name.casefold()):
-                continue
-            candidate = path / name
-            if linked(candidate):
-                warnings.add("Skipped linked entries.")
-                continue
-            if candidate.suffix.lower() not in (".md", ".txt", ".csv", ".tsv") or not entry.is_file(follow_symlinks=False):
-                continue
-            dates = []
-            for value in re.findall(r"(?<!\d)\d{4}-\d\d-\d\d(?!\d)", name):
-                try:
-                    dates.append(date.fromisoformat(value).isoformat())
-                except ValueError:
-                    warnings.add("Invalid date in a file name.")
-            matches.append({"path": candidate.relative_to(root).as_posix(),
-                            "filename_date": dates[0] if len(dates) == 1 else None})
+    budget = EntryBudget(deep)
+    for entry in budget.entries(path):
+        name = entry.name
+        if skipped(name) or (topic and topic.casefold() not in name.casefold()):
+            continue
+        candidate = path / name
+        if linked(candidate):
+            warnings.add("Skipped linked entries.")
+            continue
+        if candidate.suffix.lower() not in (".md", ".txt", ".csv", ".tsv") or not entry.is_file(follow_symlinks=False):
+            continue
+        dates = []
+        for value in re.findall(r"(?<!\d)\d{4}-\d\d-\d\d(?!\d)", name):
+            try:
+                dates.append(date.fromisoformat(value).isoformat())
+            except ValueError:
+                warnings.add("Invalid date in a file name.")
+        matches.append({"path": candidate.relative_to(root).as_posix(),
+                        "filename_date": dates[0] if len(dates) == 1 else None})
+    if budget.partial:
+        warnings.add("Entry limit reached. Inspect the remaining directory before deciding.")
     matches.sort(key=lambda m: m["path"])
     matches.sort(key=lambda m: m["filename_date"] or "", reverse=True)
     return {"candidates": matches, "warnings": sorted(warnings), "review_required": True,
@@ -166,12 +226,13 @@ def main():
     parser.add_argument("root", type=Path)
     parser.add_argument("--sources", metavar="DIRECTORY", help="list local source candidates in one directory")
     parser.add_argument("--topic", help="optional filename substring for --sources")
+    parser.add_argument("--deep", action="store_true", help="raise bounded scan and read limits")
     args = parser.parse_args()
     if args.topic is not None and args.sources is None:
         parser.error("--topic requires --sources")
     try:
-        report = (sources(args.root, args.sources, args.topic)
-                  if args.sources is not None else discover(args.root))
+        report = (sources(args.root, args.sources, args.topic, deep=args.deep)
+                  if args.sources is not None else discover(args.root, deep=args.deep))
         print(json.dumps(report, indent=2))
     except (OSError, ValueError) as error:
         parser.error(str(error))

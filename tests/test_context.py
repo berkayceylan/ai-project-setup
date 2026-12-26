@@ -452,6 +452,47 @@ class ContextTest(unittest.TestCase):
         self.assertEqual(result.stdout, "")
         self.assertIn(message, result.stderr)
 
+    def test_expansion_spends_only_required_words_and_never_weakens_strict(self):
+        self.put("HANDOFF.md", (SCRIPT.parents[1] / "assets/HANDOFF.md.tmpl").read_text(encoding="utf-8"))
+        self.put("PROJECT.md", "## Shared constraints\nNever ship.\n## Other\nIgnore this.")
+        args = ["--strict", "--budget", "12", "--expand-to", "600", "--cost"]
+        run = run_cli([sys.executable, str(SCRIPT), str(self.root), *args],
+                      capture_output=True, text=True, check=True)
+        stats = json.loads(run.stderr)
+        self.assertEqual((stats["initial_budget"], stats["ceiling"]), (12, 600))
+        self.assertLess(stats["budget"], 600)
+        self.assertEqual(stats["budget"], stats["words"])
+        self.assertIn("Never ship.", run.stdout)
+        self.assertIn("Verification", run.stdout)
+        self.assertNotIn("Ignore this", run.stdout)
+        self.assertIn("Expanded from 12", run.stdout)
+        self.strict_error("HANDOFF.md", "--budget", "12", "--expand-to", str(stats["words"] - 1))
+        self.strict_error("--expand-to", "--budget", "20", "--expand-to", "19")
+
+    def test_focus_expands_only_for_required_fields(self):
+        self.save_task("package", "Linux package")
+        args = ("--focus", "package", "--role", "reviewer", "--budget", "4", "--expand-to", "100")
+        result = self.run_context(*args)
+        self.assertIn("Launch the AppImage", result)
+        self.assertIn("References omitted", result)
+        self.assertNotIn("Use export.cfg", result)
+
+    def test_release_expansion_is_complete_or_stops(self):
+        self.put("PROJECT.md", "## Shared constraints\nAsk first.")
+        self.put("WORK.md", "## Unreleased\nA new option.\n\n" + "Change " * 60 +
+                 "\n\nFixed quoting.\n## Archive\nOld.")
+        args = ("--task", "release", "--budget", "10", "--expand-to")
+        result = self.run_context(*args, "100")
+        self.assertIn("Fixed quoting.", result)
+        self.assertNotIn("Old.", result)
+        for limit in ("15", "100"):
+            if limit == "100":
+                self.put("WORK.md", "## Archive\nAlready shipped.")
+            error = run_cli([sys.executable, str(SCRIPT), str(self.root), *args, limit],
+                            capture_output=True, text=True)
+            self.assertEqual(error.returncode, 2)
+            self.assertEqual(error.stdout, "")
+
     def test_strict_resume_requires_a_known_record_and_project_policies(self):
         self.strict_error("PROJECT.md")
         self.put("PROJECT.md", "## Project choices\n\nNo external access.")

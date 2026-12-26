@@ -25,6 +25,21 @@ class CheckOutputTest(unittest.TestCase):
         self.assertIn("ERROR: key acceptance check", result.stdout)
         self.assertEqual(result.returncode, 1)
 
+    def test_keep_diagnostic_and_detail_across_chunk_boundary(self):
+        for token in ("ERROR", "AssertionError", "FAILED"):
+            for offset in (1, len(token), len(token) + 1):
+                with self.subTest(token=token, offset=offset):
+                    data = "x" * (4095 - offset) + " " + token + ": key missing\n" + "z" * 8000
+                    result = self.compact(data, 7, "--limit", "120")
+                    self.assertIn(token + ": key missing", result.stdout)
+                    self.assertEqual(result.returncode, 7)
+                    self.assertIn(f"Excerpt of {len(data)}", result.stdout)
+
+    def test_token_edges_do_not_create_false_diagnostics(self):
+        for prefix in ("x" * 4096 + "ERROR", "x" * 4090 + " ERRORLESS"):
+            result = self.compact(prefix + "\nFAIL: actual problem\n" + "z" * 6000, 1)
+            self.assertIn("FAIL: actual problem", result.stdout)
+
     def test_failure_retains_first_assertion_tail_and_status(self):
         data = "verbose\nAssertionError expected Monday\n" + "x" * 100000 + "\n3 failed\n"
         r = self.compact(data, 7, "--limit", "160", "--selected", "11")

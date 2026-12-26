@@ -108,6 +108,39 @@ class ProfilesTest(unittest.TestCase):
         self.put("node_modules/example/project.godot", "config_version=5\n")
 
         self.assertEqual(self.profiles(), [])
+        self.assertEqual(self.profiles("--deep"), [])
+
+    def test_deep_profile_scan_reads_larger_manifests_and_nested_apps(self):
+        manifest = '{"dependencies":{"vite":"*"}}'
+        self.put("package.json", manifest.ljust(512_001))
+        self.put("worktrees/feature/app/src/project.godot", "config_version=5\n")
+        self.put("private/clip.blend", "")
+        self.put(".secret/ProjectSettings.asset", "")
+        normal = json.loads(self.run_profiles().stdout)
+        self.assertEqual(normal["profiles"], [])
+        self.assertIn("manifest exceeds 512,000 bytes", " ".join(normal["warnings"]))
+        deep = json.loads(self.run_profiles("--deep").stdout)
+        self.assertCountEqual([row["name"] for row in deep["profiles"]],
+                              ["game-development", "web-development"])
+        self.assertNotIn(".secret", json.dumps(deep))
+        self.assertNotIn("private", json.dumps(deep))
+        self.assertFalse(deep["warnings"])
+
+    def test_manifest_exact_limit_is_inclusive_and_deep_scan_remains_bounded(self):
+        manifest = '{"dependencies":{"vite":"*"}}'
+        for limit, args in ((512_000, ()), (2_048_000, ("--deep",))):
+            with self.subTest(limit=limit):
+                self.put("package.json", manifest.ljust(limit))
+                self.assertEqual([row["name"] for row in self.profiles(*args)], ["web-development"])
+                self.put("package.json", manifest.ljust(limit + 1))
+                output = json.loads(self.run_profiles(*args).stdout)
+                self.assertEqual(output["profiles"], [])
+                self.assertIn(f"manifest exceeds {limit:,} bytes", " ".join(output["warnings"]))
+
+    def test_deep_rejects_manual_only_mode(self):
+        result = self.run_profiles("--only", "--deep", check=False)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("--deep requires automatic detection", result.stderr)
 
     def test_detects_python_and_flutter_dependencies(self):
         self.put("requirements.txt", "torch>=2.0\nffmpeg-python==0.2.0\n")

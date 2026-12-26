@@ -47,6 +47,8 @@ Prefer concise native test output. Review failures, skipped checks and unexpecte
 
 ## Resume with an intact checkpoint
 
+When an approved ceiling is available, use `--budget 240 --expand-to 1200` with `--strict`, `--focus TASK` or `--task release`. These numbers illustrate a starting target and a hard ceiling. Never raise an explicit owner limit without approval. The reader budgets required content first and expands only by the missing amount. Optional task references stay within the initial target. A managed resume needs the complete checkpoint. An expanding release requires active policy and all active unreleased entries. If required material cannot fit, no partial brief is returned. Read the indicated sources directly. Without `--expand-to` the existing fixed limits and omission warnings still apply.
+
 For an ambiguous continuation on the managed layout, run `context.py ROOT --task resume --strict` if the helper is available. It returns shared policy and the entire managed handoff or exits 2 without a partial brief. Test a proposed content limit with `audit.py ROOT --resume-budget 240`. This is a trial value. The default remains 600 words and explicit settings still apply. Read applicable instructions separately. The check cannot establish freshness, infer custom policies or clear an approval.
 
 For a custom layout or a failed check, read the equivalent sources directly. Confirm unresolved decisions, failed checks and permitted paths against the current tree. Use the work record for gaps and the relevant tool entry for changed capabilities. For a self-contained edit skip the handoff unless a governing instruction or an unresolved dependency requires it.

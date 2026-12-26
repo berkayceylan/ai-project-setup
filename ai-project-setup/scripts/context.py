@@ -167,7 +167,7 @@ def strict_resume(root, budget):
     return body, ["Check current files and open relevant work or decision records before acting."], budget - remaining + size
 
 
-def extract(root, task, budget):
+def extract(root, task, budget, *, complete_release=False):
     notes = []
     records = list(ROUTES[task])
     try:
@@ -179,6 +179,8 @@ def extract(root, task, budget):
     body, remaining = reserve([line.text for line in shared], budget)
     if task == "release":
         if not has_policy(shared):
+            if complete_release:
+                raise ValueError("review missing shared policy in PROJECT.md before preparing a release")
             notes.append("Inspect missing project policy in PROJECT.md before preparing a release.")
         notes.append("Verify coverage against the previous release, current behavior and saved notes.")
     for name in records:
@@ -192,23 +194,36 @@ def extract(root, task, budget):
             else:
                 lines = list(scan_lines(read_record(root, name)))
         except FileNotFoundError:
+            if complete_release:
+                raise ValueError("missing WORK.md, check the authorized change history") from None
             notes.append(f"`docs/ai/{name}` is missing.")
             if task == "resume" and name == "HANDOFF.md":
                 records.insert(1, "WORK.md")
             continue
         except (OSError, UnicodeError):
+            if complete_release:
+                raise ValueError("cannot read WORK.md, inspect the change history") from None
             notes.append(f"`docs/ai/{name}` omitted (unable to read UTF-8 record).")
             continue
         except ValueError as error:
+            if complete_release:
+                raise
             notes.append(f"`docs/ai/{name}` omitted ({error}).")
             continue
 
         if task == "release":
             lines, _ = section_lines(lines, {"unreleased", "unreleased changes"})
             if not has_policy(lines):
+                if complete_release:
+                    raise ValueError("no active unreleased entries in WORK.md, inspect the change history")
                 notes.append("No active unreleased entries in WORK.md. Inspect the authorized change history.")
                 continue
         blocks, archived = selected_blocks(lines)
+        if complete_release:
+            required = budget - remaining + sum(len(block.split()) for block in blocks)
+            if required > budget:
+                raise ValueError(f"release entries and policy need {required} words, "
+                                 "read both sources or raise --expand-to")
         if archived:
             notes.append(f"`docs/ai/{name}` omitted {archived} history/archive section(s).")
         if not any(line.text.strip() for line in lines):
@@ -258,7 +273,8 @@ def verification_lines(root, task_id, environment, overrides, scan):
         yield line
 
 
-def focused(root, query, budget, role=None, environment=None, overrides=None, scan=None):
+def focused(root, query, budget, role=None, environment=None, overrides=None, scan=None,
+            *, initial_budget=None):
     task_id = task_records.select(root, query)
     values, revision = task_records.load(root, task_id)
     name = f"docs/ai/tasks/{task_id}.md"
@@ -277,7 +293,9 @@ def focused(root, query, budget, role=None, environment=None, overrides=None, sc
     for key in fields:
         line = f"- **{key.title()}** — {values[key]}"
         size = len(line.split())
-        if size > remaining:
+        optional_overflow = (key == "references" and initial_budget is not None
+                             and budget - remaining + size > initial_budget)
+        if size > remaining or optional_overflow:
             if key == "references":
                 notes.append(f"References omitted due to budget. Read {name} before acting.")
                 continue
@@ -309,13 +327,16 @@ def main():
     parser.add_argument("--settings", type=Path, help="local preferences")
     parser.add_argument("--budget", type=positive_words, metavar="WORDS",
                         help="maximum whitespace-delimited words of record content (default: 600)")
+    parser.add_argument("--expand-to", type=positive_words, metavar="WORDS",
+                        help="allow mandatory material to exceed the initial budget up to this ceiling")
     parser.add_argument("--map", type=Path, help="external record aliases, print JSON paths and task metadata")
     args = parser.parse_args()
     if args.strict and (args.task != "resume" or args.focus is not None or args.map is not None):
         parser.error("--strict requires a standard resume without --focus or --map")
     if args.map is not None:
         if (args.task != "resume" or any(value is not None for value in
-                (args.settings, args.budget, args.index, args.environment, args.check_environment, args.role))
+                (args.settings, args.budget, args.expand_to, args.index, args.environment,
+                 args.check_environment, args.role))
                 or args.cost):
             parser.error("--map accepts only the project root and optional --focus")
         from record_map import mapped
@@ -342,29 +363,41 @@ def main():
         parser.error("--task release cannot be combined with --focus")
     if args.role and args.focus is None:
         parser.error("--role requires --focus")
+    ceiling = args.expand_to or args.budget
+    if ceiling < args.budget:
+        parser.error("--expand-to must be at least the initial --budget")
+    if args.expand_to and not (args.strict or args.focus is not None or args.task == "release"):
+        parser.error("--expand-to requires --strict, --focus or --task release")
     try:
         if args.focus is not None:
             scan = None
             if args.cost or args.index:
                 from memory_index import Scan
                 scan = Scan(args.root.resolve(), args.index)
-            body, notes, used = focused(args.root.resolve(), args.focus, args.budget, args.role,
-                                       args.environment, verification.environments(args.check_environment), scan)
+            body, notes, used = focused(args.root.resolve(), args.focus, ceiling, args.role,
+                                       args.environment, verification.environments(args.check_environment),
+                                       scan, initial_budget=args.budget)
         else:
             if args.strict:
-                body, notes, used = strict_resume(args.root.resolve(), args.budget)
+                body, notes, used = strict_resume(args.root.resolve(), ceiling)
             else:
-                body, notes, used = extract(args.root.resolve(), args.task, args.budget)
+                body, notes, used = extract(args.root.resolve(), args.task, ceiling,
+                                            complete_release=args.expand_to is not None)
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
+    effective = max(used, args.budget)
+    if effective > args.budget:
+        notes.append(f"Expanded from {args.budget} to {effective} words for required evidence (limit {ceiling}).")
     brief = (f"# Project context ({args.task})\n\n"
-             f"Record content: {used}/{args.budget} words.\n\n")
+             f"Record content: {used}/{effective} words.\n\n")
     brief += "".join(f"- {note}\n" for note in notes)
     if body:
         brief += "\n" + "\n\n".join(body) + "\n"
     if args.cost:
-        stats = scan.stats if args.focus is not None else {}
-        print(json.dumps(dict(stats, words=used, budget=args.budget, notes=len(notes),
+        stats = dict(scan.stats) if args.focus is not None else {}
+        if args.expand_to:
+            stats.update(initial_budget=args.budget, ceiling=ceiling)
+        print(json.dumps(dict(stats, words=used, budget=effective, notes=len(notes),
                               brief_words=len(brief.split()), brief_bytes=len(brief.encode("utf-8")))),
               file=sys.stderr)
     sys.stdout.write(brief)

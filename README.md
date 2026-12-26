@@ -192,6 +192,7 @@ A single project can keep using the five records above. No migration is required
 
 - Locate newly arrived records with `discovery.py ROOT --sources desk`. Check the actual owner and effective approval before acting. A filename date is a hint.
 - For a short managed resume, `context.py ROOT --strict` returns the complete handoff and shared policy or asks for expansion. Preview a limit with `audit.py ROOT --resume-budget 240`. Existing project instructions remain unchanged until you approve a refresh.
+- Add `--expand-to N` to a strict resume, named brief or release summary to allow required material up to an explicit word ceiling. For incomplete discovery use `discovery.py ROOT --deep` or `profiles.py ROOT --deep` and inspect remaining coverage gaps.
 - [Role-specific briefs](ai-project-setup/references/context.md) reserve the shared rules first. A brief stops if the required context cannot fit.
 - [Short check output](ai-project-setup/references/verification.md#short-check-output) keeps the shell status visible and flags empty selections. The optional helper reads a supplied log without executing anything.
 - For [stronger evidence](ai-project-setup/references/verification.md#verify-the-request), optionally require changed output bytes or a known digest and record the actual exit code and test count. A zero-test run cannot establish a pass when reported.

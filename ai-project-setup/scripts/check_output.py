@@ -11,22 +11,36 @@ if __name__ == "__main__":
 
 from portable import configure_output
 
+DIAGNOSTIC = re.compile(r"\b(?:FAIL(?:ED|URE)?|ERROR|AssertionError)\b", re.I)
+OVERLAP = len("AssertionError") + 1
+
 
 def summarize(stream, limit):
     """Bound memory even for a single long line. Preserve the first diagnostic and tail."""
     tail = deque(maxlen=limit)
     total = 0
     diagnostic = ""
+    prefix = ""
+    collecting = False
+    allowance = limit // 3
     while True:
         line = stream.readline(4096)
-        if not line:
-            break
         total += len(line)
         tail.extend(line)
-        if not diagnostic:
-            match = re.search(r"\b(?:FAIL(?:ED|URE)?|ERROR|AssertionError)\b", line, re.I)
-            if match:
-                diagnostic = line[match.start():].strip()[:limit // 3]
+        if collecting:
+            diagnostic += line[:allowance - len(diagnostic)]
+        elif not diagnostic:
+            # Keep one preceding character to test the left word boundary.
+            # A token ending at a chunk edge needs the next character or EOF.
+            region = prefix + line
+            match = DIAGNOSTIC.search(region, int(bool(prefix)))
+            if match and (not line or match.end() < len(region)):
+                diagnostic = region[match.start():match.start() + allowance]
+            prefix = "" if line.endswith("\n") else region[-OVERLAP:]
+        collecting = bool(diagnostic) and len(diagnostic) < allowance and not diagnostic.endswith("\n")
+        if not line:
+            break
+    diagnostic = diagnostic.strip()
     text = "".join(tail)
     if total > limit and diagnostic and diagnostic not in text:
         text = diagnostic + "\n…\n" + text[-(limit - len(diagnostic) - 3):]
