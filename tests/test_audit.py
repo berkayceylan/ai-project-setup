@@ -76,6 +76,10 @@ class AuditTest(unittest.TestCase):
         entry = self.root / "AGENTS.md"
         text = entry.read_text(encoding="utf-8")
         self.assert_audit("blocked", "--expect-workers", "2")
+        for hidden in ("<!--\nParallel workers — 2\n-->", "## History\nParallel workers — 2",
+                       "```text\nParallel workers — 2\n```"):
+            self.write("AGENTS.md", text + "\n" + hidden)
+            self.assert_audit("blocked", "--expect-workers", "2")
         for cap in ("2", "3"):
             self.write("AGENTS.md", text + f"\n- Parallel workers — {cap}\n")
             self.assert_audit("pass", "--expect-workers", cap)

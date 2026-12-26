@@ -23,8 +23,10 @@ def summarize(stream, limit):
             break
         total += len(line)
         tail.extend(line)
-        if not diagnostic and re.search(r"\b(?:FAIL(?:ED|URE)?|ERROR|AssertionError)\b", line, re.I):
-            diagnostic = line.strip()[:limit // 3]
+        if not diagnostic:
+            match = re.search(r"\b(?:FAIL(?:ED|URE)?|ERROR|AssertionError)\b", line, re.I)
+            if match:
+                diagnostic = line[match.start():].strip()[:limit // 3]
     text = "".join(tail)
     if total > limit and diagnostic and diagnostic not in text:
         text = diagnostic + "\n…\n" + text[-(limit - len(diagnostic) - 3):]

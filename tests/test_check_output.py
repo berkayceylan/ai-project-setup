@@ -19,6 +19,12 @@ class CheckOutputTest(unittest.TestCase):
             self.assertEqual(list(Path(td).iterdir()), [])
             return result
 
+    def test_long_prefixed_error_keeps_diagnostic(self):
+        data = "x" * 120 + " ERROR: key acceptance check failed\n" + "z" * 400
+        result = self.compact(data, 1, "--limit", "96")
+        self.assertIn("ERROR: key acceptance check", result.stdout)
+        self.assertEqual(result.returncode, 1)
+
     def test_failure_retains_first_assertion_tail_and_status(self):
         data = "verbose\nAssertionError expected Monday\n" + "x" * 100000 + "\n3 failed\n"
         r = self.compact(data, 7, "--limit", "160", "--selected", "11")

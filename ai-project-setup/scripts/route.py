@@ -155,7 +155,7 @@ def review_status(event):
         raise ValueError("reconciled must be a boolean")
     author, worker, result = (event.get(k) for k in ("author", "worker", "result"))
     independent = (state == "returned" and names([author, worker, result])
-                   and author.strip() != worker.strip())
+                   and author.strip().casefold() != worker.strip().casefold())
     return {"state": state, "independent_result": independent,
             "complete": independent and event.get("reconciled", False)}
 

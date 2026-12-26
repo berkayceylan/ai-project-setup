@@ -14,7 +14,7 @@ if __name__ == "__main__":
     sys.dont_write_bytecode = True
 
 from portable import configure_output, linked
-from context import positive_words, read_record, strict_resume
+from context import markdown_blocks, policy_prose, positive_words, read_record, strict_resume
 from handoff import parse
 from profiles import inspect_project
 from settings import unique
@@ -179,7 +179,7 @@ def assess(root, max_age, observations, host=None, autoload="unknown",
             continue
         docs[name] = text
         # The semantic pass handles other Markdown dialects and prose policies.
-        prose = re.sub(r"(?ms)^ *(\x60{3,}|~{3,}).*?^ *\1\s*$", "", text)
+        prose = policy_prose(text)
         for label, value in POLICY.findall(prose):
             key = label.casefold()
             val = normalized(value)
@@ -207,8 +207,13 @@ def assess(root, max_age, observations, host=None, autoload="unknown",
             warn("routing", "AGENTS.md", f"Check how a new agent will find {name}.")
     if policies.get("subagents") == "off" and policies.get("parallel workers", "off") != "off":
         add("parallel", "AGENTS.md", "Workers are disabled but parallel assignment is enabled.")
-    if expect_workers is not None and policies.get("parallel workers") != str(expect_workers):
-        add("worker-cap", "AGENTS.md", f"Cannot confirm the requested parallel worker limit of {expect_workers}.")
+    if expect_workers is not None:
+        entry = policy_prose(docs.get("AGENTS.md", ""))
+        blocks, _ = markdown_blocks(entry)
+        caps = {normalized(v) for key, v in POLICY.findall("\n".join(blocks))
+                if key.casefold() == "parallel workers"}
+        if caps != {str(expect_workers)}:
+            add("worker-cap", "AGENTS.md", f"Cannot confirm the requested parallel worker limit of {expect_workers}.")
     handoff = docs.get("HANDOFF.md", "")
     if handoff:
         if "ai-project-setup:handoff-v1" in handoff:

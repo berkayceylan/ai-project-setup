@@ -22,8 +22,9 @@ def rule_review(inventory):
         if item["role"] != "instructions":
             continue
         path = Path(item["path"])
-        candidates.append({"path": item["path"], "scope": path.parent.as_posix(),
-                           "vendor": path.stem.lower() in {"claude", "gemini", "codex", "opencode"},
+        vendor = path.stem.lower() in {"claude", "claude.local", "gemini", "codex", "opencode"}
+        candidates.append({"path": item["path"], "scope": None if vendor else path.parent.as_posix(),
+                           "vendor": vendor,
                            "partial": item.get("partial", False)})
     return {"candidates": candidates, "authority": "unverified",
             "compare": ["approval", "external", "language", "routing", "writes"],

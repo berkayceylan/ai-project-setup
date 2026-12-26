@@ -142,6 +142,23 @@ def reserve(shared, budget):
     return body, remaining
 
 
+def policy_prose(text):
+    """Omit commented and fenced examples from affirmative policy checks."""
+    text = re.sub(r"(?s)<!--.*?(?:-->|\Z)", "", text)
+    lines = []
+    fence = None
+    for line in text.splitlines():
+        marker = FENCE.match(line)
+        if fence:
+            if marker and marker[1].startswith(fence) and not marker[2].strip():
+                fence = None
+        elif marker:
+            fence = marker[1]
+        else:
+            lines.append(line)
+    return "\n".join(lines)
+
+
 def strict_resume(root, budget):
     """Return only protected policy and an intact, recognized checkpoint."""
     from handoff import parse
@@ -152,7 +169,8 @@ def strict_resume(root, budget):
             raise ValueError
     except (OSError, ValueError):
         raise ValueError("inspect docs/ai/PROJECT.md for missing or unreadable policy before resuming") from None
-    if not shared:
+    visible = policy_prose("\n".join(shared))
+    if not any(line.strip() and not HEADING.match(line) for line in visible.splitlines()):
         raise ValueError("inspect docs/ai/PROJECT.md for project choices or shared constraints before resuming")
     body, remaining = reserve(shared, budget)
     try:

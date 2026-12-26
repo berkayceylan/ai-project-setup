@@ -50,7 +50,7 @@ When only the [launch target](requirements.md) changes, keep the verified build 
 
 ## Short check output
 
-Prefer a native concise summary for ordinary checks. When a large log already exists, [check_output.py](../scripts/check_output.py) reads stdin and returns the original shell exit code supplied by the caller. Capture the status immediately after the check. For example, with an approved local log and an observed test count, use the following command.
+Prefer a native concise summary for ordinary checks. When a large log already exists, [check_output.py](../scripts/check_output.py) reads stdin and returns the portable shell exit code (0–255) supplied by the caller. Capture the status immediately after the check. For example, with an approved local log and an observed test count, use the following command.
 
 ```sh
 python3 -B "$SKILL_DIR/scripts/check_output.py" --command "unit suite" \

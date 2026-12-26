@@ -46,7 +46,7 @@ class RoutingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             path = Path(root) / "event.json"
             for change in ({"state": "selected"}, {"state": "launched"}, {"state": "aborted"},
-                           {"worker": " a "}, {"result": " "}, {"reconciled": False}, {}):
+                           {"worker": " A "}, {"result": " "}, {"reconciled": False}, {}):
                 path.write_text(json.dumps(event | change), encoding="utf-8")
                 result = run_cli([sys.executable, str(SCRIPT), str(path), "--check-review"],
                                  text=True, capture_output=True)

@@ -271,6 +271,11 @@ class ContextTest(unittest.TestCase):
         self.assertIn("symlink refused", output)
         self.assertNotIn("External directory sentinel.", output)
 
+    def test_strict_resume_rejects_empty_and_example_only_policies(self):
+        for text in ("<!-- review needed -->", "### Empty", "```\nExample\n```"):
+            self.put("PROJECT.md", f"## Shared constraints\n{text}\n## Authority\nDo not release.")
+            self.strict_error("PROJECT.md")
+
     def test_strict_resume_keeps_entire_handoff_or_requests_expansion(self):
         template = SCRIPT.parents[1] / "assets/HANDOFF.md.tmpl"
         handoff = template.read_text(encoding="utf-8").replace("Review the project map", "Ask the owner")

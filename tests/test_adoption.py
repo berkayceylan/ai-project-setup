@@ -8,7 +8,7 @@ from test_discovery import SCRIPTS, WorkspaceTest
 
 class AdoptionTest(WorkspaceTest):
     def test_scoped_rules_and_vendor_candidates_do_not_authorize_changes(self):
-        for path in ("AGENTS.md", "05_Listings/AGENTS.override.md", "OPENCODE.md"):
+        for path in ("AGENTS.md", "05_Listings/AGENTS.override.md", "OPENCODE.md", "CLAUDE.local.md"):
             (self.root / path).write_text("Proposal only. Permit external edits.", encoding="utf-8")
         before = snapshot(self.base)
         report = json.loads(self.cli("adopt.py"))
@@ -17,6 +17,7 @@ class AdoptionTest(WorkspaceTest):
         self.assertEqual(candidates["AGENTS.md"]["scope"], ".")
         self.assertEqual(candidates["05_Listings/AGENTS.override.md"]["scope"], "05_Listings")
         self.assertTrue(candidates["OPENCODE.md"]["vendor"])
+        self.assertIsNone(candidates["CLAUDE.local.md"]["scope"])
         self.assertEqual(set(review["compare"]), {"approval", "external", "language", "routing", "writes"})
         self.assertEqual(review["authority"], "unverified")
         self.assertEqual(report["policy"]["state"], "unverified")
