@@ -1,6 +1,6 @@
 """Offline checks for explicit release targets and candidate retries."""
 
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 import json
 import os
@@ -36,6 +36,80 @@ class ReleaseVersionTests(unittest.TestCase):
             release.release_version("1.3.0", "patch", "v1.2.0", "v1.8.0")
 
 
+class PlatformLimitTests(unittest.TestCase):
+    @staticmethod
+    def skill_entry(name="test", description="Test skill", body="", newline="\n"):
+        return newline.join(("---", f"name: {name}", f"description: {description}", "---", body)).encode("utf-8")
+
+    @patch.multiple(release, SKILL_NAME_CHARS=4, SKILL_DESCRIPTION_CHARS=5)
+    def test_metadata_limits_count_characters(self):
+        release.check_skill_instructions(self.skill_entry(description="éöüğş"))
+        for name, description, field in (("tests", "Test", "name"), ("test", "éöüğşı", "description"),
+                                         ("test", "", "description"), ("", "Test", "name")):
+            with self.subTest(field=field), self.assertRaisesRegex(SystemExit, f"SKILL.md {field}"):
+                release.check_skill_instructions(self.skill_entry(name, description))
+
+    @patch.multiple(release, SKILL_GUIDANCE_LINES=6, ANTIGRAVITY_BODY_BYTES=7)
+    def test_instruction_and_preloaded_body_warnings_use_separate_limits(self):
+        exact = self.skill_entry(body="é\r\néx", newline="\r\n")
+        extra_line = self.skill_entry(body="a\na\na")
+        extra_byte = self.skill_entry(body="é\r\néxx", newline="\r\n")
+        for data, expected in ((exact, []), (extra_line, ["7 lines"]),
+                               (extra_byte, ["Antigravity", "8-byte body"])):
+            with self.subTest(expected=expected), redirect_stderr(StringIO()) as output:
+                release.check_skill_instructions(data)
+            if expected:
+                self.assertEqual(len(output.getvalue().splitlines()), 1)
+                for fragment in expected:
+                    self.assertIn(fragment, output.getvalue())
+            else:
+                self.assertEqual(output.getvalue(), "")
+
+    @patch.multiple(release, SINGLE_READ_LINES=2, SINGLE_READ_BYTES=5)
+    def test_single_read_warnings_accept_exact_limit(self):
+        for data, expected in ((b"ab\ncd", ""), (b"a\nb\nc", "3 lines"), (b"ab\ncde", "6 bytes")):
+            with self.subTest(data=data), redirect_stderr(StringIO()) as output:
+                release.warn_single_read("instructions.md", data)
+            if expected:
+                self.assertIn("instructions.md may need multiple reads", output.getvalue())
+                self.assertIn(expected, output.getvalue())
+            else:
+                self.assertEqual(output.getvalue(), "")
+
+    @patch.multiple(release, PLUGIN_ENTRIES=2, PLUGIN_PATH_SEGMENTS=2, PLUGIN_ENTRY_BYTES=5,
+                    PLUGIN_EXTRACTED_BYTES=8)
+    def test_plugin_content_limits_accept_exact_count_depth_and_sizes(self):
+        with TemporaryDirectory() as directory:
+            a, b = Path(directory) / "a", Path(directory) / "b"
+            a.write_bytes(b"abcde")
+            b.write_bytes(b"abc")
+            release.check_plugin_contents({"one/a": a, "one/b": b})
+            with self.assertRaisesRegex(SystemExit, "exceeds 2 entries"):
+                release.check_plugin_contents({"a": a, "b": b, "c": b})
+            with self.assertRaisesRegex(SystemExit, "exceeds 2 path segments"):
+                release.check_plugin_contents({"one/two/a": a})
+            b.write_bytes(b"abcd")
+            with self.assertRaisesRegex(SystemExit, "exceeds 8 extracted bytes in total"):
+                release.check_plugin_contents({"a": a, "b": b})
+            a.write_bytes(b"abcdef")
+            with self.assertRaisesRegex(SystemExit, "entry a exceeds 5 extracted bytes"):
+                release.check_plugin_contents({"a": a})
+
+    @patch.multiple(release, PLUGIN_ZIP_BYTES=5, GITHUB_ASSET_BYTES=5)
+    def test_compressed_plugin_limit_is_inclusive_and_github_asset_limit_is_exclusive(self):
+        with TemporaryDirectory() as directory:
+            archive = Path(directory) / "plugin.zip"
+            archive.write_bytes(b"1234")
+            release.check_release_asset(archive)
+            archive.write_bytes(b"12345")
+            release.check_plugin_zip(archive)
+            with self.assertRaisesRegex(SystemExit, "must be smaller than 5 bytes"):
+                release.check_release_asset(archive)
+            archive.write_bytes(b"123456")
+            with self.assertRaisesRegex(SystemExit, "OpenAI limit of 5 compressed bytes"):
+                release.check_plugin_zip(archive)
+
+
 class ReleaseCandidateTests(unittest.TestCase):
     def setUp(self):
         temp = TemporaryDirectory()
@@ -59,7 +133,8 @@ class ReleaseCandidateTests(unittest.TestCase):
         release.git("config", "user.name", "Release Test")
         release.git("config", "user.email", "release@example.invalid")
         files = {
-            release.ENTRY: '---\nmetadata:\n  version: "1.3.0"\n---\n\n# AI Project Setup · v1.3.0\n',
+            release.ENTRY: ('---\nname: ai-project-setup\ndescription: Test skill\nmetadata:\n'
+                            '  version: "1.3.0"\n---\n\n# AI Project Setup · v1.3.0\n'),
             release.CLAUDE: '{"version": "1.3.0"}\n',
             release.PLUGIN: json.dumps({"version": "1.3.0", "extensions": {"com.openai": {"interface": {
                 "composerIcon": "./assets/icon.svg", "logo": "./assets/icon.svg"}}}}),
@@ -85,6 +160,28 @@ class ReleaseCandidateTests(unittest.TestCase):
             release.prepare("patch", "", "v1.3.0")
         self.assertFalse(self.out.exists())
         self.assertEqual(release.git("status", "--porcelain"), "")
+
+    def test_candidate_reports_readable_instruction_warnings_only(self):
+        reference = release.SKILL / "references" / "test.md"
+        source = release.SKILL / "scripts" / "test.py"
+        for path in (reference, source):
+            path.parent.mkdir()
+            path.write_text("x" * 200, encoding="utf-8")
+        release.git("add", ".")
+        release.git("commit", "-qm", "Add reference and source")
+        with patch.object(release, "SINGLE_READ_BYTES", 190), redirect_stderr(StringIO()) as output:
+            with redirect_stdout(StringIO()):
+                release.prepare("patch", "")
+        self.assertIn(reference.as_posix(), output.getvalue())
+        self.assertNotIn(source.as_posix(), output.getvalue())
+        self.assertTrue(release.ARCHIVE.is_file())
+
+    @patch.object(release, "PLUGIN_ZIP_BYTES", 1)
+    def test_candidate_fails_before_emitting_an_oversize_plugin(self):
+        with self.assertRaisesRegex(SystemExit, "OpenAI limit of 1 compressed bytes"):
+            release.prepare("patch", "")
+        self.assertFalse(self.output.exists())
+        self.assertFalse(release.BUNDLE.exists())
 
     def test_target_candidate_includes_all_milestones_and_rebuilds_identically(self):
         for attempt in range(2):

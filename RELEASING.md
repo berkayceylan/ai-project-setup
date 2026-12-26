@@ -13,7 +13,11 @@ If GitHub cancels a macOS job before assigning a runner, check the job annotatio
 
 The quoted `metadata.version` in `ai-project-setup/SKILL.md` identifies the previous release. The workflow selects the next release version, updates the visible heading and plugin manifests, builds a changelog from commit subjects, and creates a local candidate commit. The tests consume its exact ZIP on Ubuntu, macOS and Windows. The publisher checks the artifact hashes and commit parent, pushes the commit and tag atomically, uploads missing assets to a draft, verifies their digests and marks the release latest. Conflicting assets and a changed main branch stop publication. The two skill ZIP names contain identical bytes. The plugin ZIP wraps the same skill files.
 
-Clean public installations check all files, version metadata, scaffold generation and session resume. GitHub CLI adds source metadata and can reformat the YAML, so the verifier compares its original fields and Markdown body separately. Automated installs disable skills CLI telemetry. Index checks are bounded observations. A delayed or unavailable directory is reported separately from a failed public install.
+Candidate packaging enforces the Agent Skills limits of 64 characters for the name and 1,024 for the description. The OpenAI plugin ZIP may contain at most 5,000 entries, with up to 20 path segments per entry, 100 MiB per extracted entry, 512 MiB extracted in total and 100 MB for the ZIP itself. GitHub release assets must each be smaller than 2 GiB.
+
+The build logs a warning if `SKILL.md` exceeds the 500-line guidance or its body exceeds Antigravity's 24,000-byte preload. It also warns when packaged Markdown instructions or Markdown templates exceed 800 lines or 46,080 bytes, since some hosts may need multiple reads. These warnings allow packaging to continue.
+
+Clean public installations check all files, version metadata, scaffold generation and session resume. The stable ZIP download is streamed up to the exact candidate size, with a one-byte end check and SHA-256 verification before extraction. GitHub CLI adds source metadata and can reformat the YAML, so the verifier compares its original fields and Markdown body separately. Automated installs disable skills CLI telemetry. Directory web responses over 2 MB are reported as unverified. A delayed or unavailable directory is reported separately from a failed public install.
 
 ## Channels and credentials
 

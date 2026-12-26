@@ -219,7 +219,9 @@ A build succeeds. Later you ask for a clean-machine launch test, then change the
 
 ## Runtime and verification
 
-The Markdown workflow works without Python. Optional helpers use Python 3.9+ and the standard library. Git isolation needs a Git installation with worktree support. The test matrix covers Python 3.9 on Linux and Python 3.14 on Linux, macOS and Windows. It exercises file handling and helper behavior. Live agent capabilities must be checked in the target session.
+The Markdown workflow works offline without Python. Optional helpers use Python 3.9+ and the standard library. Git isolation needs a Git installation with worktree support. External integrations are opt-in. The core workflow never installs them automatically.
+
+The test matrix covers Python 3.9 on Linux and Python 3.14 on Linux, macOS and Windows. It exercises file handling and helper behavior. Live agent capabilities must be checked in the target session. See the [release guide](RELEASING.md) for package checks and host limits.
 
 The host provides [tool access](ai-project-setup/references/tool-checks.md), [worker dispatch](ai-project-setup/references/routing.md) and live quota or cost evidence. The helpers can [plan independent tasks](ai-project-setup/references/parallel.md), create approved worktrees and [audit records](ai-project-setup/references/audit.md). They cannot grant permissions or connect accounts by themselves.
 

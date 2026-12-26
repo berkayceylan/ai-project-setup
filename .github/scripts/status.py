@@ -20,6 +20,12 @@ FINDSKILLS = "https://findskills.co/skills/"
 SKILLBOARD = f"https://www.skillboard.lol/search?q={SKILL}"
 MP = "https://skillsmp.com/api/v1/skills/search?creator=berkayceylan&q=ai-project-setup"
 
+STATUS_RESPONSE_BYTES = 2_000_000
+
+
+class ResponseTooLarge(ValueError):
+    pass
+
 
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *args):
@@ -36,7 +42,10 @@ def fetch(url, key=None):
         headers["Authorization"] = "Bearer " + key
         opener = build_opener(NoRedirect).open
     with opener(Request(url, headers=headers), timeout=15) as response:
-        return response.read(2_000_000).decode("utf-8")
+        data = response.read(STATUS_RESPONSE_BYTES + 1)
+    if len(data) > STATUS_RESPONSE_BYTES:
+        raise ResponseTooLarge(f"response exceeds {STATUS_RESPONSE_BYTES:,} bytes")
+    return data.decode("utf-8")
 
 
 def page_status(page, tag):
@@ -176,7 +185,8 @@ def indexes(followup=False):
                 report[name] = probe(os.environ["RELEASE_TAG"])
                 break
             except (OSError, ValueError, AttributeError, KeyError, TypeError, subprocess.SubprocessError) as error:
-                report[name] = "unverified (" + type(error).__name__ + ")"
+                reason = str(error) if isinstance(error, ResponseTooLarge) else type(error).__name__
+                report[name] = f"unverified ({reason})"
                 if not attempt:
                     time.sleep(2)
         print(name, report[name])

@@ -1,14 +1,17 @@
 """Build a deterministic candidate, test it as an artifact, then publish that exact candidate."""
 
 import argparse
-import hashlib
 import io
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
+import sys
 import zipfile
+
+from install import file_sha256, skill_header
 
 SKILL = Path("ai-project-setup")
 ENTRY = SKILL / "SKILL.md"
@@ -19,6 +22,18 @@ ARCHIVE = OUT / "ai-project-setup.zip"
 BUNDLE = OUT / "candidate.bundle"
 REPO = os.environ.get("GITHUB_REPOSITORY", "berkayceylan/ai-project-setup")
 SEMVER = r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
+SKILL_NAME_CHARS = 64
+SKILL_DESCRIPTION_CHARS = 1024
+SKILL_GUIDANCE_LINES = 500
+ANTIGRAVITY_BODY_BYTES = 24_000
+SINGLE_READ_LINES = 800
+SINGLE_READ_BYTES = 46_080
+PLUGIN_ZIP_BYTES = 100_000_000
+PLUGIN_ENTRIES = 5_000
+PLUGIN_PATH_SEGMENTS = 20
+PLUGIN_ENTRY_BYTES = 100 * 1024**2
+PLUGIN_EXTRACTED_BYTES = 512 * 1024**2
+GITHUB_ASSET_BYTES = 2 * 1024**3
 FIELD = re.compile(r'^  version: "(' + SEMVER + ')"$', re.M)
 
 
@@ -63,8 +78,52 @@ def release_version(old, level, rollback, target):
     return new
 
 
-def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+def check_skill_instructions(data):
+    fields, body = skill_header(data)
+    for key, limit in (("name", SKILL_NAME_CHARS), ("description", SKILL_DESCRIPTION_CHARS)):
+        value = fields.get(key)
+        check(isinstance(value, str) and value.strip() and len(value) <= limit,
+              f"SKILL.md {key} must have 1–{limit} characters")
+    lines = len(data.splitlines())
+    if lines > SKILL_GUIDANCE_LINES:
+        warn(f"{ENTRY} has {lines} lines (recommended at most {SKILL_GUIDANCE_LINES})")
+    if len(body) > ANTIGRAVITY_BODY_BYTES:
+        warn(f"{ENTRY} has a {len(body)}-byte body (Antigravity preloads up to {ANTIGRAVITY_BODY_BYTES} bytes)")
+
+
+def warn(message):
+    print(f"Warning: {message}", file=sys.stderr)
+
+
+def warn_single_read(name, data):
+    lines = len(data.splitlines())
+    if lines > SINGLE_READ_LINES or len(data) > SINGLE_READ_BYTES:
+        warn(f"{name} may need multiple reads: {lines} lines, {len(data)} bytes "
+             f"(single-read limits: {SINGLE_READ_LINES} lines, {SINGLE_READ_BYTES} bytes)")
+
+
+def check_plugin_contents(paths):
+    check(len(paths) <= PLUGIN_ENTRIES, f"OpenAI plugin ZIP exceeds {PLUGIN_ENTRIES} entries")
+    total = 0
+    for name, path in paths.items():
+        check(len(name.split("/")) <= PLUGIN_PATH_SEGMENTS,
+              f"OpenAI plugin ZIP entry {name} exceeds {PLUGIN_PATH_SEGMENTS} path segments")
+        size = path.stat().st_size
+        check(size <= PLUGIN_ENTRY_BYTES,
+              f"OpenAI plugin ZIP entry {name} exceeds {PLUGIN_ENTRY_BYTES} extracted bytes")
+        total += size
+    check(total <= PLUGIN_EXTRACTED_BYTES,
+          f"OpenAI plugin ZIP exceeds {PLUGIN_EXTRACTED_BYTES} extracted bytes in total")
+
+
+def check_plugin_zip(path):
+    check(path.stat().st_size <= PLUGIN_ZIP_BYTES,
+          f"{path.name} exceeds the OpenAI limit of {PLUGIN_ZIP_BYTES} compressed bytes")
+
+
+def check_release_asset(path):
+    check(path.stat().st_size < GITHUB_ASSET_BYTES,
+          f"GitHub release asset {path.name} must be smaller than {GITHUB_ASSET_BYTES} bytes")
 
 
 def write_zip(path, files):
@@ -82,30 +141,43 @@ def write_zip(path, files):
 
 
 def package():
-    files = {}
+    skill_paths = {}
     for name in git("ls-files", "-z", "--", str(SKILL)).split("\0"):
         if name:
             path = Path(name)
             check(path.is_file() and not path.is_symlink(), f"Unexpected path {name}")
-            files[name] = path.read_bytes()
-    check(files["ai-project-setup/LICENSE"] == Path("LICENSE").read_bytes(), "License mismatch")
-    check(all(json_file(p)["version"] == version() for p in (CLAUDE, PLUGIN)), "Manifest version drift")
+            skill_paths[name] = path
+    extras = {name: Path(name) for name in ("README.md", "LICENSE", "PRIVACY.md")}
+    extras.update({"plugin.json": PLUGIN, "assets/icon.svg": Path(".github/icon.svg")})
+    check_plugin_contents({**{"skills/" + name: path for name, path in skill_paths.items()}, **extras})
+    files = {name: path.read_bytes() for name, path in skill_paths.items()}
+    check_skill_instructions(files[ENTRY.as_posix()])
+    plugin_extras = {name: path.read_bytes() for name, path in extras.items()}
+    for name, data in {**files, "README.md": plugin_extras["README.md"]}.items():
+        if name.endswith((".md", ".md.tmpl")):
+            warn_single_read(name, data)
+    check(files["ai-project-setup/LICENSE"] == plugin_extras["LICENSE"], "License mismatch")
+    current_version = version()
+    check(all(json_file(p)["version"] == current_version for p in (CLAUDE, PLUGIN)), "Manifest version drift")
     write_zip(ARCHIVE, files)
     plugin = {"skills/" + name: data for name, data in files.items()}
-    for name in ("README.md", "LICENSE", "PRIVACY.md"):
-        plugin[name] = Path(name).read_bytes()
-    plugin["plugin.json"] = PLUGIN.read_bytes()
-    plugin["assets/icon.svg"] = Path(".github/icon.svg").read_bytes()
-    write_zip(OUT / "ai-project-setup-plugin.zip", plugin)
-    with zipfile.ZipFile(OUT / "ai-project-setup-plugin.zip") as zipped:
-        check(json.loads(zipped.read("plugin.json"))["version"] == version(), "Plugin version mismatch")
+    plugin.update(plugin_extras)
+    plugin_zip = OUT / "ai-project-setup-plugin.zip"
+    write_zip(plugin_zip, plugin)
+    check_plugin_zip(plugin_zip)
+    with zipfile.ZipFile(plugin_zip) as zipped:
+        check(json.loads(zipped.read("plugin.json"))["version"] == current_version, "Plugin version mismatch")
         for key in ("composerIcon", "logo"):
             name = json_file(PLUGIN)["extensions"]["com.openai"]["interface"][key]
             check(name.removeprefix("./") in zipped.namelist(), "Missing plugin image")
     # Retain versioned downloads for existing consumers without rebuilding the package.
-    (OUT / f"ai-project-setup-v{version()}.zip").write_bytes(ARCHIVE.read_bytes())
-    (OUT / "SHA256SUMS").write_text("".join(
-        f"{digest(path)}  {path.name}\n" for path in sorted(OUT.glob("*.zip"))), encoding="utf-8")
+    shutil.copyfile(ARCHIVE, OUT / f"ai-project-setup-v{current_version}.zip")
+    assets = sorted(OUT.glob("*.zip"))
+    for path in assets:
+        check_release_asset(path)
+    sums = OUT / "SHA256SUMS"
+    sums.write_text("".join(f"{file_sha256(path)}  {path.name}\n" for path in assets), encoding="utf-8")
+    check_release_asset(sums)
 
 
 def prepare(level, rollback, target=""):
@@ -148,7 +220,7 @@ def prepare(level, rollback, target=""):
     notes = (entry + f"\n\n[Installation](https://github.com/{REPO}/blob/{tag}/README.md#quick-install)"
              f" · [Skill ZIP](https://github.com/{REPO}/releases/download/{tag}/ai-project-setup.zip)"
              f"\n\nThe plugin ZIP is for a separate plugin submission. Use the skill ZIP for manual installation."
-             f"\n\nSkill ZIP SHA-256: `{digest(ARCHIVE)}`\n")
+             f"\n\nSkill ZIP SHA-256: `{file_sha256(ARCHIVE)}`\n")
     (OUT / "notes.md").write_text(notes, encoding="utf-8")
     # A rerun on the same dispatch SHA must resolve to the same commit, even after a partial push.
     stamp = str(int(git("show", "-s", "--format=%ct", base)) + 1) + " +0000"
@@ -161,19 +233,21 @@ def prepare(level, rollback, target=""):
     git("update-ref", "refs/heads/release-candidate", sha)
     git("bundle", "create", str(BUNDLE), "refs/heads/release-candidate", "^" + base)
     with open(os.environ.get("GITHUB_OUTPUT", os.devnull), "a", encoding="utf-8") as output:
-        for key, value in (("tag", tag), ("sha", sha), ("digest", digest(OUT / "SHA256SUMS"))):
+        for key, value in (("tag", tag), ("sha", sha), ("digest", file_sha256(OUT / "SHA256SUMS"))):
             print(f"{key}={value}", file=output)
-    print(tag, sha, digest(ARCHIVE))
+    print(tag, sha, file_sha256(ARCHIVE))
 
 
 def verify():
     sha = os.environ["CANDIDATE_SHA"]
     check(re.fullmatch("[a-f0-9]{40}", sha), "Invalid candidate commit")
     sums = OUT / "SHA256SUMS"
-    check(digest(sums) == os.environ["SUMS_SHA"], "Artifact checksums changed")
+    check_release_asset(sums)
+    check(file_sha256(sums) == os.environ["SUMS_SHA"], "Artifact checksums changed")
     for line in sums.read_text(encoding="utf-8").splitlines():
         expected, name = line.split("  ")
-        check(digest(OUT / name) == expected, f"Unexpected contents for {name}")
+        check_release_asset(OUT / name)
+        check(file_sha256(OUT / name) == expected, f"Unexpected contents for {name}")
     git("fetch", "--no-tags", str(BUNDLE), "refs/heads/release-candidate")
     check(git("rev-parse", "FETCH_HEAD") == sha and git("rev-parse", sha + "^") == git("rev-parse", "HEAD"),
           "Unexpected release candidate or parent")
@@ -226,12 +300,12 @@ def publish():
     check(not current["isPrerelease"], "Refusing to modify a pre-release")
     files = [OUT / name.split("  ")[1] for name in (OUT / "SHA256SUMS").read_text().splitlines()]
     files.append(OUT / "SHA256SUMS")
-    expected = {p.name: "sha256:" + digest(p) for p in files}
+    expected = {p.name: "sha256:" + file_sha256(p) for p in files}
     check(all(a["name"] in expected for a in current["assets"]), "Unexpected draft asset")
     for path in files:
         found = next((a for a in current["assets"] if a["name"] == path.name), None)
         if found:
-            check(found["digest"] == "sha256:" + digest(path), f"Conflicting release asset {path.name}")
+            check(found["digest"] == expected[path.name], f"Conflicting release asset {path.name}")
             print("Reusing", path.name)
         else:
             check(current["isDraft"], "Published release is missing an asset. Inspect before changing it.")

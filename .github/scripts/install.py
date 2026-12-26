@@ -23,6 +23,7 @@ RELEASE_URL = f"https://github.com/{REPO}/releases/latest/download/{SKILL}.zip"
 NPX_PACKAGE = "skills@1.12.2"
 PROJECT_INSTALL = Path(".agents", "skills", SKILL)
 SMOKE_GOAL = "Verify the installed skill."
+TRANSFER_CHUNK = 1024 * 1024
 ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 
 
@@ -92,13 +93,15 @@ def files_in(root):
 
 
 def skill_header(data):
-    opening, header, body = data.partition(b"\n---\n")
-    if not opening.startswith(b"---\n") or not header:
+    newline = b"\r\n" if data.startswith(b"---\r\n") else b"\n"
+    marker = b"---" + newline
+    opening, delimiter, body = data.partition(newline + marker)
+    if not opening.startswith(marker) or not delimiter:
         raise ValueError("SKILL.md has invalid front matter delimiters")
 
     fields = {}
     section = None
-    for line in opening[4:].decode("utf-8").splitlines():
+    for line in opening[len(marker):].decode("utf-8").splitlines():
         if not line.strip():
             continue
         key, separator, value = line.strip().partition(":")
@@ -166,6 +169,33 @@ def smoke_test(installed, project, env):
         raise ValueError("context did not include the scaffolded project and handoff")
 
 
+def file_sha256(path):
+    checksum = hashlib.sha256()
+    with path.open("rb") as source:
+        for chunk in iter(lambda: source.read(TRANSFER_CHUNK), b""):
+            checksum.update(chunk)
+    return checksum.hexdigest()
+
+
+def download_verified(candidate, destination):
+    size = candidate.stat().st_size
+    expected = file_sha256(candidate)
+    checksum = hashlib.sha256()
+    remaining = size
+    with urlopen(RELEASE_URL, timeout=45) as response, destination.open("wb") as archive:
+        while remaining:
+            chunk = response.read(min(remaining, TRANSFER_CHUNK))
+            if not chunk:
+                raise ValueError(f"latest GitHub ZIP is smaller than the {size}-byte tested ZIP")
+            archive.write(chunk)
+            checksum.update(chunk)
+            remaining -= len(chunk)
+        if response.read(1):
+            raise ValueError(f"latest GitHub ZIP is larger than the {size}-byte tested ZIP")
+        if checksum.hexdigest() != expected:
+            raise ValueError("latest GitHub ZIP digest differs from the tested ZIP")
+
+
 def verify_channel(channel, root, source, tested_zip, installer, expected, public):
     if channel == "codex" and not public:
         print("codex deferred: the upstream installer requires a GitHub repository", file=sys.stderr)
@@ -180,11 +210,7 @@ def verify_channel(channel, root, source, tested_zip, installer, expected, publi
         archive = tested_zip
         if public:
             archive = root / f"{SKILL}.zip"
-            with urlopen(RELEASE_URL, timeout=45) as response:
-                download = response.read(10 * 1024 * 1024 + 1)
-            if hashlib.sha256(download).digest() != hashlib.sha256(tested_zip.read_bytes()).digest():
-                raise ValueError("latest GitHub ZIP digest differs from the tested ZIP")
-            archive.write_bytes(download)
+            download_verified(tested_zip, archive)
         installed = extract_skill(archive, project)
     elif channel == "npx":
         command(

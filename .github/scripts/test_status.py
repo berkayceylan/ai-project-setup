@@ -1,7 +1,11 @@
 """Offline tests for directory reports. Never send install events."""
 
+from io import BytesIO
 import json
+import os
+from pathlib import Path
 import subprocess
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
@@ -9,6 +13,26 @@ import status
 
 
 class DirectoryTests(unittest.TestCase):
+    @patch.object(status, "STATUS_RESPONSE_BYTES", 4)
+    def test_fetch_detects_overflow_before_decoding(self):
+        with patch.object(status, "urlopen", return_value=BytesIO("éé".encode("utf-8"))):
+            self.assertEqual(status.fetch(status.SKILLS), "éé")
+        with patch.object(status, "urlopen", return_value=BytesIO(b"abcd\xff")):
+            with self.assertRaisesRegex(status.ResponseTooLarge, "response exceeds 4 bytes"):
+                status.fetch(status.SKILLS)
+
+    def test_index_report_identifies_response_overflow(self):
+        link = status.SKILLS
+        probe = lambda tag: status.fetch(link)
+        with TemporaryDirectory() as directory:
+            result = Path(directory) / "summary.md"
+            with patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(result), "RELEASE_TAG": "v1.0.0"}), \
+                    patch.object(status, "CHECKS", {"Example": (link, probe)}), \
+                    patch.object(status, "STATUS_RESPONSE_BYTES", 4), patch.object(status.time, "sleep"), \
+                    patch.object(status, "urlopen", side_effect=[BytesIO(b"abcde"), BytesIO(b"abcde")]):
+                status.indexes(followup=True)
+            self.assertIn("unverified (response exceeds 4 bytes)", result.read_text(encoding="utf-8"))
+
     def test_incomplete_search_is_not_a_negative_result(self):
         response = {"items": [], "incomplete_results": True}
         with patch.object(status, "gh_query", side_effect=[[], response]):
