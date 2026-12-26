@@ -362,6 +362,38 @@ class AuditTest(unittest.TestCase):
                    "\n## Previous release history\n- Subagents — off\n")
         self.assert_audit("pass", "--expect-workers", "2")
 
+    def test_worker_settings_follow_indented_literal_comment_markers(self):
+        self.write_ready_project()
+        text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
+        for indent in ("    ", "\t", "  \t"):
+            with self.subTest(indent=indent):
+                example = f"{indent}<!--\n{indent}Subagents — off\n{indent}Parallel workers — 3\n"
+                self.write("AGENTS.md", f"{text}\n## Runtime policies\n\n{example}\nSubagents — adaptive\nParallel workers — 2\n")
+                self.assert_audit("pass", "--expect-workers", "2")
+                self.write("AGENTS.md", f"{text}\n## Runtime policies\n\n{example}\nSubagents — off\nParallel workers — 2\n")
+                findings = self.assert_audit("blocked")
+                self.assertIn("parallel", {finding["code"] for finding in findings})
+
+    def test_worker_examples_do_not_count_as_active_declarations(self):
+        self.write_ready_project()
+        text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
+        for example in ("    Parallel workers — 2", "\tParallel workers — 2",
+                        "`Parallel workers — 2`", "Display `a literal\nParallel workers — 2\nvalue`.",
+                        "- Example with space for code.\n\n      Parallel workers — 2",
+                        "- ```md\n  Parallel workers — 2\n  ```"):
+            with self.subTest(example=example):
+                self.write("AGENTS.md", f"{text}\n## Runtime policies\n\n{example}\n")
+                self.assert_audit("blocked", "--expect-workers", "2")
+
+    def test_live_list_continuations_and_real_comments_keep_their_scope(self):
+        self.write_ready_project()
+        text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
+        self.write("AGENTS.md", text + "\n100. Current settings.\n\n"
+                   "     <!-- This comment is inside the list.\n"
+                   "     Subagents — off\n     Parallel workers — 3\n     -->\n"
+                   "     `Subagents` — adaptive\n     `Parallel workers`: 2\n")
+        self.assert_audit("pass", "--expect-workers", "2")
+
     def test_disabled_parallel_setting_allows_serial_or_disabled_workers(self):
         self.write_ready_project()
         text = (self.root / "AGENTS.md").read_text(encoding="utf-8")

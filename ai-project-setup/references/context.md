@@ -35,7 +35,7 @@ python3 "$SKILL_DIR/scripts/context.py" "$PROJECT_ROOT" --task delegate --budget
 
 Use `resume` for current state, `plan` for project locations and decisions, `tools` for access checks and `delegate` for work boundaries. Give each worker its scope, constraints, inputs, acceptance check and relevant excerpts. Avoid copying chat history or entire tool logs.
 
-Use explicit headings such as `Archive`, `History` or `Historical notes` for old entries. The reader skips their nested sections too. A feature heading such as `Search history` stays active. Put literal HTML comment markers in backticks or fenced code when writing constraints or release notes.
+Use explicit headings such as `Archive`, `History` or `Historical notes` for old entries. The reader skips their nested sections too. A feature heading such as `Search history` stays active. Put literal HTML comment markers in backticks or a code block. For indented code, leave a blank line and indent four columns beyond the surrounding list or paragraph. Tabs advance to the next four-column stop. The [Markdown reader](../scripts/markdown_records.py) keeps these examples in extracts and checks for active text outside code blocks and comments.
 
 When active records exceed the useful budget, extract completed milestones into dated Markdown under `docs/ai/archive/`. Preserve evidence, fix relative links and link the archive from its former location. Verify the copy before removing completed entries from active records. Keep open blockers and current decisions accessible. Split growing reference topics by task and link them from the project map. Before compaction, session end or a model switch, persist the next action and pending checks.
 

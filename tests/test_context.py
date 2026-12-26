@@ -125,6 +125,50 @@ class ContextTest(unittest.TestCase):
         self.assertIn("Fix CSV.", output)
         self.assertNotIn("No active unreleased", output)
 
+    def test_indented_literals_keep_the_later_approval_and_unreleased_fix(self):
+        self.put("HANDOFF.md", (SCRIPT.parents[1] / "assets/HANDOFF.md.tmpl").read_text(encoding="utf-8"))
+        for indent in ("    ", "\t", "  \t"):
+            with self.subTest(indent=indent):
+                example = f"{indent}<!--\n{indent}## Archive\n"
+                self.put("PROJECT.md", f"{example}\n## Shared constraints\n\n{example}\n"
+                         "- Ask the owner before changing the CSV schema.\n")
+                self.put("WORK.md", f"{example}\n## Unreleased\n\n{example}\n"
+                         "- Fixed CSV import.\n## Archive\n- Retired entry.\n")
+                resume = self.run_context("--strict")
+                self.assertIn("Ask the owner before changing the CSV schema.", resume)
+                self.assertIn(example.rstrip(), resume)
+                release = self.run_context("--task", "release")
+                self.assertIn("Fixed CSV import.", release)
+                self.assertNotIn("Retired entry.", release)
+
+    def test_list_indentation_distinguishes_comments_code_and_continuations(self):
+        self.put("WORK.md", "## Unreleased\n"
+                 "- Include our examples.\n\n"
+                 "      <!--\n      ## Archive\n\n"
+                 "    Extra list detail.\n\n"
+                 "    <!-- Real list comment\n    Hidden list detail.\n    -->\n"
+                 "    Continue from the visible list text.\n"
+                 "- Keep the literal `marker\n    <!--` in a wrapped span.\n"
+                 "- Then fix the CSV importer.\n")
+        output = self.run_context("--task", "release")
+        for visible in ("Extra list detail.", "Continue from the visible list text.",
+                        "<!--` in a wrapped span.", "Then fix the CSV importer."):
+            self.assertIn(visible, output)
+        self.assertNotIn("Hidden list detail.", output)
+
+    def test_fence_markers_in_prose_or_hidden_sections_do_not_open_examples(self):
+        self.put("WORK.md", "## Unreleased\n"
+                 "``` rendered as text because its info has a ` tick\n"
+                 "- Fixed CSV import.\n"
+                 "<!-- This is a real comment\n~~~\n## Archive\n- Hidden release entry.\n-->\n"
+                 "### Search history\n- Fine-tuned the search filter.\n")
+        for task in ("release", "delegate"):
+            with self.subTest(task=task):
+                output = self.run_context("--task", task)
+                self.assertIn("Fixed CSV import.", output)
+                self.assertIn("Fine-tuned the search filter.", output)
+                self.assertNotIn("Hidden release entry.", output)
+
     def test_strict_resume_keeps_literals_and_approval_after_real_comments(self):
         self.put("HANDOFF.md", (SCRIPT.parents[1] / "assets/HANDOFF.md.tmpl").read_text(
             encoding="utf-8").replace("Review the project map", "Check existing columns"))
@@ -384,7 +428,8 @@ class ContextTest(unittest.TestCase):
         self.assertNotIn("External directory sentinel.", output)
 
     def test_strict_resume_rejects_empty_and_example_only_policies(self):
-        for text in ("<!-- review needed -->", "### Empty", "```\nExample\n```"):
+        for text in ("<!-- review needed -->", "### Empty", "```\nExample\n```",
+                     "    Example\n    <!--", "\tExample\n\t<!--"):
             self.put("PROJECT.md", f"## Shared constraints\n{text}\n## Authority\nDo not release.")
             self.strict_error("PROJECT.md")
 

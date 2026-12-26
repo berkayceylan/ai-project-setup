@@ -14,7 +14,8 @@ if __name__ == "__main__":
     sys.dont_write_bytecode = True
 
 from portable import configure_output, linked
-from context import markdown_blocks, policy_prose, positive_words, read_record, strict_resume
+from context import positive_words, read_record, strict_resume
+from markdown_records import archive_lines, scan_lines
 from handoff import parse
 from profiles import inspect_project
 from settings import unique
@@ -24,9 +25,12 @@ RECORDS = ("PROJECT.md", "WORK.md", "TOOLS.md", "HANDOFF.md")
 POLICY = re.compile(
     r"^(?:[-*] )?(Owner conversation|Project language|Permitted external routes|"
     r"Browser preference|Git worktrees|Cost mode|Integration mode|Project profiles)"
-    r"\s*(?:—|:)\s*(.+)$", re.I | re.M)
+    r"[ \t]*(?:—|:)[ \t]*(.+)$", re.I | re.M)
 WORKER_POLICY = re.compile(
-    r"^ {0,3}(?:#{1,6}\s+|[-*+]\s+)?[*_`]*(subagents|parallel workers)[*_`]*\s*(?:—|:)\s*(.*)$",
+    r"^ {0,3}(?:#{1,6}[ \t]+|(?:[-*+]|[0-9]{1,9}[.)])[ \t]+)?"
+    r"[*_]*(?P<ticks>`+)?(?P<label>subagents|parallel workers)"
+    r"(?:(?(ticks)(?P=ticks))[*_]*[ \t]*(?:—|:)"
+    r"|[ \t]*(?:—|:)(?(ticks)(?P=ticks)))[ \t]*(?P<value>.*)$",
     re.I,
 )
 LINK = re.compile(r"\]\((?:<([^>]+)>|([^\s)]+))(?:\s+[\"'][^\n]*?[\"'])?\)")
@@ -37,13 +41,20 @@ def normalized(text):
     return text.strip(" *`").casefold()
 
 
+def active_policy_lines(text):
+    for line, in_archive, _ in archive_lines(scan_lines(text)):
+        yield "" if in_archive else line.policy
+
+
 def worker_declarations(prose):
     """Read both worker policy labels outside archived sections."""
-    blocks, _ = markdown_blocks(prose)
-    for block in blocks:
-        for line in block.splitlines():
-            if match := WORKER_POLICY.match(line):
-                yield match[1], match[2].rstrip("# ").strip("_ ")
+    return worker_fields(active_policy_lines(prose))
+
+
+def worker_fields(lines):
+    for line in lines:
+        if match := WORKER_POLICY.match(line):
+            yield match["label"], match["value"].rstrip("# ").strip("_ ")
 
 
 def probes(path):
@@ -194,8 +205,9 @@ def assess(root, max_age, observations, host=None, autoload="unknown",
             continue
         docs[name] = text
         # The semantic pass handles other Markdown dialects and prose policies.
-        prose = policy_prose(text)
-        for label, value in (*POLICY.findall(prose), *worker_declarations(prose)):
+        lines = list(active_policy_lines(text))
+        prose = "\n".join(lines)
+        for label, value in (*POLICY.findall(prose), *worker_fields(lines)):
             key = label.casefold()
             val = normalized(value)
             if key in worker_policy:

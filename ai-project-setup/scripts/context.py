@@ -4,13 +4,16 @@
 import argparse
 import json
 from pathlib import Path
-import re
 import sys
 
 # A project-local installation must not dirty its own working tree.
 if __name__ == "__main__":
     sys.dont_write_bytecode = True
 
+from markdown_records import (
+    ARCHIVE, FENCE, HEADING, INLINE_TOKEN, LIST_ITEM, archive_heading, archive_lines,
+    inline_prose, scan_lines,
+)
 from portable import configure_output, linked
 from settings import DEFAULTS, read_settings, selected_path
 import decisions
@@ -25,18 +28,6 @@ ROUTES = {
     "delegate": ("WORK.md", "PROJECT.md"),
     "release": ("WORK.md",),
 }
-HEADING = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.+?)\s*$")
-FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
-# Match complete backtick runs of equal length before considering an HTML opener.
-INLINE_TOKEN = re.compile(r"\\.|(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)|<!--", re.DOTALL)
-LIST_ITEM = re.compile(r"^ {0,3}(?:[-*+]|\d+[.)])\s+")
-# A feature can mention history or an archive in its title.
-ARCHIVE = re.compile(
-    r"(?:(?:previous|past|old)\s+)?(?:(?:project|release|revision|version)\s+)?"
-    r"(?:(?:archived|historical)\b|(?:archives?|history|change\s*log)"
-    r"(?=$|\s*(?:[:(—–-]|v?\d)|\s+(?:of|notes|entries|records)\b))",
-    re.IGNORECASE,
-)
 
 
 def read_record(root, name):
@@ -54,51 +45,32 @@ def read_record(root, name):
     return resolved.read_text(encoding="utf-8")
 
 
-def archive_heading(label):
-    return ARCHIVE.match(label.rstrip("# \t").strip(" *_`\t"))
-
-
 def markdown_blocks(text):
     """Keep contiguous Markdown intact and skip archive heading trees."""
+    return selected_blocks(scan_lines(text))
+
+
+def selected_blocks(lines):
     blocks = []
     pending = []
     block = []
-    archive_level = None
     archived = 0
-    fence = None
 
-    for line in text.splitlines():
-        if fence:
-            if archive_level is None:
-                block.append(line)
-            end = FENCE.match(line)
-            if end and end[1].startswith(fence) and not end[2].strip():
-                fence = None
-            continue
-        heading = HEADING.match(line)
-        if heading:
-            if archive_level is not None and len(heading[1]) > archive_level:
-                continue
-            archive_level = None
+    for line, in_archive, starts_archive in archive_lines(lines):
+        if line.heading and (not in_archive or starts_archive):
             if block:
                 blocks.append("\n".join(pending + block))
                 pending, block = [], []
-            if archive_heading(heading[2]):
-                archive_level = len(heading[1])
+            if starts_archive:
                 archived += 1
             else:
-                pending.extend((line, ""))
-            continue
-        start = FENCE.match(line)
-        if start:
-            fence = start[1]
-        if archive_level is not None:
-            continue
-        if line.strip():
-            block.append(line)
-        elif block:
-            blocks.append("\n".join(pending + block))
-            pending, block = [], []
+                pending.extend((line.text, ""))
+        elif not in_archive:
+            if line.example or line.text.strip():
+                block.append(line.text)
+            elif block:
+                blocks.append("\n".join(pending + block))
+                pending, block = [], []
     if pending or block:
         blocks.append("\n".join(pending + block).rstrip())
     return blocks, archived
@@ -106,85 +78,53 @@ def markdown_blocks(text):
 
 def project_sections(root):
     """Reserve shared policy before spending words on optional records."""
+    shared, other = project_lines(root)
+    return [line.text for line in shared], None if other is None else join_lines(other)
+
+
+def project_lines(root):
     try:
         content = read_record(root, "PROJECT.md")
     except FileNotFoundError:
         return [], None
-    return active_sections(content, {"shared constraints", "project choices"})
-
-
-def inline_blocks(content):
-    """Allow wrapped code spans within prose, without pairing ticks across Markdown blocks."""
-    if "<!--" not in content or "`" not in content:
-        yield from content.splitlines()
-        return
-    paragraph = []
-    for line in content.splitlines():
-        separate = not line.strip() or HEADING.match(line) or FENCE.match(line)
-        if paragraph and (separate or LIST_ITEM.match(line)):
-            yield "\n".join(paragraph)
-            paragraph.clear()
-        if separate:
-            yield line
-        else:
-            paragraph.append(line)
-    if paragraph:
-        yield "\n".join(paragraph)
+    return section_lines(scan_lines(content), {"shared constraints", "project choices"})
 
 
 def strip_comments(text, comment):
     """Keep code verbatim and preserve line boundaries across hidden comments."""
-    parts = []
-    pos = 0
-    while True:
-        if comment:
-            end = text.find("-->", pos)
-            parts.append("\n" * text.count("\n", pos, end if end >= 0 else len(text)))
-            if end < 0:
-                return "".join(parts), True
-            pos = end + 3
-        opener = next((m for m in INLINE_TOKEN.finditer(text, pos) if m[0] == "<!--"), None)
-        if opener is None:
-            return "".join(parts) + text[pos:], False
-        parts.append(text[pos:opener.start()])
-        pos = opener.end()
-        comment = True
+    visible, _, comment = inline_prose(text, comment)
+    return visible, comment
 
 
 def visible_lines(content):
     """Ignore comments in prose and preserve literal comment markers inside code."""
-    fence = None
-    comment = False
-    for block in inline_blocks(content):
-        if comment or ("<!--" in block and not fence and not FENCE.match(block)):
-            block, comment = strip_comments(block, comment)
-        marker = FENCE.match(block)
-        example = bool(fence or marker)
-        if fence:
-            if marker and marker[1].startswith(fence) and not marker[2].strip():
-                fence = None
-        elif marker:
-            fence = marker[1]
-        for line in block.split("\n"):
-            yield line, example
+    for line in scan_lines(content):
+        yield line.text, line.example
 
 
 def active_sections(content, titles):
     """Select complete level-two sections outside archives and examples."""
+    shared, regular = section_lines(scan_lines(content), titles)
+    return [line.text for line in shared], join_lines(regular)
+
+
+def section_lines(lines, titles):
     regular, shared = [], []
-    archive = None
     protect = False
-    for line, example in visible_lines(content):
-        if not example and HEADING.match(line):
-            marks, label = HEADING.match(line).groups()
-            level = len(marks)
-            if archive is None or level <= archive:
-                archive = level if archive_heading(label) else None
-            if level <= 2:
-                protect = (level == 2 and archive is None and
-                           label.casefold().rstrip("# ").strip() in titles)
-        (shared if protect and archive is None else regular).append(line)
-    return shared, "\n".join(regular)
+    for line, in_archive, _ in archive_lines(lines):
+        if line.heading and len(line.heading[1]) <= 2:
+            protect = (len(line.heading[1]) == 2 and not in_archive and
+                       line.heading[2].casefold().rstrip("# ").strip() in titles)
+        (shared if protect and not in_archive else regular).append(line)
+    return shared, regular
+
+
+def join_lines(lines):
+    return "\n".join(line.text for line in lines)
+
+
+def has_policy(lines):
+    return any(line.policy.strip() and not line.heading for line in lines)
 
 
 def reserve(shared, budget):
@@ -197,8 +137,8 @@ def reserve(shared, budget):
 
 
 def policy_prose(text):
-    """Omit commented and fenced examples from affirmative policy checks."""
-    return "\n".join(line for line, example in visible_lines(text) if not example)
+    """Mask commented and literal examples while retaining source line numbers."""
+    return "\n".join(line.policy for line in scan_lines(text))
 
 
 def strict_resume(root, budget):
@@ -206,15 +146,14 @@ def strict_resume(root, budget):
     from handoff import parse
 
     try:
-        shared, other = project_sections(root)
-        if not any(line.strip() for line in shared + (other or "").splitlines()):
+        shared, other = project_lines(root)
+        if not any(line.text.strip() for line in shared + (other or [])):
             raise ValueError
     except (OSError, ValueError):
         raise ValueError("inspect docs/ai/PROJECT.md for missing or unreadable policy before resuming") from None
-    visible = policy_prose("\n".join(shared))
-    if not any(line.strip() and not HEADING.match(line) for line in visible.splitlines()):
+    if not has_policy(shared):
         raise ValueError("inspect docs/ai/PROJECT.md for project choices or shared constraints before resuming")
-    body, remaining = reserve(shared, budget)
+    body, remaining = reserve([line.text for line in shared], budget)
     try:
         text = read_record(root, "HANDOFF.md")
         parse(text)
@@ -232,15 +171,14 @@ def extract(root, task, budget):
     notes = []
     records = list(ROUTES[task])
     try:
-        shared, project = project_sections(root)
+        shared, project = project_lines(root)
     except (OSError, ValueError) as error:
         notes.append(f"Cannot read shared constraints ({error}). Inspect PROJECT.md before acting.")
         shared, project = [], None
         records = [name for name in records if name != "PROJECT.md"]
-    body, remaining = reserve(shared, budget)
+    body, remaining = reserve([line.text for line in shared], budget)
     if task == "release":
-        visible = policy_prose("\n".join(shared))
-        if not any(line.strip() and not HEADING.match(line) for line in visible.splitlines()):
+        if not has_policy(shared):
             notes.append("Inspect missing project policy in PROJECT.md before preparing a release.")
         notes.append("Verify coverage against the previous release, current behavior and saved notes.")
     for name in records:
@@ -248,11 +186,11 @@ def extract(root, task, budget):
             if name == "PROJECT.md":
                 if project is None:
                     raise FileNotFoundError
-                content = project
-                if shared and not content.strip():
+                lines = project
+                if shared and not any(line.text.strip() for line in lines):
                     continue
             else:
-                content = read_record(root, name)
+                lines = list(scan_lines(read_record(root, name)))
         except FileNotFoundError:
             notes.append(f"`docs/ai/{name}` is missing.")
             if task == "resume" and name == "HANDOFF.md":
@@ -266,16 +204,14 @@ def extract(root, task, budget):
             continue
 
         if task == "release":
-            lines, _ = active_sections(content, {"unreleased", "unreleased changes"})
-            content = "\n".join(lines)
-            visible = policy_prose(content)
-            if not any(line.strip() and not HEADING.match(line) for line in visible.splitlines()):
+            lines, _ = section_lines(lines, {"unreleased", "unreleased changes"})
+            if not has_policy(lines):
                 notes.append("No active unreleased entries in WORK.md. Inspect the authorized change history.")
                 continue
-        blocks, archived = markdown_blocks(content)
+        blocks, archived = selected_blocks(lines)
         if archived:
             notes.append(f"`docs/ai/{name}` omitted {archived} history/archive section(s).")
-        if not content.strip():
+        if not any(line.text.strip() for line in lines):
             notes.append(f"`docs/ai/{name}` is empty.")
         selected = []
         for block in blocks:
