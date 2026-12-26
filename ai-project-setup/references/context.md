@@ -73,3 +73,15 @@ python3 "$SKILL_DIR/scripts/context.py" "$PROJECT_ROOT" --focus packaging --role
 ```
 
 The index routes reads to matching tasks. Source records still determine which decisions and checks apply. The reader checks file identity, size and timestamps across the inventory. Missing, damaged or stale caches fall back to a scan. Generate a fresh file after changes. Use a full scan for an integrity audit or on storage with unreliable timestamps. No project needs an index to resume.
+
+## Targeted checks and release notes
+
+For ongoing CLI work, keep these rules in the existing project entry point when authorized.
+
+> Start with the entry point and nearest checks. Test requested variants, errors and existing callers together. Reuse current evidence. Expand on failure, shared changes or project requirements. For release notes, compare user-visible changes and fixes since the last release against the saved entry. Flag gaps.
+
+Read related symbols and their test fixtures in one pass. Check realistic invocations, including output, status and a negative case. Prefer the configured suite's concise mode when permitted. Preserve required commands and rerun after changes. Open the full failure before guessing at a fix. Avoid duplicating an already current small test run merely to print a different summary.
+
+When preparing a release, start from the last published boundary. If the project tracks user-visible deltas in `docs/ai/WORK.md`, use a level-two `Unreleased` or `Unreleased changes` heading. At normal handoffs keep brief entries for changes, compatibility and fixes since that boundary. Reuse an existing canonical changelog where available. Do not duplicate it or add a new per-turn log.
+
+`context.py ROOT --task release` reads the matching active sections and shared project policy. It never runs project commands. Expand omissions at the source. Confirm coverage against the applicable history, examples and current behavior, including fixes outside the command's help output. Check version identifiers together. Compare the saved release entry with that inventory. Disclose missing evidence.

@@ -23,6 +23,7 @@ ROUTES = {
     "plan": ("PROJECT.md", "WORK.md"),
     "tools": ("TOOLS.md",),
     "delegate": ("WORK.md", "PROJECT.md"),
+    "release": ("WORK.md",),
 }
 HEADING = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.+?)\s*$")
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
@@ -99,6 +100,11 @@ def project_sections(root):
         content = read_record(root, "PROJECT.md")
     except FileNotFoundError:
         return [], None
+    return active_sections(content, {"shared constraints", "project choices"})
+
+
+def active_sections(content, titles):
+    """Select complete level-two sections outside archives and examples."""
     regular, shared = [], []
     fence = archive = None
     protect = comment = False
@@ -128,7 +134,7 @@ def project_sections(root):
                 archive = level if ARCHIVE.search(label) else None
             if level <= 2:
                 protect = (level == 2 and archive is None and
-                           label.casefold().rstrip("# ").strip() in {"shared constraints", "project choices"})
+                           label.casefold().rstrip("# ").strip() in titles)
         (shared if protect and archive is None else regular).append(line)
     return shared, "\n".join(regular)
 
@@ -196,6 +202,10 @@ def extract(root, task, budget):
         shared, project = [], None
         records = [name for name in records if name != "PROJECT.md"]
     body, remaining = reserve(shared, budget)
+    if task == "release":
+        if project is None:
+            notes.append("Inspect missing project policy before preparing a release.")
+        notes.append("Verify coverage against the previous release, current behavior and saved notes.")
     for name in records:
         try:
             if name == "PROJECT.md":
@@ -218,6 +228,13 @@ def extract(root, task, budget):
             notes.append(f"`docs/ai/{name}` omitted ({error}).")
             continue
 
+        if task == "release":
+            lines, _ = active_sections(content, {"unreleased", "unreleased changes"})
+            content = "\n".join(lines)
+            visible = policy_prose(content)
+            if not any(line.strip() and not HEADING.match(line) for line in visible.splitlines()):
+                notes.append("No active unreleased entries in WORK.md. Inspect the authorized change history.")
+                continue
         blocks, archived = markdown_blocks(content)
         if archived:
             notes.append(f"`docs/ai/{name}` omitted {archived} history/archive section(s).")
@@ -348,6 +365,8 @@ def main():
         parser.error("--environment requires --focus")
     if (args.cost or args.index) and args.focus is None:
         parser.error("--cost and --index require --focus")
+    if args.task == "release" and args.focus is not None:
+        parser.error("--task release cannot be combined with --focus")
     if args.role and args.focus is None:
         parser.error("--role requires --focus")
     try:

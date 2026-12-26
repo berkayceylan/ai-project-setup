@@ -79,6 +79,34 @@ class ContextTest(unittest.TestCase):
                          "Separate archive sentinel."):
             self.assertNotIn(excluded, output)
 
+    def test_release_limits_reads_and_preserves_constraints(self):
+        self.put("PROJECT.md", "## Shared constraints\nKeep offline.\n## Map\nOther data.")
+        self.put("WORK.md", "# Work\n## Queue\n" + "unrelated " * 900 +
+                 "\n## Unreleased changes\n- Better error messages.\n### Fixes\n- Preserve old calls.\n"
+                 "## Archive\n### Unreleased\nRetired work.\n## Next\nFuture work.")
+        output = self.run_context("--task", "release", "--budget", "45")
+        for text in ("Keep offline.", "Better error messages.", "Preserve old calls."):
+            self.assertIn(text, output)
+        for text in ("Other data.", "unrelated", "Retired work.", "Future work."):
+            self.assertNotIn(text, output)
+        self.assertIn("due to the word budget", self.run_context("--task", "release", "--budget", "6"))
+
+    def test_release_ignores_archives_and_examples(self):
+        self.put("WORK.md", "<!--\n## Unreleased\nFake.\n-->\n```\n## Unreleased\nExample.\n```\n"
+                 "# History\n## Unreleased\nRetired.")
+        output = self.run_context("--task", "release")
+        self.assertIn("No active unreleased entries", output)
+        self.assertIn("missing project policy", output)
+        for text in ("Fake.", "Example.", "Retired."):
+            self.assertNotIn(text, output)
+
+    def test_release_never_uses_missing_work_as_evidence(self):
+        result = self.run_context("--task", "release")
+        self.assertIn("WORK.md` is missing", result)
+        self.assertIn("Verify coverage", result)
+        self.put("WORK.md", "## Unreleased\nFix the shortcut.\n")
+        self.assertIn("Fix the shortcut.", self.run_context("--task", "release"))
+
     def test_missing_handoff_switches_resume_to_work(self):
         self.assertIn("0/600 words", self.run_context())
         self.put("WORK.md", "Continue this work.")
