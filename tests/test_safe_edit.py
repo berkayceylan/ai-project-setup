@@ -72,7 +72,8 @@ class SafeEditTests(unittest.TestCase):
 
     def test_create_once_and_refuse_escape(self):
         self.assertEqual(safe_edit.apply(self.root, "new.md", b"x", "new", sha(b"x")), "saved")
-        for path in ["new.md", "../outside", "/absolute", "D:relative", "a\\b", ".git/config", "a:stream"]:
+        for path in ["new.md", "../outside", "/absolute", "D:relative", "a\\b", ".git/config", "a:stream",
+                     "a?.md", "a*.md", "aux.txt", "a|b", "a<b"]:
             with self.subTest(path=path), self.assertRaises(ValueError):
                 safe_edit.apply(self.root, path, b"y", "new", sha(b"y"))
         self.assertEqual((self.root / "new.md").read_bytes(), b"x")

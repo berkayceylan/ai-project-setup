@@ -176,6 +176,18 @@ class RoutingTests(unittest.TestCase):
         self.route(models, "delegate", "second", author_family="a")
         self.route(models, "blocked", budget=10)
 
+    def test_request_cannot_widen_a_saved_worker_limit(self):
+        with tempfile.TemporaryDirectory() as root:
+            settings, task = (Path(root) / name for name in ("config.json", "task.json"))
+            for saved, requested in [(1, "auto"), (1, 3), (3, 1), ("off", 2), (3, "off")]:
+                settings.write_text(json.dumps({"parallel": saved}), encoding="utf-8")
+                task.write_text(json.dumps(dict(models=[model("x", 1)], review_required=True,
+                                                parallel=requested, active_workers=1)), encoding="utf-8")
+                result = run_cli([sys.executable, str(SCRIPT), str(task), "--settings", str(settings)],
+                                 text=True, capture_output=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(json.loads(result.stdout)["action"], "blocked")
+
     def test_settings_control_order_and_retry_cap(self):
         with tempfile.TemporaryDirectory() as root:
             settings, task = (Path(root) / name for name in ("config.json", "task.json"))

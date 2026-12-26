@@ -6,7 +6,7 @@ Use the current host inventory. Do simple calls directly when delegation would c
 python3 "$SKILL_DIR/scripts/route.py" "$REQUEST" --settings "$SETTINGS"
 ```
 
-With a current [capability inventory](fallbacks.md), add `--capabilities PATH` to apply host limits. Without one you must verify each control manually. The explicit file overrides `AI_PROJECT_SETTINGS`. Omit both to use built-in defaults. Explicit task choices override defaults, except that local `tools: offline` always blocks external routing even when a task requests online access. The example uses fictional worker IDs and illustrative values. Never infer prices or quota from them.
+With a current [capability inventory](fallbacks.md), add `--capabilities PATH` to apply host limits. Without one you must verify each control manually. The explicit file overrides `AI_PROJECT_SETTINGS`. Omit both to use built-in defaults. Explicit task choices override defaults within two limits. Local `tools: offline` always blocks external routing. A task may tighten a saved parallel limit. Relax that limit only by changing the authorized settings. The example uses fictional worker IDs and illustrative values. Never infer prices or quota from them.
 
 ```json
 {

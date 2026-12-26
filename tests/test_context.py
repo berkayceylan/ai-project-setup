@@ -100,12 +100,20 @@ class ContextTest(unittest.TestCase):
         for text in ("Fake.", "Example.", "Retired."):
             self.assertNotIn(text, output)
 
+    def test_comment_markers_in_fenced_examples_do_not_swallow_release_changes(self):
+        self.put("WORK.md", "## Unreleased\n```html\n<!--\n```\n- Fix CSV.\n")
+        output = self.run_context("--task", "release")
+        self.assertIn("Fix CSV.", output)
+        self.assertNotIn("No active unreleased", output)
+
     def test_release_never_uses_missing_work_as_evidence(self):
         result = self.run_context("--task", "release")
         self.assertIn("WORK.md` is missing", result)
         self.assertIn("Verify coverage", result)
         self.put("WORK.md", "## Unreleased\nFix the shortcut.\n")
         self.assertIn("Fix the shortcut.", self.run_context("--task", "release"))
+        self.put("PROJECT.md", "## Project choices\n<!-- sample -->\n```\nExample\n```")
+        self.assertIn("missing project policy", self.run_context("--task", "release"))
 
     def test_missing_handoff_switches_resume_to_work(self):
         self.assertIn("0/600 words", self.run_context())

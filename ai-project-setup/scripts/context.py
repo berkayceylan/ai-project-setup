@@ -103,11 +103,10 @@ def project_sections(root):
     return active_sections(content, {"shared constraints", "project choices"})
 
 
-def active_sections(content, titles):
-    """Select complete level-two sections outside archives and examples."""
-    regular, shared = [], []
-    fence = archive = None
-    protect = comment = False
+def visible_lines(content):
+    """Ignore comments in prose and preserve literal comment markers inside code."""
+    fence = None
+    comment = False
     for line in content.splitlines():
         if not fence and (comment or not FENCE.match(line)):
             # An example inside an HTML comment must never become an active policy.
@@ -121,13 +120,23 @@ def active_sections(content, titles):
                     visible += part
                     comment = bool(start)
             line = visible
+        example = bool(fence or FENCE.match(line))
         if fence:
             end = FENCE.match(line)
             if end and end[1].startswith(fence) and not end[2].strip():
                 fence = None
         elif FENCE.match(line):
             fence = FENCE.match(line)[1]
-        elif HEADING.match(line):
+        yield line, example
+
+
+def active_sections(content, titles):
+    """Select complete level-two sections outside archives and examples."""
+    regular, shared = [], []
+    archive = None
+    protect = False
+    for line, example in visible_lines(content):
+        if not example and HEADING.match(line):
             marks, label = HEADING.match(line).groups()
             level = len(marks)
             if archive is None or level <= archive:
@@ -150,19 +159,7 @@ def reserve(shared, budget):
 
 def policy_prose(text):
     """Omit commented and fenced examples from affirmative policy checks."""
-    text = re.sub(r"(?s)<!--.*?(?:-->|\Z)", "", text)
-    lines = []
-    fence = None
-    for line in text.splitlines():
-        marker = FENCE.match(line)
-        if fence:
-            if marker and marker[1].startswith(fence) and not marker[2].strip():
-                fence = None
-        elif marker:
-            fence = marker[1]
-        else:
-            lines.append(line)
-    return "\n".join(lines)
+    return "\n".join(line for line, example in visible_lines(text) if not example)
 
 
 def strict_resume(root, budget):
@@ -203,8 +200,9 @@ def extract(root, task, budget):
         records = [name for name in records if name != "PROJECT.md"]
     body, remaining = reserve(shared, budget)
     if task == "release":
-        if project is None:
-            notes.append("Inspect missing project policy before preparing a release.")
+        visible = policy_prose("\n".join(shared))
+        if not any(line.strip() and not HEADING.match(line) for line in visible.splitlines()):
+            notes.append("Inspect missing project policy in PROJECT.md before preparing a release.")
         notes.append("Verify coverage against the previous release, current behavior and saved notes.")
     for name in records:
         try:

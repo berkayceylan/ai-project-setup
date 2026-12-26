@@ -2,6 +2,7 @@
 """Preview or commit one reviewed UTF-8 file from literal stdin."""
 
 import argparse
+import ntpath
 from pathlib import Path, PureWindowsPath
 import sys
 
@@ -12,13 +13,21 @@ from portable import configure_output, linked
 from task_records import check_directory, locked, read_record, revision, write_record
 
 
+def reserved(part):
+    if any(ord(c) < 32 or c in '<>"|?*' for c in part):
+        return True
+    if hasattr(ntpath, "isreserved"):
+        return ntpath.isreserved(part)
+    return PureWindowsPath(part).is_reserved()
+
+
 def destination(root, name):
     """Only existing, unlinked directories beneath the selected project."""
     check_directory(root)
     win = PureWindowsPath(name)
     if (not name or win.anchor or "\\" in name or ":" in name or
             any(part in {"", ".", ".."} or part.rstrip(" .") != part
-                or part.casefold() == ".git" or PureWindowsPath(part).is_reserved()
+                or part.casefold() == ".git" or reserved(part)
                 for part in name.split("/"))):
         raise ValueError("use a portable project-relative file path")
     path = root

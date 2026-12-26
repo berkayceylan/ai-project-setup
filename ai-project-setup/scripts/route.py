@@ -217,8 +217,14 @@ def main():
             for key in ("mode", "agents", "max_retries", "order"):
                 if key in prefs:
                     request.setdefault(key, prefs[key])
-            if "parallel" in prefs:
-                request.setdefault("parallel", prefs["parallel"])
+            saved = prefs.get("parallel", "auto")
+            if saved != "auto":
+                validate(request)
+                requested = request.get("parallel", "auto")
+                if "off" in (saved, requested):
+                    request["parallel"] = "off"
+                else:
+                    request["parallel"] = saved if requested == "auto" else min(saved, requested)
             if prefs.get("tools") == "offline":
                 request["offline"] = True
         session = read_session(args.capabilities) if args.capabilities else None
