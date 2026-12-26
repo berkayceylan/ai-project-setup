@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.28.1
+
+- Fix formatted worker conflicts and preserve inline code, approval rules and active release sections
+
+[Compare with v1.28.0](https://github.com/berkayceylan/ai-project-setup/compare/v1.28.0...v1.28.1)
+
 ## v1.28.0
 
 - v1.28.0 - Distinguish approved worker limits from current usage during setup
