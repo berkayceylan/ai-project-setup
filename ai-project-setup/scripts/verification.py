@@ -253,6 +253,8 @@ def read_start(directory, task=None):
         if not isinstance(data["started_at"], str):
             raise ValueError("Invalid start time.")
         input_evidence(data["inputs"], ("missing",))
+        validate_output_contract(data.get("outputs"), data.get("require_change", False),
+                                 data.get("expected_sha256"))
         if "outputs" in data:
             if not isinstance(data["outputs"], list) or not data["outputs"]:
                 raise ValueError("Invalid output paths.")
@@ -286,6 +288,7 @@ def read_finish(directory, started):
         if after.keys() != before.keys():
             raise ValueError("Mismatched finish input paths.")
         unstable = any(compare_inputs(before, after, compare_state=True))
+        unstable |= bool(check_issues(data))
         if "outputs" in started or "outputs" in data:
             outputs = input_evidence(data.get("outputs"), ("missing", "unreadable or unsafe"))
             if sorted(outputs) != started.get("outputs"):
@@ -314,6 +317,27 @@ def matching_artifacts(inputs, outputs):
             if "sha256" in info and info["sha256"] == outputs.get(path, {}).get("sha256")}
 
 
+def check_issues(evidence):
+    """Keep process success separate from evidence that the intended tests ran."""
+    for key in ("selected", "exit_code"):
+        if key in evidence and (type(evidence[key]) is not int or evidence[key] < 0):
+            raise ValueError(f"Invalid {key} evidence.")
+    issues = []
+    if evidence.get("selected") == 0:
+        issues.append("No tests selected. Check the filter.")
+    if evidence.get("exit_code"):
+        issues.append(f"Command exited with {evidence['exit_code']}.")
+    return issues
+
+
+def validate_output_contract(outputs, require_change, expected):
+    if type(require_change) is not bool or (require_change and not outputs):
+        raise ValueError("--require-change needs at least one declared output.")
+    if expected is not None and (not isinstance(expected, str) or not DIGEST.fullmatch(expected)
+                                 or not isinstance(outputs, list) or len(outputs) != 1):
+        raise ValueError("--expected-sha256 needs a lowercase SHA-256 digest and one output.")
+
+
 def output_issues(started, outputs):
     issues = []
     for path, info in outputs.items():
@@ -321,10 +345,15 @@ def output_issues(started, outputs):
             issues.append(f"Output {path!r} is {info['issue']}.")
         elif started["output_baseline"][path] == info:
             issues.append(f"Output {path!r} predates this attempt and was not updated.")
+        elif started.get("require_change") and started["output_baseline"][path].get("sha256") == info["sha256"]:
+            issues.append(f"Output {path!r} has unchanged content.")
+        elif started.get("expected_sha256") and started["expected_sha256"] != info["sha256"]:
+            issues.append(f"Output {path!r} differs from the expected content.")
     return issues
 
 
-def start(root, task, check, paths, environment=None, how=None, outputs=None, from_check=None):
+def start(root, task, check, paths, environment=None, how=None, outputs=None, from_check=None,
+          require_change=False, expected_sha256=None):
     """Create a run and return its immutable ID."""
     root = root_path(root)
     label(task, "Task")
@@ -339,6 +368,7 @@ def start(root, task, check, paths, environment=None, how=None, outputs=None, fr
         if requirement["target"] and requirement["target"] != environment:
             raise ValueError("Confirm the requirement target with a matching --environment.")
     inputs = snapshot(root, input_paths(paths), strict=True)
+    validate_output_contract(outputs, require_change, expected_sha256)
     if outputs:
         outputs = input_paths(outputs)
         input_paths([*inputs, *outputs])
@@ -368,6 +398,10 @@ def start(root, task, check, paths, environment=None, how=None, outputs=None, fr
                     "inputs": inputs}
         if outputs:
             evidence.update(outputs=outputs, output_baseline=baseline)
+            if require_change:
+                evidence["require_change"] = True
+            if expected_sha256:
+                evidence["expected_sha256"] = expected_sha256
         if from_check:
             evidence.update(from_check=from_check, from_run=producer["run_id"])
         if requirement:
@@ -389,7 +423,7 @@ def compare_inputs(before, after, *, compare_state=False):
             yield f"Input {path!r} changed."
 
 
-def finish(root, run_id, result):
+def finish(root, run_id, result, selected=None, exit_code=None):
     """Store the stated result and check whether a claimed pass has stable inputs."""
     if not isinstance(run_id, str) or not RUN_ID.fullmatch(run_id):
         raise ValueError("Invalid verification run ID.")
@@ -407,12 +441,14 @@ def finish(root, run_id, result):
     changes = list(compare_inputs(before["inputs"], after, compare_state=True))
     outputs = snapshot(root, before.get("outputs", []))
     changes.extend(output_issues(before, outputs))
+    observed = {k: v for k, v in (("selected", selected), ("exit_code", exit_code)) if v is not None}
+    changes.extend(check_issues(observed))
     status = "stale" if result == "passed" and changes else result
     reasons = {"passed": "The check passed.", "failed": "The check failed.",
                "interrupted": "The run was interrupted."}
     reason = " ".join(changes) if status == "stale" else reasons[status]
     evidence = {"schema": 1, "run_id": run_id, "finished_at": now(), "result": result,
-                "status": status, "reason": reason, "inputs": after}
+                "status": status, "reason": reason, "inputs": after, **observed}
     if outputs:
         evidence["outputs"] = outputs
     publish(run, "finish", "record.json", evidence)
@@ -571,12 +607,16 @@ def main():
     begin.add_argument("--check", required=True)
     begin.add_argument("--input", action="append", required=True)
     begin.add_argument("--output", action="append", help="expected project-relative artifact path")
+    begin.add_argument("--require-change", action="store_true", help="require changed content in each output")
+    begin.add_argument("--expected-sha256", help="expected content digest for a single output")
     begin.add_argument("--from-check", help="check whose verified output must match an input")
     begin.add_argument("--environment", help="Optional non-secret environment label.")
     begin.add_argument("--how", help="Optional non-secret description of the check.")
     end = subcommands.add_parser("finish", help="Record a result for a run.")
     end.add_argument("run_id")
     end.add_argument("--result", required=True, choices=RESULTS)
+    end.add_argument("--selected", type=int, help="observed number of tests selected")
+    end.add_argument("--exit-code", type=int, help="observed command exit code")
     view = subcommands.add_parser("report", help="Show the latest result of each recorded check.")
     view.add_argument("--task")
     view.add_argument("--environment", help="Non-secret label for the current environment.")
@@ -587,9 +627,9 @@ def main():
     try:
         if args.action == "start":
             print(start(args.root, args.task, args.check, args.input, args.environment, args.how,
-                        args.output, args.from_check))
+                        args.output, args.from_check, args.require_change, args.expected_sha256))
         elif args.action == "finish":
-            result = finish(args.root, args.run_id, args.result)
+            result = finish(args.root, args.run_id, args.result, args.selected, args.exit_code)
             print(f"{result['status']}: {result['reason']}")
         else:
             rows = report(args.root, args.task, args.environment, environments(args.check_environment))

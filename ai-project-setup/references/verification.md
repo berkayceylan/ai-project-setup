@@ -58,3 +58,11 @@ python3 -B "$SKILL_DIR/scripts/check_output.py" --command "unit suite" \
 ```
 
 Use a non-sensitive label. Omit the count if unknown. The reader writes no files and runs no commands. It keeps a short tail and tries to retain the first error. Review the original whenever an assertion, skip, count or dependency is unclear. An exit of zero with zero selected tests is unverified. Keep the original result available locally, never store raw output in shared records and respect explicit rerun requests.
+
+## Verify the request
+
+Check the authorized path, saved content and scoped diff before claiming an edit. Say when the requested state was already present. Respect read-only scope. Pick an input that distinguishes the requested behavior from a plausible wrong implementation. For a stream format, exercise multiple records and an empty selection. Compare the observed output with the active acceptance revision, usage examples, release entry and related current records. Flag contradictions outside the writable scope. Preserve historical notes.
+
+For an existing tracked verification, add `--require-change` to `start` with one or more `--output` paths to require changed bytes in every output. For one exact artifact, `--expected-sha256 HEX` binds it to a digest known beforehand from an independent source. A regenerated identical build can omit `--require-change`. On `finish`, supply observed `--exit-code N` and `--selected N` when available. A claimed pass with a nonzero exit, zero selected tests or unmet output contract becomes stale. The CLI exit from recording a result only confirms the evidence was recorded. Inspect its status. An unreported test count remains unknown. Review assertions and skips independently.
+
+For a small change the existing command result and scoped diff are enough. Keep the report concise. List only commands actually run and distinguish remaining checks from observed passes.

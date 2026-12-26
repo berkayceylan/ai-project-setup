@@ -48,6 +48,35 @@ class VerificationTest(unittest.TestCase):
         output = self.run_script("report", "--json", *args, root=root).stdout
         return {row["check"]: row for row in json.loads(output)}
 
+    def test_finish_observations_can_invalidate_a_claimed_pass(self):
+        for selected, code, expected in [(0, 0, "stale"), (3, 5, "stale"), (1, 0, "passed")]:
+            run = self.start()
+            output = self.run_script("finish", run, "--result", "passed", "--selected", str(selected),
+                                     "--exit-code", str(code)).stdout
+            self.assertIn(expected, output)
+            self.assertEqual(self.report()["build"]["status"], expected)
+        run = self.start()
+        self.run_script("finish", run, "--result", "passed", "--selected", "-1", success=False)
+        self.assertEqual(self.report()["build"]["status"], "running")
+
+    def test_saved_edit_needs_changed_bytes_and_a_matching_contract(self):
+        doc = self.root / "example.md"
+        expected = hashlib.sha256(b"approved").hexdigest()
+        doc.write_bytes(b"draft")
+        for value, status in [(b"draft", "stale"), (b"wrong", "stale"), (b"approved", "passed")]:
+            run = self.start("publish", "build.toml", "--output", "example.md", "--require-change",
+                             "--expected-sha256", expected)
+            doc.write_bytes(value)
+            self.assertIn(status, self.finish(run))
+            self.assertEqual(self.report()["publish"]["status"], status)
+
+    def test_change_assertion_requires_a_declared_output(self):
+        for extras in (["--require-change"], ["--expected-sha256", "0" * 64],
+                       ["--output", "x", "--expected-sha256", "unknown"]):
+            self.run_script("start", "--task", "demo", "--check", "edit", "--input", "build.toml",
+                            *extras, success=False)
+        self.assertFalse(self.records.exists())
+
     def test_interrupted_build_preserves_old_pass_and_reuses_unaffected_check(self):
         original = self.config.read_bytes()
         build = self.start("build", "build.toml", "--how", "touch check-must-not-run")
