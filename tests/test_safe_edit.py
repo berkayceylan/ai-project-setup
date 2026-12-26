@@ -87,3 +87,50 @@ class SafeEditTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             safe_edit.apply(self.root, "pointer/draft.md", b"x", sha(self.original), sha(b"x"))
         self.assertEqual(self.file.read_bytes(), self.original)
+
+    def test_staged_preview_rejects_drift_then_verifies_saved_content(self):
+        staged = self.root / "review draft.txt"
+        data = self.original + b"$HOME `touch trap`\r\n"
+        staged.write_bytes(data)
+        options = ("--staged", staged.name)
+        preview = self.cli(*options)
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        args = preview.stdout.decode().split()
+        self.assertEqual(args, ["--expect", sha(self.original), "--sha256", sha(data)])
+        self.assertEqual(self.file.read_bytes(), self.original)
+        staged.write_bytes(b"changed")
+        self.assertEqual(self.cli(*options, *args, "--write").returncode, 2)
+        self.assertEqual(self.file.read_bytes(), self.original)
+        staged.write_bytes(data)
+        self.file.write_bytes(b"owner update")
+        self.assertEqual(self.cli(*options, *args, "--write").returncode, 2)
+        self.assertEqual(self.file.read_bytes(), b"owner update")
+        self.file.write_bytes(self.original)
+        self.assertEqual(self.cli(*options, *args, "--write").returncode, 0)
+        self.assertEqual(self.file.read_bytes(), data)
+        self.assertEqual(self.cli("--verify", *args).returncode, 0)
+        self.assertEqual(self.cli("--verify", "--sha256", sha(data), "--expect", sha(data)).returncode, 2)
+        self.file.write_bytes(b"later edit")
+        self.assertEqual(self.cli("--verify", *args).returncode, 2)
+        self.assertEqual(self.file.read_bytes(), b"later edit")
+        self.assertEqual(staged.read_bytes(), data)
+        self.assertFalse((self.root / "trap").exists())
+
+    def test_verify_requires_nonempty_content_and_reviewed_digest(self):
+        for data in (b"", b"\xef\xbb\xbf  ", b"\0", b"\xff"):
+            self.file.write_bytes(data)
+            self.assertEqual(self.cli("--verify", "--sha256", sha(data)).returncode, 2)
+            self.assertEqual(self.file.read_bytes(), data)
+        self.file.unlink()
+        self.assertEqual(self.cli("--verify", "--sha256", "new").returncode, 2)
+        self.assertEqual(self.cli("--verify", "--sha256", sha(b"text")).returncode, 2)
+        self.assertFalse(self.file.exists())
+
+    def test_staged_path_restrictions_and_incompatible_arguments(self):
+        for stage in (self.file.name, "../external", ".git/config", "missing", ""):
+            self.assertEqual(self.cli("--staged", stage).returncode, 2)
+        for flags in (("--verify", "--write"), ("--expect", "new"), ("--verify",),
+                      ("--write", "--sha256", sha(b"x")), ("--verify", "--staged", "x"),
+                      ("--verify", "--expect", "untrusted", "--sha256", sha(self.original))):
+            self.assertEqual(self.cli(*flags).returncode, 2)
+        self.assertEqual(self.file.read_bytes(), self.original)

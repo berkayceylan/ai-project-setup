@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Preview or commit one reviewed UTF-8 file from literal stdin."""
+"""Preview, apply or verify a reviewed UTF-8 file without shell interpolation."""
 
 import argparse
 import ntpath
@@ -10,7 +10,7 @@ if __name__ == "__main__":
     sys.dont_write_bytecode = True
 
 from portable import configure_output, linked
-from task_records import check_directory, locked, read_record, revision, write_record
+from task_records import REVISION, check_directory, locked, read_record, revision, write_record
 
 
 def reserved(part):
@@ -52,9 +52,13 @@ def snapshot(path):
     return revision(data), data, info
 
 
-def apply(root, name, candidate, expected, digest):
+def check_text(candidate):
     if not candidate.decode("utf-8-sig").strip() or b"\0" in candidate:
         raise ValueError("refusing empty or binary input")
+
+
+def apply(root, name, candidate, expected, digest):
+    check_text(candidate)
     if revision(candidate) != digest:
         raise ValueError("input differs from the reviewed content")
     path = destination(root, name)
@@ -65,9 +69,31 @@ def apply(root, name, candidate, expected, digest):
         if candidate == previous:
             return "unchanged"
         write_record(path, candidate, previous, info, verify_stage=True)
-        if snapshot(path)[1] != candidate:
-            raise ValueError("saved bytes differ, inspect the target before retrying")
+        verify(path, digest)
     return "saved"
+
+
+def verify(path, digest, previous=None):
+    """Prove the saved revision. Optional change evidence uses the pre-edit revision."""
+    current, data, _ = snapshot(path)
+    if data is None or current != digest:
+        raise ValueError("saved bytes differ, inspect the target before retrying")
+    check_text(data)
+    if current == previous:
+        raise ValueError("target unchanged, cannot confirm a change")
+    return current
+
+
+def staged(root, name, stage):
+    target = destination(root, name)
+    source = destination(root, stage)
+    if linked(target):
+        raise ValueError("refusing a linked target")
+    digest, data, _ = snapshot(source)
+    if data is None or (target.exists() and source.samefile(target)):
+        raise ValueError("use a separate existing staged file")
+    check_text(data)
+    return digest, data
 
 
 def main():
@@ -77,16 +103,35 @@ def main():
     parser.add_argument("path", help="relative path with forward slashes")
     parser.add_argument("--expect", help="previous SHA-256 or new")
     parser.add_argument("--sha256", help="reviewed replacement SHA-256")
-    parser.add_argument("--write", action="store_true")
+    parser.add_argument("--staged", help="separate reviewed file under the same root, instead of stdin")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--write", action="store_true")
+    mode.add_argument("--verify", action="store_true", help="check the saved digest without writing")
     args = parser.parse_args()
-    if args.write != bool(args.expect and args.sha256) or (
-            not args.write and (args.expect is not None or args.sha256 is not None)):
-        parser.error("supply --write, --expect and --sha256 together")
+    if args.expect is not None and args.expect != "new" and not REVISION.fullmatch(args.expect):
+        parser.error("--expect requires the previous SHA-256 or new")
+    if args.verify and args.staged is not None:
+        parser.error("--verify checks the destination only")
+    if args.write or args.verify:
+        if not REVISION.fullmatch(args.sha256 or "") or (args.write and not args.expect):
+            parser.error("supply --sha256 and, for writes, --expect")
+    elif args.expect is not None or args.sha256 is not None:
+        parser.error("supply --write or --verify with revision arguments")
     try:
-        if not args.write:
-            print(snapshot(destination(args.root, args.path))[0])
+        target = destination(args.root, args.path)
+        if args.verify:
+            print("verified", verify(target, args.sha256, args.expect))
+        elif not args.write:
+            current = snapshot(target)[0]
+            if args.staged is None:
+                print(current)
+            else:
+                digest, _ = staged(args.root, args.path, args.staged)
+                print(f"--expect {current} --sha256 {digest}")
         else:
-            result = apply(args.root, args.path, sys.stdin.buffer.read(), args.expect, args.sha256)
+            candidate = (sys.stdin.buffer.read() if args.staged is None else
+                         staged(args.root, args.path, args.staged)[1])
+            result = apply(args.root, args.path, candidate, args.expect, args.sha256)
             print(result, args.sha256)
     except (OSError, ValueError) as error:
         parser.error(str(error))

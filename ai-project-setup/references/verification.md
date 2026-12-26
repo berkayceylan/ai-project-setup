@@ -71,12 +71,22 @@ For a small change the existing command result and scoped diff are enough. Keep 
 
 Prefer a literal patch against the current text. Never embed document content in a shell command, expand Markdown as code or redirect a generator over the original. If a patch is unavailable, review the complete replacement in a separate authorized file, preserving encoding, newlines and unrelated changes. Verify its contents and obtain its SHA-256 independently before sending bytes. A digest only proves identity.
 
-For ordinary UTF-8 files, [safe_edit.py](../scripts/safe_edit.py) prints the current SHA-256 or `new` without writing. Review that exact original. With all three options it accepts literal bytes from stdin, checks for stale or incomplete input, verifies a temporary file in the same directory, publishes it and checks the result.
+For a full rewrite of an ordinary UTF-8 file, prefer [safe_edit.py](../scripts/safe_edit.py) when available. Resolve it from the installed skill. If the project allows a separate staged file, review that exact file and the original, including any unsaved owner work. Use the same project-relative staged path for preview and write. The preview prints two revision arguments. Pin the revisions you reviewed. If either file changes, review the new diff before obtaining new revisions.
+
+```sh
+python3 -B "$SKILL_DIR/scripts/safe_edit.py" . README.md --staged review.txt
+python3 -B "$SKILL_DIR/scripts/safe_edit.py" . README.md --staged review.txt \
+  --expect "$original" --sha256 "$reviewed" --write
+```
+
+The staged file remains untouched. Cleanup follows the approved scope. If a staged file under the root is inappropriate, the original preview and literal stdin interface also work. Both write paths verify the temporary file, recheck the original and verify the saved bytes before reporting a save.
 
 ```sh
 python3 -B "$SKILL_DIR/scripts/safe_edit.py" . README.md
 python3 -B "$SKILL_DIR/scripts/safe_edit.py" . README.md \
   --expect "$original" --sha256 "$reviewed" --write < "$staged_file"
 ```
+
+After any editor or worker performs a sensitive update, compare the saved result with independently reviewed content. Use `safe_edit.py ROOT PATH --verify --sha256 HASH` for a read-only check. Add `--expect PREVIOUS` to require a real change from an observed earlier digest (or `new` for an observed absence). An unchanged target can satisfy a request that was already complete. Never claim it was edited. Reopen the relevant sections, account for other changed paths and check the requested behavior. Without the helper perform the same checks directly.
 
 Use only authorized destinations and inputs. Do not prepare the stage by overwriting the target or using an expanding here-document. Inspect a failed save before retrying. Never infer success from the shell status alone. Use a single writer in a trusted, stable directory. The lock coordinates this helper only. A concurrent external writer can race replacement. Linked paths, empty replacements and binary files are unsupported. Replacement preserves permission bits on ordinary files where supported, but can change ownership, ACLs and extended attributes. Use a metadata-aware editor for special files. Keep managed checkpoints on their own writers.
