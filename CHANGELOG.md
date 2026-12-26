@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.28.0
+
+- v1.28.0 - Distinguish approved worker limits from current usage during setup
+- v1.28.0 - Preserve saved limits and handle fenced examples and portable paths
+- v1.28.0 - Check dispatch capacity, owner decisions and revision-specific review evidence
+- v1.27.0 - Focus CLI checks and isolate unreleased changes for release preparation
+- v1.26.0 - Stage literal text edits and verify both file revisions
+
+[Compare with v1.25.0](https://github.com/berkayceylan/ai-project-setup/compare/v1.25.0...v1.28.0)
+
 ## v1.25.0
 
 - Document the saved-output and worker checks in the resume guide
