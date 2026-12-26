@@ -40,6 +40,15 @@ class HandoffTest(unittest.TestCase):
             timeout=10,
         )
 
+    def test_unconfirmed_save_never_reports_success(self):
+        from unittest.mock import patch
+        with patch.object(sys, "path", [str(SCRIPTS), *sys.path]):
+            import handoff
+        with patch.object(handoff, "replace_record", return_value="Created handoff"):
+            with self.assertRaisesRegex(ValueError, "save unconfirmed"):
+                handoff.checkpoint(self.root, handoff.render(FIELDS))
+        self.assertFalse(self.latest.exists())
+
     def handoff(self, *args, **changes):
         fields = [arg for key, value in (FIELDS | changes).items()
                   for arg in (f"--{key}", value)]

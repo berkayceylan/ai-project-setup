@@ -19,7 +19,7 @@ from portable import configure_output, linked
 SKIP = {"node_modules", "vendor", "__pycache__", "build", "dist", "target", "venv",
         "secrets", "credentials", "private", "backups"}
 DOCUMENTS = {
-    "instructions": {"agents", "claude", "gemini", "instructions", "rules", "contributing"},
+    "instructions": {"agents", "agents.override", "claude", "gemini", "codex", "opencode", "instructions", "rules", "contributing"},
     "project": {"readme", "overview", "project", "status", "roadmap", "brief"},
     "tasks": {"tasks", "work", "todo", "backlog", "queue", "progress"},
     "handoff": {"handoff", "next", "checkpoint"},

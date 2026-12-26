@@ -71,7 +71,11 @@ def checkpoint(root, text, expected=None):
         locations(root)
         if revision(root) != expected:
             raise ValueError("handoff revision changed, read and reconcile before retrying")
-        return replace_record(target, archive, text)
+        status = replace_record(target, archive, text)
+        locations(root)
+        if not target.is_file() or target.read_bytes() != text.encode("utf-8"):
+            raise ValueError("handoff save unconfirmed, inspect the current record before retrying")
+        return status
 
 
 def replace_record(target, archive, text):

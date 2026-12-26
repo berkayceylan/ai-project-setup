@@ -153,7 +153,7 @@ def audit_memory(root, add, warn, environment, overrides):
 
 
 def assess(root, max_age, observations, host=None, autoload="unknown",
-           memory=False, environment=None, overrides=None, resume_budget=None):
+           memory=False, environment=None, overrides=None, resume_budget=None, expect_workers=None):
     findings, docs, policies, tools, linked_records = [], {}, {}, {}, set()
 
     def add(code, path, message, level="error"):
@@ -207,6 +207,8 @@ def assess(root, max_age, observations, host=None, autoload="unknown",
             warn("routing", "AGENTS.md", f"Check how a new agent will find {name}.")
     if policies.get("subagents") == "off" and policies.get("parallel workers", "off") != "off":
         add("parallel", "AGENTS.md", "Workers are disabled but parallel assignment is enabled.")
+    if expect_workers is not None and policies.get("parallel workers") != str(expect_workers):
+        add("worker-cap", "AGENTS.md", f"Cannot confirm the requested parallel worker limit of {expect_workers}.")
     handoff = docs.get("HANDOFF.md", "")
     if handoff:
         if "ai-project-setup:handoff-v1" in handoff:
@@ -323,6 +325,7 @@ def main():
     parser.add_argument("--autoload", choices=("unknown", "missed", "verified"),
                         help="supply a fresh session observation for --host")
     parser.add_argument("--memory", action="store_true", help="inspect optional task and evidence records")
+    parser.add_argument("--expect-workers", type=positive_words, help="verify the requested numeric worker limit")
     parser.add_argument("--resume-budget", type=positive_words, help="check a complete managed resume fits")
     parser.add_argument("--environment", help="fallback environment for memory checks")
     parser.add_argument("--check-environment", action="append", metavar="CHECK=LABEL")
@@ -338,7 +341,7 @@ def main():
         from verification import environments
         report = assess(args.root.resolve(), args.max_age_days, probes(args.probes),
                         args.host, args.autoload or "unknown", args.memory, args.environment,
-                        environments(args.check_environment), args.resume_budget)
+                        environments(args.check_environment), args.resume_budget, args.expect_workers)
     except (OSError, ValueError) as error:
         parser.error(str(error))
     if args.json:

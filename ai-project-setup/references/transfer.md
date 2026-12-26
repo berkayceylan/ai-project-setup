@@ -2,6 +2,8 @@
 
 Use this procedure on a requested model change, host migration or clean-context rehearsal. The skill cannot switch a host's active model by itself. Use an authorized host control if available. Otherwise prepare a portable handoff and identify what the owner must select.
 
+At either end, separate the current authorized task and allowed paths from the previous milestone. Inspect owner changes before edits. Suspend conflicting or unrelated work, including a next feature mentioned only in an old summary. Preserve an unresolved choice on return. Identify the first effective check, including the failing example and a nonzero selection where applicable. When the owner specified a numeric cap, run `audit.py ROOT --expect-workers N` on standard records. Resolve a missing or different cap before dispatch.
+
 ## Outgoing session
 
 1. Stop assigning new work. Collect outstanding changes, checks, dirty worktrees and any unanswered questions. Record the base commit and pending paths where available. Do not discard work to obtain a clean tree.

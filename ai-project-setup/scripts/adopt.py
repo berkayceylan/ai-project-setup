@@ -16,6 +16,20 @@ from profiles import NON_CODE, workflow
 from record_map import mapped
 
 
+def rule_review(inventory):
+    candidates = []
+    for item in inventory["records"]:
+        if item["role"] != "instructions":
+            continue
+        path = Path(item["path"])
+        candidates.append({"path": item["path"], "scope": path.parent.as_posix(),
+                           "vendor": path.stem.lower() in {"claude", "gemini", "codex", "opencode"},
+                           "partial": item.get("partial", False)})
+    return {"candidates": candidates, "authority": "unverified",
+            "compare": ["approval", "external", "language", "routing", "writes"],
+            "next": "Inspect applicable rules and inventory warnings. Confirm scope and authority with the owner."}
+
+
 def assess(root, source=None, focus=None):
     if focus is not None and source is None:
         raise ValueError("--focus requires --map")
@@ -33,7 +47,7 @@ def assess(root, source=None, focus=None):
             status = "unconfirmed"
         roles[role] = status
     return {"mode": "assess", "read_only": True, "inventory": inventory, "roles": roles,
-            "context": context, "changes": [],
+            "context": context, "changes": [], "rule_review": rule_review(inventory),
             "next": "Review scoped rules and unresolved roles before proposing any changes."}
 
 
