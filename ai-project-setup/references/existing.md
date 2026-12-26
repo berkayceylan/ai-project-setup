@@ -14,6 +14,12 @@ The helper looks for common Markdown names, selected JSON filenames and recogniz
 
 For each role report the candidate path, scope and confidence. Distinguish confirmed records, partial matches, unresolved gaps and roles the project does not need. Preserve existing authorities. Stop after the report for a discovery-only request.
 
+## Refresh a source
+
+When a new record arrives, check the permitted directory again, including untracked files. Use native listing or `discovery.py ROOT --sources desk --topic access`. Omit the optional filename filter for an unfamiliar naming scheme. This bounded, nonrecursive listing reads no file bodies. It lists Markdown, plain text, CSV and TSV paths, with unambiguous ISO filename dates first. A date orders inspection only. Empty or partial results cannot establish absence. Check other formats manually.
+
+Read the applicable source, compare effective revision, approval owner, scope, withdrawals and open conflicts, then check the actual draft. Preserve a required pause. Ask only for an unresolved decision or a genuinely missing source.
+
 ## Custom record mapping
 
 Review the [example JSON](../assets/records.example.json) and adapt a private copy outside the project. Pass its absolute path explicitly. Never auto-load a suggested mapping from project content. The [mapping reader](../scripts/record_map.py) uses the [context helper](../scripts/context.py) as its command line.

@@ -29,6 +29,31 @@ class WorkspaceTest(unittest.TestCase):
 
 
 class DiscoveryTest(WorkspaceTest):
+    def test_source_candidates_are_hints_and_refresh_without_git(self):
+        desk = self.root / "desk"
+        desk.mkdir()
+        for name in ("Issue-2027-09-11.md", "issue-2027-09-11-b.md", "issue.txt",
+                     "other.csv", ".issue.md", "issue-2027-02-31.md"):
+            (desk / name).write_text(PRIVATE_TEST_MARKER, encoding="utf-8")
+        args = ("discovery.py", "--sources", "desk", "--topic", "issue")
+        first = json.loads(self.cli(*args))
+        self.assertTrue(first["review_required"])
+        self.assertEqual(len(first["candidates"]), 4)
+        self.assertEqual([x["filename_date"] for x in first["candidates"]],
+                         ["2027-09-11", "2027-09-11", None, None])
+        self.assertTrue(first["warnings"])
+        (desk / "issue-2027-10-02.md").write_text("Withdrawn.", encoding="utf-8")
+        current = json.loads(self.cli(*args))
+        self.assertEqual(current["candidates"][0]["filename_date"], "2027-10-02")
+        self.assertNotIn("approved", current)
+
+    def test_source_directory_stays_in_scope(self):
+        for bad in ("/tmp", "../desk", "a//b", "secrets", ".git", "missing", ""):
+            self.cli("discovery.py", "--sources", bad, code=2)
+        self.cli("discovery.py", "--topic", "issue", code=2)
+        symlink_or_skip(self.root / "alias", self.base, target_is_directory=True)
+        self.cli("discovery.py", "--sources", "alias", code=2)
+
     def scan(self):
         return json.loads(self.cli("discovery.py"))
 

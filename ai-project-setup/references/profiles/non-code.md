@@ -17,4 +17,6 @@ Start with the item being managed, its source of truth, the person who can appro
 - For a new workspace, pass one or more `--profile` arguments to [the scaffold](../../scripts/scaffold.py). It adds checks to the standard project map. Replace generic source descriptions with the actual record locations during setup.
 - A valid check can be a manual reconciliation, an editorial review or a confirmed source link. Record who reviewed which revision and what remains unresolved. Do not invent a build, repository, passing test or sign-off.
 
+Before requesting a missing fact, [refresh the source](../existing.md#refresh-a-source) and check the actual file named by the owner. For a replacement, verify the approved wording in the target after writing. A valid link and a current draft are separate checks. Resolve new instructions against withdrawn approvals and escalate unresolved conflicts to the authorized owner.
+
 For a fresh handoff ask the next reader to identify the current item, governing rules, supporting evidence, next permitted action and the point where owner approval is required.

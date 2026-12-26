@@ -4,6 +4,7 @@
 import argparse
 import csv
 from collections import deque
+from datetime import date
 import json
 import os
 from pathlib import Path
@@ -115,12 +116,63 @@ def discover(root):
             "warnings": sorted(warnings), "review_required": True}
 
 
+def sources(root, directory, topic=None):
+    """List current local candidates without reading document bodies or inferring approval."""
+    from record_map import portable_part
+
+    root = project_root(root)
+    path = root
+    for part in directory.split("/"):
+        portable_part(part)
+        path /= part
+        if part.startswith(".") or part.casefold() in SKIP or linked(path) or not path.is_dir():
+            raise ValueError("use an accessible project-relative source directory without links")
+    if not path.resolve(strict=True).is_relative_to(root):
+        raise ValueError("source directory leaves the project")
+    if topic is not None and not topic.strip():
+        raise ValueError("supply a nonempty filename topic")
+    matches, warnings = [], set()
+    with os.scandir(path) as entries:
+        for index, entry in enumerate(entries):
+            if index >= LIMIT:
+                warnings.add("Entry limit reached. Inspect the remaining directory before deciding.")
+                break
+            name = entry.name
+            if name.startswith(".") or (topic and topic.casefold() not in name.casefold()):
+                continue
+            candidate = path / name
+            if linked(candidate):
+                warnings.add("Skipped linked entries.")
+                continue
+            if candidate.suffix.lower() not in (".md", ".txt", ".csv", ".tsv") or not entry.is_file(follow_symlinks=False):
+                continue
+            dates = []
+            for value in re.findall(r"(?<!\d)\d{4}-\d\d-\d\d(?!\d)", name):
+                try:
+                    dates.append(date.fromisoformat(value).isoformat())
+                except ValueError:
+                    warnings.add("Invalid date in a file name.")
+            matches.append({"path": candidate.relative_to(root).as_posix(),
+                            "filename_date": dates[0] if len(dates) == 1 else None})
+    matches.sort(key=lambda m: m["path"])
+    matches.sort(key=lambda m: m["filename_date"] or "", reverse=True)
+    return {"candidates": matches, "warnings": sorted(warnings), "review_required": True,
+            "next": "Read the governing source. Verify owner, scope, revision and withdrawal before acting."}
+
+
 def main():
     configure_output()
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("root", type=Path)
+    parser.add_argument("--sources", metavar="DIRECTORY", help="list local source candidates in one directory")
+    parser.add_argument("--topic", help="optional filename substring for --sources")
+    args = parser.parse_args()
+    if args.topic is not None and args.sources is None:
+        parser.error("--topic requires --sources")
     try:
-        print(json.dumps(discover(parser.parse_args().root), indent=2))
+        report = (sources(args.root, args.sources, args.topic)
+                  if args.sources is not None else discover(args.root))
+        print(json.dumps(report, indent=2))
     except (OSError, ValueError) as error:
         parser.error(str(error))
 

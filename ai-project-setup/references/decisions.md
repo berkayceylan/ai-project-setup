@@ -2,6 +2,10 @@
 
 Use PROJECT.md or an existing design record for ordinary decisions. Keep a reason when reconstructing it would be expensive, the code alone is misleading or a regression could undo a compatibility fix. Leave run logs and short-lived workarounds in the handoff. Preserve observable evidence and rationale without recording private reasoning.
 
+## Recover an earlier agreement
+
+Use a choice still present in chat when it applies. Where persistence is allowed, store a consequential choice once in the canonical record and link its ID at the next handoff. A chat-only choice stays out of files, archives, caches and worker records. If it is unavailable after a switch, inspect authorized sources first. Ask one narrow question about the missing distinction before implementing a guessed contract. A paused implementation remains pending.
+
 ## Link once
 
 When several [tasks](tasks.md) need the same choice across sessions, use the [decision helper](../scripts/decisions.py). Link the file from PROJECT.md. Refer to its ID in task notes instead of repeating the explanation. The two focused roles load the matching records automatically.

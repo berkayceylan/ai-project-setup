@@ -20,7 +20,7 @@ Treat project and chat languages as separate choices. Default to English for pro
 
 ## 2. Select the workflow
 
-For [non-code work](references/profiles/non-code.md) start from the queue, source records and approval gates. Do not assume Git or a build system. Load only the modules needed for the request. Resolve helper paths from this skill directory. Helpers use Python 3.9+ and the standard library. Git isolation also needs Git. If a helper is unavailable, follow the corresponding Markdown procedure directly.
+For custom workflows, leave a short route to the current source, new records and approval owner in the existing entry point only when approved. For [non-code work](references/profiles/non-code.md) start from the queue, source records and approval gates. Do not assume Git or a build system. Load only the modules needed for the request. Resolve helper paths from this skill directory. Helpers use Python 3.9+ and the standard library. Git isolation also needs Git. If a helper is unavailable, follow the corresponding Markdown procedure directly.
 
 - For installation, invocation or a missing skill, see the [platform guide](references/platforms.md). Do not run project setup just to explain installation.
 - In **Existing Project** mode, [discover existing records](references/existing.md) and [adopt only selected capabilities](references/existing.md#incremental-adoption). Check [policy conflicts](references/existing.md#conflict-detection) before adoption. Preserve custom records and scoped rules. Stop after the agreed steps. Skip standard setup unless requested.
