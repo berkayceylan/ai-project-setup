@@ -1,10 +1,14 @@
 """Read explicitly selected aliases for an established project's records."""
 
+from contextlib import contextmanager
 import csv
 import io
 import json
+import os
 import re
+import stat
 import sys
+from threading import Lock
 
 if __name__ == "__main__":
     sys.dont_write_bytecode = True
@@ -13,6 +17,9 @@ from discovery import project_root
 from portable import linked
 
 ROLES = {"instructions", "project", "tasks", "decisions", "verification", "handoff", "tools"}
+DEFAULT_CSV_BYTES = 64 * 1024 * 1024
+MAX_CSV_RECORD_CHARS = 1024 * 1024
+FIELD_LIMIT_LOCK = Lock()
 
 
 def unique(pairs):
@@ -73,41 +80,132 @@ def scalar(value):
     return value.strip()
 
 
+class CSVBytes(io.RawIOBase):
+    """Bound the bytes consumed even if the file grows during the read."""
+
+    def __init__(self, stream, limit):
+        self.stream = stream
+        self.limit = limit
+        self.remaining = limit
+
+    def readable(self):
+        return True
+
+    def readinto(self, buffer):
+        if self.remaining == 0:
+            if self.stream.read(1):
+                raise ValueError(f"mapped CSV exceeds {self.limit} bytes")
+            return 0
+        count = self.stream.readinto(memoryview(buffer)[:self.remaining])
+        self.remaining -= count
+        return count
+
+
+@contextmanager
+def open_csv(path, limit):
+    before = path.lstat()
+    if not stat.S_ISREG(before.st_mode):
+        raise ValueError("mapped CSV must be a regular file")
+    flags = (os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+             | getattr(os, "O_NONBLOCK", 0))
+    with os.fdopen(os.open(path, flags), "rb", buffering=0) as stream:
+        opened = os.fstat(stream.fileno())
+        if not os.path.samestat(before, opened):
+            raise ValueError("mapped CSV changed while being opened")
+        if opened.st_size > limit:
+            raise ValueError(f"mapped CSV exceeds {limit} bytes")
+        with io.TextIOWrapper(io.BufferedReader(CSVBytes(stream, limit)),
+                              encoding="utf-8-sig", newline="") as text:
+            yield text
+            # Compare handle timestamps only to the same handle. Windows path
+            # timestamps may use a different precision.
+            after = os.fstat(stream.fileno())
+            if (not os.path.samestat(opened, path.lstat()) or
+                    (opened.st_size, opened.st_mtime_ns, opened.st_ctime_ns) !=
+                    (after.st_size, after.st_mtime_ns, after.st_ctime_ns)):
+                raise ValueError("mapped CSV changed during reading, retry the lookup")
+
+
+class CSVLines:
+    """Limit physical lines and all the lines in a quoted CSV record."""
+
+    def __init__(self, stream):
+        self.stream = stream
+        self.remaining = MAX_CSV_RECORD_CHARS
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        line = self.stream.readline(self.remaining + 1)
+        if not line:
+            raise StopIteration
+        self.remaining -= len(line)
+        if self.remaining < 0:
+            raise ValueError(f"mapped CSV record exceeds {MAX_CSV_RECORD_CHARS} characters")
+        return line
+
+
+def csv_rows(stream):
+    lines = CSVLines(stream)
+    reader = csv.reader(lines, strict=True)
+    while True:
+        lines.remaining = MAX_CSV_RECORD_CHARS
+        # csv exposes a process-wide field limit. Scope the change to one parsed
+        # record and restore the caller's setting on any exit.
+        with FIELD_LIMIT_LOCK:
+            previous = csv.field_size_limit(MAX_CSV_RECORD_CHARS)
+            try:
+                row = next(reader)
+            except StopIteration:
+                return
+            except csv.Error as error:
+                raise ValueError(f"invalid mapped CSV format near line {reader.line_num}") from error
+            except UnicodeDecodeError as error:
+                raise ValueError("invalid UTF-8 encoding in mapped CSV") from error
+            finally:
+                csv.field_size_limit(previous)
+        yield row
+
+
 def table(root, spec, focus, template):
     required = {"path", "task_id", "status"}
-    if not required <= spec.keys() or spec.keys() - required - {"folder"}:
-        raise ValueError("expected path, task_id, status and optional folder")
-    columns = [scalar(spec[key]) for key in spec if key != "path"]
-    if len(columns) != len(set(columns)) or any(spec[k] != spec[k].strip() for k in spec if k != "path"):
+    if not required <= spec.keys() or spec.keys() - required - {"folder", "max_bytes"}:
+        raise ValueError("expected path, task_id, status and optional folder and max_bytes")
+    names = [spec[key] for key in spec if key not in {"path", "max_bytes"}]
+    columns = [scalar(name) for name in names]
+    if len(columns) != len(set(columns)) or columns != names:
         raise ValueError("use distinct, trimmed column names")
+    limit = spec.get("max_bytes", DEFAULT_CSV_BYTES)
+    if type(limit) is not int or limit <= 0:
+        raise ValueError("max_bytes must be a positive integer")
     path = record(root, spec["path"], ".csv")
-    with path.open("rb") as stream:
-        raw = stream.read(4_194_305)
-    if len(raw) > 4_194_304:
-        raise ValueError("mapped CSV exceeds 4 MiB")
-    rows = csv.reader(io.StringIO(raw.decode("utf-8-sig"), newline=""), strict=True)
-    header = next(rows, [])
-    if not all(header) or len(set(header)) != len(header) or not set(columns) <= set(header):
-        raise ValueError("missing or duplicate CSV columns")
     query = scalar(focus).casefold() if focus is not None else None
     seen, exact, matches = set(), None, []
-    for row in rows:
-        if not row:
-            continue
-        if len(row) != len(header):
-            raise ValueError("irregular CSV row")
-        fields = dict(zip(header, row))
-        key, status = scalar(fields[spec["task_id"]]), scalar(fields[spec["status"]])
-        folded = key.casefold()
-        if folded in seen:
-            raise ValueError("duplicate task ID")
-        seen.add(folded)
-        folder = fields[spec["folder"]] if "folder" in spec else key
-        if query and query in folded:
-            if query == folded:
-                exact = (key, status, folder)
-            elif len(matches) < 2:
-                matches.append((key, status, folder))
+    with open_csv(path, limit) as stream:
+        rows = csv_rows(stream)
+        header = next(rows, [])
+        if not all(header) or len(set(header)) != len(header) or not set(columns) <= set(header):
+            raise ValueError("missing or duplicate CSV columns")
+        id_index = header.index(spec["task_id"])
+        status_index = header.index(spec["status"])
+        folder_index = header.index(spec["folder"]) if "folder" in spec else id_index
+        for row in rows:
+            if not row:
+                continue
+            if len(row) != len(header):
+                raise ValueError("irregular CSV row")
+            key, status = scalar(row[id_index]), scalar(row[status_index])
+            folded = key.casefold()
+            if folded in seen:
+                raise ValueError("duplicate task ID")
+            seen.add(folded)
+            if query and query in folded:
+                folder = row[folder_index] if template else None
+                if query == folded:
+                    exact = (key, status, folder)
+                elif len(matches) < 2:
+                    matches.append((key, status, folder))
     result = {"task_count": len(seen)}
     if query:
         if not exact and len(matches) != 1:
@@ -143,10 +241,7 @@ def mapped(root, source, focus=None):
         record(root, name, pattern=pattern)
         result["records"][role] = name
     if isinstance(spec, dict):
-        try:
-            result.update(table(root, spec, focus, template))
-        except (csv.Error, UnicodeError):
-            raise ValueError("invalid UTF-8 CSV data") from None
+        result.update(table(root, spec, focus, template))
     elif focus is not None:
         raise ValueError("focused selection requires a CSV task map")
     return result

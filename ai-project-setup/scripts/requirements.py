@@ -89,12 +89,12 @@ def load(path, task):
     return parse(previous, path, task), previous, info
 
 
-def tasks(root) -> list[str]:
+def tasks(root, *, inventory=None) -> list[str]:
     """Return the IDs of all tasks with a safely located requirements file."""
     directory = requirement_directory(Path(root))
     if directory is None:
         return []
-    names = names_by_task(directory)
+    names = names_by_task(directory, inventory=inventory)
     for task in names:
         path = record_path(directory, task, names)
         if linked(path):
@@ -104,13 +104,13 @@ def tasks(root) -> list[str]:
     return sorted(names)
 
 
-def history(root, task):
+def history(root, task, *, inventory=None):
     """Return all revisions for one task in append order."""
     check_id(task)
     directory = requirement_directory(Path(root))
     if directory is None:
         return []
-    path = record_path(directory, task, names_by_task(directory))
+    path = record_path(directory, task, names_by_task(directory, inventory=inventory))
     entries, _, _ = load(path, task)
     return entries
 
@@ -119,9 +119,9 @@ def latest(entries):
     return {entry["id"]: entry for entry in entries}
 
 
-def current(root, task):
+def current(root, task, *, inventory=None):
     """Return the latest revision of each requirement, including retired ones."""
-    return dict(sorted(latest(history(root, task)).items()))
+    return dict(sorted(latest(history(root, task, inventory=inventory)).items()))
 
 
 def save(root, task, check, expected, text, target=None, retire=False):

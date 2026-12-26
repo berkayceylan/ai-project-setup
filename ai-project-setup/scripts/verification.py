@@ -456,12 +456,13 @@ def finish(root, run_id, result, selected=None, exit_code=None):
 
 
 def definitions(root, task=None):
+    inventory = {}
     if task is None:
-        tasks = requirements.tasks(root)
+        tasks = requirements.tasks(root, inventory=inventory)
     else:
         tasks = [task] if valid_id(task) else []
     return {(name, check): entry for name in tasks
-            for check, entry in requirements.current(root, name).items()}
+            for check, entry in requirements.current(root, name, inventory=inventory).items()}
 
 
 def describe(entry):

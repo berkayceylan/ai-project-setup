@@ -45,8 +45,10 @@ def check_id(task_id):
 def check_directory(path):
     if linked(path):
         raise ValueError(f"refusing symlink or junction at {path}")
-    if not stat.S_ISDIR(path.lstat().st_mode):
+    info = path.lstat()
+    if not stat.S_ISDIR(info.st_mode):
         raise ValueError(f"expected a directory at {path}")
+    return info
 
 
 def task_directory(root, create=False):
@@ -90,12 +92,27 @@ def locked(directory: Path, name: str):
         lock.rmdir()
 
 
-def names_by_task(directory):
+def directory_state(directory):
+    info = check_directory(directory)
+    return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+
+
+def names_by_task(directory, *, inventory=None):
+    """List portable task names, optionally reusing an inventory for one read operation."""
+    if inventory is not None:
+        before = directory_state(directory)
+        cached = inventory.get(directory)
+        if cached is not None and cached[0] == before:
+            return cached[1]
     names = {}
     for path in directory.iterdir():
         normalized = path.name.rstrip(" .").casefold()
         if normalized.endswith(".md") and valid_id(normalized[:-3]):
             names.setdefault(normalized[:-3], []).append(path.name)
+    if inventory is not None:
+        if directory_state(directory) != before:
+            raise ValueError(f"record directory changed during listing at {directory}, retry the read")
+        inventory[directory] = before, names
     return names
 
 
@@ -154,11 +171,11 @@ def revision(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def load(root: Path, task_id: str) -> tuple[dict[str, str], str]:
+def load(root: Path, task_id: str, *, inventory=None) -> tuple[dict[str, str], str]:
     """Return the fields and exact file revision of one existing task ID."""
     check_id(task_id)
     directory = task_directory(root)
-    path = record_path(directory, task_id, names_by_task(directory))
+    path = record_path(directory, task_id, names_by_task(directory, inventory=inventory))
     data, _ = read_record(path)
     return parse(data, path), revision(data)
 

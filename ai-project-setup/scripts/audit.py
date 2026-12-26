@@ -152,17 +152,19 @@ def audit_memory(root, add, warn, environment, overrides):
     except (OSError, ValueError) as error:
         add("evidence-integrity", "docs/ai/verification", str(error))
 
+    inventory = {}
     try:
         directory = task_records.task_directory(root)
+        names = task_records.names_by_task(directory, inventory=inventory)
     except FileNotFoundError:
         return
     except (OSError, ValueError) as error:
         add("task-integrity", "docs/ai/tasks", str(error))
         return
-    for task in task_records.names_by_task(directory):
+    for task in names:
         path = f"docs/ai/tasks/{task}.md"
         try:
-            values, _ = task_records.load(root, task)
+            values, _ = task_records.load(root, task, inventory=inventory)
         except (OSError, ValueError) as error:
             add("task-integrity", path, str(error))
             continue

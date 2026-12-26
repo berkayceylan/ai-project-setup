@@ -35,7 +35,9 @@ python3 -B scripts/context.py /path/to/project --map /private/records.json --foc
 
 Each role is optional. Map `instructions`, `project`, `decisions`, `handoff`, `tools`, `tasks` and `verification` to project-relative Markdown paths using forward slashes. Map only the effective scope for this task. Review parent and nested instructions separately.
 
-For a CSV task queue, supply a `tasks` object. Set `path` to the CSV, `task_id` and `status` to the actual column names and optionally `folder` to the column holding a single directory name. One `*` folder in the verification path selects that folder or the task ID. The helper expands it only for a focused task, never by walking every review. Use UTF-8, comma separators, a unique header and unique IDs. Limits are 64 KiB for the map and 4 MiB for the table.
+For a CSV task queue, supply a `tasks` object. Set `path` to the CSV, `task_id` and `status` to the actual column names and optionally `folder` to the column holding a single directory name. One `*` folder in the verification path selects that folder or the task ID. The helper expands it only for a focused task, never by walking every review. Use UTF-8, comma separators, a unique header and unique IDs.
+
+The map is limited to 64 KiB. The reader streams CSV records within a default 64 MiB input budget. For a known file, set an optional positive integer `max_bytes` in the private `tasks` object to select a different byte budget. The budget counts the original bytes, including any UTF-8 byte order mark. Each CSV record, including quoted multiline fields, can contain up to 1,048,576 decoded characters. The reader keeps the normalized task IDs in memory to detect duplicates anywhere in the file.
 
 Output lists paths and the queue size. Focus prefers an exact case-insensitive ID, then one unambiguous substring. Keep the original status. A review path alone cannot prove a check passed. Missing or ambiguous data stops the read. Fix the private map or inspect manually. Do not repair project files as a side effect. Never feed custom records into standard record writers.
 

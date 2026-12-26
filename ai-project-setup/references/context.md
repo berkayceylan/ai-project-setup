@@ -80,6 +80,8 @@ python3 "$SKILL_DIR/scripts/context.py" "$PROJECT_ROOT" --focus packaging --role
 
 The index routes reads to matching tasks. Source records still determine which decisions and checks apply. The reader checks file identity, size and timestamps across the inventory. Missing, damaged or stale caches fall back to a scan. Generate a fresh file after changes. Use a full scan for an integrity audit or on storage with unreliable timestamps. No project needs an index to resume.
 
+The full memory audit and verification report reuse task or requirement filename listings within one invocation. They check directory metadata before reusing a listing and validate each record as they read it. The listings stay in memory.
+
 ## Targeted checks and release notes
 
 For ongoing CLI work, keep these rules in the existing project entry point when authorized.
