@@ -106,6 +106,63 @@ class ContextTest(unittest.TestCase):
         self.assertIn("Fix CSV.", output)
         self.assertNotIn("No active unreleased", output)
 
+    def test_strict_resume_keeps_literals_and_approval_after_real_comments(self):
+        self.put("HANDOFF.md", (SCRIPT.parents[1] / "assets/HANDOFF.md.tmpl").read_text(
+            encoding="utf-8").replace("Review the project map", "Check existing columns"))
+        self.put("PROJECT.md", "## Shared constraints\nKeep the original fields.\n"
+                 "- Display `<!--` and ``x``. <!-- private example\n"
+                 "```html\n## History\n--> Preserve `-->` too.\n"
+                 "- Ask the owner before changing the CSV schema.")
+        output = self.run_context("--strict")
+        for value in ("`<!--`", "``x``", "Preserve `-->` too.", "Ask the owner before changing",
+                      "Check existing columns"):
+            self.assertIn(value, output)
+        self.assertNotIn("private example", output)
+        self.assertNotIn("## History", output)
+
+    def test_release_distinguishes_inline_code_from_comments(self):
+        self.put("WORK.md", "## Unreleased\n"
+                 "- Render ``a ` <!-- example``. <!-- internal --> Keep `<!--`.\n"
+                 "- An unmatched ` before <!-- hidden\n- Private fix.\n-->Public fix.\n"
+                 "- Fixed CSV import.")
+        output = self.run_context("--task", "release")
+        for literal in ("``a ` <!-- example``", "Keep `<!--`.", "Public fix.", "Fixed CSV import."):
+            self.assertIn(literal, output)
+        for hidden in ("internal", "hidden", "Private fix."):
+            self.assertNotIn(hidden, output)
+
+    def test_wrapped_code_span_stops_at_markdown_boundaries(self):
+        self.put("WORK.md", "## Unreleased\n- Render `opening\n  <!--` literally.\n"
+                 "- Preserve ``<!--\n  and ` markers``. <!-- hide this -->\n"
+                 "- Fixed wrapped output.\n- Unmatched `\n"
+                 "- <!-- hidden ` example -->Visible after comment.\n"
+                 "### **History**\n- Retired entry.\n"
+                 "### Previous release history\n- Old change.")
+        output = self.run_context("--task", "release")
+        for kept in ("<!--` literally.", "and ` markers``.", "Fixed wrapped output.",
+                     "Visible after comment."):
+            self.assertIn(kept, output)
+        for hidden in ("hide this", "hidden ` example", "Retired entry.", "Old change."):
+            self.assertNotIn(hidden, output)
+
+    def test_feature_headings_and_nested_archives(self):
+        self.put("WORK.md", "## Unreleased\n### Search history\n- Added a clear button.\n"
+                 "#### Archive\n- Old prototype.\n##### Details\n- Old button.\n"
+                 "#### History search\n- Filter saved searches.\n"
+                 "### Release history\n- Old release.\n"
+                 "### Export changelog\n- New download.\n"
+                 "### Archived notes\n- Retired entry.\n"
+                 "## Archive — 2025\n- Earlier work.")
+        for route in ("release", "delegate"):
+            with self.subTest(route=route):
+                output = self.run_context("--task", route)
+                for active in ("Search history", "Added a clear button.", "Filter saved searches.",
+                               "New download."):
+                    self.assertIn(active, output)
+                for old in ("Old prototype.", "Old button.", "Old release.", "Retired entry.",
+                            "Earlier work."):
+                    self.assertNotIn(old, output)
+
     def test_release_never_uses_missing_work_as_evidence(self):
         result = self.run_context("--task", "release")
         self.assertIn("WORK.md` is missing", result)

@@ -22,9 +22,13 @@ from settings import unique
 
 RECORDS = ("PROJECT.md", "WORK.md", "TOOLS.md", "HANDOFF.md")
 POLICY = re.compile(
-    r"^(?:[-*] )?(Owner conversation|Project language|Subagents|Parallel workers|Permitted external routes|"
+    r"^(?:[-*] )?(Owner conversation|Project language|Permitted external routes|"
     r"Browser preference|Git worktrees|Cost mode|Integration mode|Project profiles)"
     r"\s*(?:—|:)\s*(.+)$", re.I | re.M)
+WORKER_POLICY = re.compile(
+    r"^ {0,3}(?:#{1,6}\s+|[-*+]\s+)?[*_`]*(subagents|parallel workers)[*_`]*\s*(?:—|:)\s*(.*)$",
+    re.I,
+)
 LINK = re.compile(r"\]\((?:<([^>]+)>|([^\s)]+))(?:\s+[\"'][^\n]*?[\"'])?\)")
 DATES = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 
@@ -33,12 +37,13 @@ def normalized(text):
     return text.strip(" *`").casefold()
 
 
-def worker_limits(text):
-    """Read active declarations, including hand-written headings, never current usage."""
-    blocks, _ = markdown_blocks(policy_prose(text))
-    pattern = r"^ {0,3}(?:#{1,6}\s+|[-*+]\s+)?[*`]*parallel workers[*`]*\s*(?:—|:)\s*(.*)$"
-    return {normalized(match[1].rstrip("# ")) for block in blocks for line in block.splitlines()
-            if (match := re.match(pattern, line, re.I))}
+def worker_declarations(prose):
+    """Read both worker policy labels outside archived sections."""
+    blocks, _ = markdown_blocks(prose)
+    for block in blocks:
+        for line in block.splitlines():
+            if match := WORKER_POLICY.match(line):
+                yield match[1], match[2].rstrip("# ").strip("_ ")
 
 
 def probes(path):
@@ -163,6 +168,8 @@ def audit_memory(root, add, warn, environment, overrides):
 def assess(root, max_age, observations, host=None, autoload="unknown",
            memory=False, environment=None, overrides=None, resume_budget=None, expect_workers=None):
     findings, docs, policies, tools, linked_records = [], {}, {}, {}, set()
+    worker_policy = {"subagents": set(), "parallel workers": set()}
+    caps = set()
 
     def add(code, path, message, level="error"):
         findings.append(dict(level=level, code=code, path=path, message=message))
@@ -188,9 +195,15 @@ def assess(root, max_age, observations, host=None, autoload="unknown",
         docs[name] = text
         # The semantic pass handles other Markdown dialects and prose policies.
         prose = policy_prose(text)
-        for label, value in POLICY.findall(prose):
+        for label, value in (*POLICY.findall(prose), *worker_declarations(prose)):
             key = label.casefold()
             val = normalized(value)
+            if key in worker_policy:
+                if key == "parallel workers" and name == "AGENTS.md":
+                    caps.add(val)
+                if not val:
+                    continue
+                worker_policy[key].add(val)
             if key in policies and policies[key] != val:
                 add("conflict", relative, f"Conflicting active values for {label}.")
             policies[key] = val
@@ -213,14 +226,14 @@ def assess(root, max_age, observations, host=None, autoload="unknown",
     for name in RECORDS:
         if name in docs and root / "docs" / "ai" / name not in linked_records:
             warn("routing", "AGENTS.md", f"Check how a new agent will find {name}.")
-    if policies.get("subagents") == "off" and policies.get("parallel workers", "off") != "off":
+    workers_disabled = "off" in worker_policy["subagents"]
+    if workers_disabled and worker_policy["parallel workers"] - {"off"}:
         add("parallel", "AGENTS.md", "Workers are disabled but parallel assignment is enabled.")
-    caps = worker_limits(docs.get("AGENTS.md", ""))
     if len(caps) > 1 or any(re.fullmatch(r"[+-]?[0-9]+", value) and
                            not re.fullmatch(r"[1-9][0-9]*", value) for value in caps):
         add("worker-cap", "AGENTS.md", "Use one positive parallel limit, auto or off. "
             "Record active workers separately from the authorized maximum.")
-    elif expect_workers is not None and (caps != {str(expect_workers)} or policies.get("subagents") == "off"):
+    elif expect_workers is not None and (caps != {str(expect_workers)} or workers_disabled):
         add("worker-cap", "AGENTS.md", f"Cannot confirm the requested parallel worker limit of {expect_workers}.")
     handoff = docs.get("HANDOFF.md", "")
     if handoff:

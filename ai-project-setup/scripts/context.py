@@ -27,8 +27,14 @@ ROUTES = {
 }
 HEADING = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.+?)\s*$")
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+# Match complete backtick runs of equal length before considering an HTML opener.
+INLINE_TOKEN = re.compile(r"\\.|(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)|<!--", re.DOTALL)
+LIST_ITEM = re.compile(r"^ {0,3}(?:[-*+]|\d+[.)])\s+")
+# A feature can mention history or an archive in its title.
 ARCHIVE = re.compile(
-    r"\b(?:archiv(?:e|es|ed)|history|historical|changelog|change log)\b",
+    r"(?:(?:previous|past|old)\s+)?(?:(?:project|release|revision|version)\s+)?"
+    r"(?:(?:archived|historical)\b|(?:archives?|history|change\s*log)"
+    r"(?=$|\s*(?:[:(—–-]|v?\d)|\s+(?:of|notes|entries|records)\b))",
     re.IGNORECASE,
 )
 
@@ -46,6 +52,10 @@ def read_record(root, name):
     if not resolved.is_file():
         raise ValueError("expected a regular file")
     return resolved.read_text(encoding="utf-8")
+
+
+def archive_heading(label):
+    return ARCHIVE.match(label.rstrip("# \t").strip(" *_`\t"))
 
 
 def markdown_blocks(text):
@@ -73,7 +83,7 @@ def markdown_blocks(text):
             if block:
                 blocks.append("\n".join(pending + block))
                 pending, block = [], []
-            if ARCHIVE.search(heading[2]):
+            if archive_heading(heading[2]):
                 archive_level = len(heading[1])
                 archived += 1
             else:
@@ -103,31 +113,60 @@ def project_sections(root):
     return active_sections(content, {"shared constraints", "project choices"})
 
 
+def inline_blocks(content):
+    """Allow wrapped code spans within prose, without pairing ticks across Markdown blocks."""
+    if "<!--" not in content or "`" not in content:
+        yield from content.splitlines()
+        return
+    paragraph = []
+    for line in content.splitlines():
+        separate = not line.strip() or HEADING.match(line) or FENCE.match(line)
+        if paragraph and (separate or LIST_ITEM.match(line)):
+            yield "\n".join(paragraph)
+            paragraph.clear()
+        if separate:
+            yield line
+        else:
+            paragraph.append(line)
+    if paragraph:
+        yield "\n".join(paragraph)
+
+
+def strip_comments(text, comment):
+    """Keep code verbatim and preserve line boundaries across hidden comments."""
+    parts = []
+    pos = 0
+    while True:
+        if comment:
+            end = text.find("-->", pos)
+            parts.append("\n" * text.count("\n", pos, end if end >= 0 else len(text)))
+            if end < 0:
+                return "".join(parts), True
+            pos = end + 3
+        opener = next((m for m in INLINE_TOKEN.finditer(text, pos) if m[0] == "<!--"), None)
+        if opener is None:
+            return "".join(parts) + text[pos:], False
+        parts.append(text[pos:opener.start()])
+        pos = opener.end()
+        comment = True
+
+
 def visible_lines(content):
     """Ignore comments in prose and preserve literal comment markers inside code."""
     fence = None
     comment = False
-    for line in content.splitlines():
-        if not fence and (comment or not FENCE.match(line)):
-            # An example inside an HTML comment must never become an active policy.
-            visible = ""
-            while line:
-                if comment:
-                    _, end, line = line.partition("-->")
-                    comment = not end
-                else:
-                    part, start, line = line.partition("<!--")
-                    visible += part
-                    comment = bool(start)
-            line = visible
-        example = bool(fence or FENCE.match(line))
+    for block in inline_blocks(content):
+        if comment or ("<!--" in block and not fence and not FENCE.match(block)):
+            block, comment = strip_comments(block, comment)
+        marker = FENCE.match(block)
+        example = bool(fence or marker)
         if fence:
-            end = FENCE.match(line)
-            if end and end[1].startswith(fence) and not end[2].strip():
+            if marker and marker[1].startswith(fence) and not marker[2].strip():
                 fence = None
-        elif FENCE.match(line):
-            fence = FENCE.match(line)[1]
-        yield line, example
+        elif marker:
+            fence = marker[1]
+        for line in block.split("\n"):
+            yield line, example
 
 
 def active_sections(content, titles):
@@ -140,7 +179,7 @@ def active_sections(content, titles):
             marks, label = HEADING.match(line).groups()
             level = len(marks)
             if archive is None or level <= archive:
-                archive = level if ARCHIVE.search(label) else None
+                archive = level if archive_heading(label) else None
             if level <= 2:
                 protect = (level == 2 and archive is None and
                            label.casefold().rstrip("# ").strip() in titles)

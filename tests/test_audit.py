@@ -113,6 +113,7 @@ class AuditTest(unittest.TestCase):
             for finding in findings:
                 for field in ("code", "path", "message"):
                     self.assertIsInstance(finding[field], str)
+        return findings
 
     def test_memory_audit_resolves_lifecycle_links_and_completed_work_read_only(self):
         self.write_ready_project()
@@ -332,6 +333,39 @@ class AuditTest(unittest.TestCase):
 
     def test_disabled_workers_cannot_have_a_parallel_assignment(self):
         self.write_ready_project()
-        with (self.root / "AGENTS.md").open("a", encoding="utf-8") as agents:
-            agents.write("\nSubagents — off\nParallel workers — 3\n")
-        self.assert_audit("blocked")
+        text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
+        for declaration in (
+            "Subagents — off\nParallel workers — 2",
+            "- Subagents — off\n- Parallel workers — 2",
+            "## Subagents — off\n## Parallel workers — 2",
+            "- **Subagents**: off\n- **Parallel workers**: 2",
+            "- __Subagents__: off\n- __Parallel workers__: 2",
+            "Display `<!--` literally.\n- **Subagents:** off\n- **Parallel workers:** 2",
+            "Subagents — off\n## Parallel workers — 2",
+            "## Subagents — off\n- Parallel workers — 2",
+            "- **Subagents**: off\n## Parallel workers — 2",
+        ):
+            self.write("AGENTS.md", f"{text}\n{declaration}\n")
+            for args in ((), ("--expect-workers", "2")):
+                with self.subTest(declaration=declaration, args=args):
+                    findings = self.assert_audit("blocked", *args)
+                    self.assertIn("parallel", {finding["code"] for finding in findings})
+
+    def test_inactive_worker_settings_do_not_conflict_with_the_active_cap(self):
+        self.write_ready_project()
+        text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
+        self.write("AGENTS.md", text + "\n## Subagents — adaptive\n"
+                   "- **Parallel workers**: 2\n- Active workers — 0\n"
+                   "\n<!--\n## Subagents — off\nParallel workers — 4\n-->\n"
+                   "\n```markdown\n- Subagents — off\n- Parallel workers — 3\n```\n"
+                   "\n## **History**\nSubagents — off\n### Parallel workers — 0\n"
+                   "\n## Previous release history\n- Subagents — off\n")
+        self.assert_audit("pass", "--expect-workers", "2")
+
+    def test_disabled_parallel_setting_allows_serial_or_disabled_workers(self):
+        self.write_ready_project()
+        text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
+        for mode in ("adaptive", "off"):
+            with self.subTest(mode=mode):
+                self.write("AGENTS.md", f"{text}\n## Subagents — {mode}\n- **Parallel workers**: off\n")
+                self.assert_audit("pass")
