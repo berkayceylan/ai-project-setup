@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.25.0
+
+- Document the saved-output and worker checks in the resume guide
+- v1.25.0 - Harden policy, diagnostic and review checks against ambiguous evidence
+- v1.25.0 - Keep small tasks local and require evidence of independent review
+- v1.24.0 - Confirm checkpoint saves and surface transition and adoption constraints
+- v1.23.0 - Recover current decisions and locate newly arrived sources without Git
+- v1.22.0 - Bind completion to changed bytes and actual check observations
+- v1.21.0 - Bound repeated tool output and preserve observed command results
+- v1.20.0 - Route everyday reads by task and protect complete managed handoffs
+
+[Compare with v1.19.0](https://github.com/berkayceylan/ai-project-setup/compare/v1.19.0...v1.25.0)
+
 ## v1.19.0
 
 - v1.19.0 - Support six non-code workflows and explicit evidence review
