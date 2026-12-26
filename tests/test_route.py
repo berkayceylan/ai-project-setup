@@ -28,6 +28,33 @@ class RoutingTests(unittest.TestCase):
         if review is not None:
             self.assertEqual(decision["review"], review)
 
+    def test_mandatory_review_survives_cost_shortcuts_and_quota(self):
+        workers = [model("small", 1)]
+        self.route(workers, "delegate", "small", "independent", trivial=True, review_required=True)
+        self.route(workers, "blocked", agents="off", review_required=True)
+        self.route([model("small", 1, remaining=0)], "blocked", review_required=True)
+        self.route(workers, "blocked", review_required=True, failures=2, max_retries=1)
+
+    def test_shared_writes_require_serialization_or_a_new_brief(self):
+        workers = [model("small", 1)]
+        self.route(workers, "local", shared_writes=True)
+        self.route(workers, "blocked", shared_writes=True, pin="small")
+        self.route(workers, "blocked", shared_writes=True, review_required=True)
+
+    def test_only_a_distinct_return_and_lead_check_complete_review(self):
+        event = dict(state="returned", author="a", worker="b", result="Checked exact boundary.", reconciled=True)
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "event.json"
+            for change in ({"state": "selected"}, {"state": "launched"}, {"state": "aborted"},
+                           {"worker": " a "}, {"result": " "}, {"reconciled": False}, {}):
+                path.write_text(json.dumps(event | change), encoding="utf-8")
+                result = run_cli([sys.executable, str(SCRIPT), str(path), "--check-review"],
+                                 text=True, capture_output=True)
+                self.assertEqual(result.returncode, int(bool(change)), result.stderr)
+                status = json.loads(result.stdout)
+                self.assertEqual(status["complete"], not change)
+                self.assertEqual(status["independent_result"], not change or "reconciled" in change)
+
     def test_policy_modes_rank_suitable_models(self):
         models = [model("small", 1, cost=1), model("medium", 2, cost=4),
                   model("large", 3, cost=8)]

@@ -32,8 +32,18 @@ With a current [capability inventory](fallbacks.md), add `--capabilities PATH` t
 
 The result recommends `local`, `delegate` or `blocked`. Treat a blocked result as a reason to report an unresolved constraint. Never silently substitute a pinned worker. The helper is stateless and cannot itself spend, enforce host quotas, verify availability or launch agents.
 
+Set `trivial: true` for a small low-risk task. Set `shared_writes: true` for overlapping edits that must be serialized or reassigned. Use a separate read-only request with `review_required: true` for mandatory independent review. This bypasses the trivial shortcut and blocks if no permitted reviewer is available. Preserve required pins. Assign a specific risk such as tied ordering, malformed input or exact boundaries.
+
 ## Review
 
 For routine changes, run the focused acceptance checks and review the diff. After failures or for high-impact changes, use a fresh, independent reviewer if authorized. Pass the original requirement, scope, actual changes and reproduction commands without the author's conclusions. Request a read-only assessment listing concrete defects, severity, evidence and untested behavior. Supply `author_family` to favor another family among comparable candidates. A separate worker of the same model can still perform an independent check.
 
-The lead verifies findings, assigns fixes to the owner, reruns the relevant and combined checks and records unresolved issues before integration. If independent review is unavailable or workers are disabled, perform a separate local check and state the limitation. Never claim an independent review based on a routing recommendation.
+The lead verifies findings, assigns fixes to the owner, reruns the relevant and combined checks and records unresolved issues before integration. If independent review is unavailable or workers are disabled, perform a separate local check and state the limitation. Keep mandatory review open when no independent result arrives. Track selection, launch, return and lead reconciliation separately. Include lead and worker usage when comparing costs.
+
+Optionally run `route.py EVENT.json --check-review` against a temporary host observation. Use distinct session IDs for `author` and `worker` even if the models match. Only use `returned` when a real report exists. Set `reconciled` after comparing it with the contract and observed evidence.
+
+```json
+{"state":"returned","author":"first","worker":"second","result":"Boundary checked against both neighboring values.","reconciled":true}
+```
+
+An incomplete observation returns exit 1, including `selected`, `launched`, `aborted` and missing reports. Exit 0 means the supplied evidence describes a finished review. It does not authenticate the observation or declare the patch correct.

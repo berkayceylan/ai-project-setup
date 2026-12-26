@@ -37,7 +37,7 @@ After setup choices, [check session capabilities](references/capabilities.md) be
 
 When workers are enabled, use [the delegation rules](assets/DELEGATION.md.tmpl) and [parallel planning](references/parallel.md) for multi-worker changes. Keep the lead model unchanged. Conduct independent read-only discovery in parallel when useful and allowed. Assign only disjoint writes, with a single owner for shared records.
 
-Before dispatch, apply [cost and review policy](references/routing.md) for model selection, budget limits or high-impact work. The host performs actual dispatch and access checks.
+Before dispatch, apply [cost and review policy](references/routing.md) for model selection, budget limits or high-impact work. The host performs actual dispatch and access checks. Keep small work local when allowed. Count independent review only after a distinct result arrives and the lead verifies it.
 
 ## 4. Verify and hand off
 

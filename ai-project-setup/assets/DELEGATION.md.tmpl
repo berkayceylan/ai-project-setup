@@ -5,16 +5,14 @@
 - Retries per task — $max_retries
 - Permitted external routes — $external
 
-Keep the lead model unchanged. Handle small tasks directly when briefing and review would cost more than doing them. With `same`, use only workers running the lead model. With `adaptive`, check the available models and choose the least expensive suitable model and effort per task. Use low effort for bounded checks, an appropriate specialist for visual or UI work, and stronger reasoning for ambiguity, high impact or failed verification. Respect explicit model requests. If dispatch or model choice is unavailable, report it and work locally on unpinned tasks. Omit unsupported effort controls. Serialize independent tasks when concurrency is unavailable. Preserve the requested policy for future sessions.
+Keep the lead model unchanged. Handle small low-risk tasks directly unless a worker is required. Delegate substantial disjoint work or a distinct check. With `same` use only the lead model. With `adaptive` choose the least expensive suitable model and effort. Favor low effort for bounded checks, specialists for visual work and stronger reasoning for risk, ambiguity or failed checks. Respect explicit model requests. Omit unsupported effort controls.
 
-External delegation requires an allowed route and authorization for the data involved. Send only necessary context. Stop using a quota-limited route until it resets. If a specific model is required and unavailable, report the blocker.
-
-Use economy for the lowest known suitable cost, balanced for a task-matched tier, quality for the strongest eligible model or custom for the owner's specified order. Honor caps, capability needs and explicit models. Treat unknown costs as unverified. On failure diagnose first and escalate within the retry limit. Block unaffordable or unauthorized dispatch.
+Honor cost caps and capabilities. Economy favors lowest known cost, balanced matches task tier, quality favors strength and custom follows owner order. Flag unknown costs. External routes require authorization for both provider and data. Send minimal context. Stop exhausted routes until reset. Diagnose before bounded retries. Report unavailable controls. Work locally if allowed. Block unauthorized, unaffordable or unavailable required dispatch.
 
 ## Coordinate and resume
 
-The lead owns shared records and integration. Assign each worker an outcome, inputs, dependencies, exclusive write scope and acceptance check. Under `auto`, run independent tasks concurrently when worthwhile. A number caps simultaneous workers. With parallelism `off`, run tasks sequentially. Serialize shared writes, lockfile changes and dependent work. Stop and reassign overlapping scopes.
+The lead owns shared records and integration. Assign outcome, inputs, dependencies, exclusive writes and acceptance check. Under `auto` parallelize worthwhile independent work. A number caps simultaneous workers. With parallelism `off` or unavailable, serialize. Serialize shared files, lockfiles and dependent work. Stop and reassign overlaps.
 
-With required isolation, use separate Git worktrees for every parallel write. In auto mode, prefer isolation for substantial independent edits. With isolation off, serialize any overlapping scopes. Never discard changes to obtain a clean base. If required isolation is unavailable, stop parallel writes.
+Required isolation means separate Git worktrees for parallel writes. Stop parallel writes if unavailable. In auto mode prefer isolation for substantial edits. Never discard changes to obtain a clean base.
 
-Workers return changed paths, results, checks and open risks. The lead reviews, integrates in dependency order and runs combined checks.
+Workers return changed paths, results, checks and risks. Give independent reviewers a distinct risk and the contract without the author's verdict. Separate selection, launch and return. A missing result leaves review incomplete. Verify findings, integrate in dependency order and run combined checks.

@@ -27,7 +27,7 @@ def validate(request):
         raise ValueError("expected a task object")
     allowed = {"models", "mode", "risk", "agents", "lead", "pin", "trivial", "required",
                "allow_external", "excluded", "order", "budget", "failures", "max_retries",
-               "author_family", "offline"}
+               "author_family", "offline", "review_required", "shared_writes"}
     if request.keys() - allowed or not isinstance(request.get("models"), list):
         raise ValueError("provide a models list and supported task fields only")
     for key in ("order", "required", "excluded", "allow_external"):
@@ -39,7 +39,7 @@ def validate(request):
     for key in ("budget", "failures", "max_retries"):
         if not count(request.get(key, 0)):
             raise ValueError(f"{key} must be a nonnegative integer")
-    for key in ("trivial", "offline"):
+    for key in ("trivial", "offline", "review_required", "shared_writes"):
         if type(request.get(key, False)) is not bool:
             raise ValueError(f"{key} must be a boolean")
     seen = set()
@@ -68,6 +68,7 @@ def choose(request, session=None):
     failed = request.get("failures", 0)
     order = request.get("order", [])
     pin = request.get("pin")
+    mandatory = request.get("review_required", False)
     if mode not in ("economy", "balanced", "quality", "custom") or risk not in ("low", "medium", "high"):
         raise ValueError("invalid mode or risk")
     if agents not in ("adaptive", "same", "off"):
@@ -78,13 +79,16 @@ def choose(request, session=None):
     def result(action, reason, model=None):
         return {"action": action, "reason": reason, "model": model and model["id"],
                 "estimated_cents": model and model.get("cost"),
-                "review": "independent" if risk == "high" or failed else "checks"}
+                "review": "independent" if mandatory or risk == "high" or failed else "checks"}
 
     if failed > request.get("max_retries", 1):
         return result("blocked", "Retry limit reached")
-    if agents == "off" and pin:
-        return result("blocked", "Pinned worker conflicts with disabled delegation")
-    if agents == "off" or (request.get("trivial") and not pin and risk != "high" and not failed):
+    if agents == "off" and (pin or mandatory):
+        return result("blocked", "Required worker conflicts with disabled delegation")
+    if request.get("shared_writes"):
+        return result("blocked" if pin or mandatory else "local",
+                      "Serialize shared writes and assign any independent review separately as read-only")
+    if agents == "off" or (request.get("trivial") and not pin and not mandatory and risk != "high" and not failed):
         return result("local", "No delegation requested or needed")
     if agents == "same" and not request.get("lead"):
         return result("blocked", "Missing lead model id")
@@ -92,7 +96,7 @@ def choose(request, session=None):
     if session is not None:
         for control in ("workers", "model-selection"):
             if session[control] != "verified":
-                return result("blocked" if pin else "local", f"Unavailable in this session or plan: {control}")
+                return result("blocked" if pin or mandatory else "local", f"Unavailable in this session or plan: {control}")
 
     floor = min(3, (2 if risk == "high" else 1) + failed)
     eligible, rejected = [], {}
@@ -140,14 +144,37 @@ def choose(request, session=None):
     return {**result("delegate", mode, selected), "effort": effort, "excluded": rejected}
 
 
+def review_status(event):
+    """Classify a host observation separately from a routing recommendation."""
+    if not isinstance(event, dict) or event.keys() - {"state", "author", "worker", "result", "reconciled"}:
+        raise ValueError("expected a review observation")
+    state = event.get("state")
+    if state not in ("selected", "launched", "aborted", "returned"):
+        raise ValueError("unknown review state")
+    if type(event.get("reconciled", False)) is not bool:
+        raise ValueError("reconciled must be a boolean")
+    author, worker, result = (event.get(k) for k in ("author", "worker", "result"))
+    independent = (state == "returned" and names([author, worker, result])
+                   and author.strip() != worker.strip())
+    return {"state": state, "independent_result": independent,
+            "complete": independent and event.get("reconciled", False)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("request", type=Path)
+    parser.add_argument("--check-review", action="store_true", help="classify a host review observation")
     parser.add_argument("--settings", type=Path, help="local preferences")
     parser.add_argument("--capabilities", type=Path, help="current session inventory from capabilities.py")
     args = parser.parse_args()
     try:
         request = json.loads(args.request.read_text(encoding="utf-8"), object_pairs_hook=unique)
+        if args.check_review:
+            if args.settings or args.capabilities:
+                parser.error("--check-review uses only the observation")
+            status = review_status(request)
+            print(json.dumps(status))
+            return 0 if status["complete"] else 1
         path = selected_path(args.settings)
         if path and isinstance(request, dict):
             prefs = read_settings(path)
@@ -163,4 +190,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
