@@ -203,12 +203,14 @@ def select(root: Path, query: str) -> str:
     raise ValueError(f"no task matches {query!r}. Available tasks: {choices or 'none'}")
 
 
-def write_record(path, data, previous=None, info=None):
+def write_record(path, data, previous=None, info=None, *, verify_stage=False):
     temporary = None
     try:
         with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as file:
             temporary = Path(file.name)
             file.write(data)
+        if verify_stage and read_record(temporary)[0] != data:
+            raise ValueError("staged bytes differ, original file preserved")
         if previous is None:
             # Both operations publish the complete file without replacing an existing entry.
             if os.name == "nt":

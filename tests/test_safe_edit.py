@@ -1,0 +1,88 @@
+"""Literal text, safe staging and recovery in a disposable project."""
+
+import hashlib
+from pathlib import Path
+import stat
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+SCRIPTS = Path(__file__).resolve().parents[1] / "ai-project-setup/scripts"
+sys.path.insert(0, str(SCRIPTS))
+import safe_edit
+import task_records
+sys.path.pop(0)
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+class SafeEditTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.file = self.root / "draft.md"
+        self.original = b"Keep owner edits\r\n"
+        self.file.write_bytes(self.original)
+
+    def cli(self, *args, data=b""):
+        return subprocess.run([sys.executable, "-B", "-S", str(SCRIPTS / "safe_edit.py"),
+                               self.root, self.file.name, *args], input=data, capture_output=True,
+                              cwd=self.root, timeout=15)
+
+    def test_exact_literal_and_revision(self):
+        before = self.cli()
+        self.assertEqual(before.stdout.strip().decode(), sha(self.original))
+        mode = stat.S_IMODE(self.file.stat().st_mode)
+        data = "例\r\n`touch EXPANDED` $(touch EXPANDED) $HOME\r\n".encode()
+        result = self.cli("--expect", sha(self.original), "--sha256", sha(data), "--write", data=data)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(sha(data).encode(), result.stdout)
+        self.assertEqual(self.file.read_bytes(), data)
+        self.assertEqual(stat.S_IMODE(self.file.stat().st_mode), mode)
+        self.assertEqual(list(self.root.iterdir()), [self.file])
+        self.assertEqual(safe_edit.apply(self.root, self.file.name, data, sha(data), sha(data)), "unchanged")
+
+    def test_reject_incomplete_stale_and_nontext(self):
+        for data, original, staged in [(b"", self.original, b""), (b"partial", self.original, b"partial!"),
+                                      (b"text", b"stale", b"text"), (b"\0", self.original, b"\0"),
+                                      (b"\xff", self.original, b"\xff"), (b" \n", self.original, b" \n")]:
+            with self.subTest(data=data), self.assertRaises(ValueError):
+                safe_edit.apply(self.root, self.file.name, data, sha(original), sha(staged))
+            self.assertEqual(self.file.read_bytes(), self.original)
+        self.assertEqual(list(self.root.iterdir()), [self.file])
+
+    def test_verify_stage_and_recover_from_replace_failure(self):
+        real_read = task_records.read_record
+
+        def truncated(path):
+            data, info = real_read(path)
+            return data[:-1], info
+
+        for failure, error in [(mock.patch.object(task_records, "read_record", truncated), ValueError),
+                               (mock.patch("os.replace", side_effect=OSError("busy")), OSError)]:
+            with failure, self.assertRaises(error):
+                safe_edit.apply(self.root, self.file.name, b"next", sha(self.original), sha(b"next"))
+            self.assertEqual(self.file.read_bytes(), self.original)
+            self.assertEqual(list(self.root.iterdir()), [self.file])
+
+    def test_create_once_and_refuse_escape(self):
+        self.assertEqual(safe_edit.apply(self.root, "new.md", b"x", "new", sha(b"x")), "saved")
+        for path in ["new.md", "../outside", "/absolute", "D:relative", "a\\b", ".git/config", "a:stream"]:
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                safe_edit.apply(self.root, path, b"y", "new", sha(b"y"))
+        self.assertEqual((self.root / "new.md").read_bytes(), b"x")
+
+    def test_linked_path_rejected(self):
+        link = self.root / "pointer"
+        try:
+            link.symlink_to(self.root, target_is_directory=True)
+        except OSError:
+            self.skipTest("directory symlinks unavailable")
+        with self.assertRaises(ValueError):
+            safe_edit.apply(self.root, "pointer/draft.md", b"x", sha(self.original), sha(b"x"))
+        self.assertEqual(self.file.read_bytes(), self.original)

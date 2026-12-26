@@ -66,3 +66,17 @@ Check the authorized path, saved content and scoped diff before claiming an edit
 For an existing tracked verification, add `--require-change` to `start` with one or more `--output` paths to require changed bytes in every output. For one exact artifact, `--expected-sha256 HEX` binds it to a digest known beforehand from an independent source. A regenerated identical build can omit `--require-change`. On `finish`, supply observed `--exit-code N` and `--selected N` when available. A claimed pass with a nonzero exit, zero selected tests or unmet output contract becomes stale. The CLI exit from recording a result only confirms the evidence was recorded. Inspect its status. An unreported test count remains unknown. Review assertions and skips independently.
 
 For a small change the existing command result and scoped diff are enough. Keep the report concise. List only commands actually run and distinguish remaining checks from observed passes.
+
+## Safe text edits
+
+Prefer a literal patch against the current text. Never embed document content in a shell command, expand Markdown as code or redirect a generator over the original. If a patch is unavailable, review the complete replacement in a separate authorized file, preserving encoding, newlines and unrelated changes. Verify its contents and obtain its SHA-256 independently before sending bytes. A digest only proves identity.
+
+For ordinary UTF-8 files, [safe_edit.py](../scripts/safe_edit.py) prints the current SHA-256 or `new` without writing. Review that exact original. With all three options it accepts literal bytes from stdin, checks for stale or incomplete input, verifies a temporary file in the same directory, publishes it and checks the result.
+
+```sh
+python3 -B "$SKILL_DIR/scripts/safe_edit.py" . README.md
+python3 -B "$SKILL_DIR/scripts/safe_edit.py" . README.md \
+  --expect "$original" --sha256 "$reviewed" --write < "$staged_file"
+```
+
+Use only authorized destinations and inputs. Do not prepare the stage by overwriting the target or using an expanding here-document. Inspect a failed save before retrying. Never infer success from the shell status alone. Use a single writer in a trusted, stable directory. The lock coordinates this helper only. A concurrent external writer can race replacement. Linked paths, empty replacements and binary files are unsupported. Replacement preserves permission bits on ordinary files where supported, but can change ownership, ACLs and extended attributes. Use a metadata-aware editor for special files. Keep managed checkpoints on their own writers.
