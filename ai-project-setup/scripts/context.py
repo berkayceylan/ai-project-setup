@@ -22,6 +22,7 @@ import verification
 
 
 ROUTES = {
+    "rules": (),
     "resume": ("HANDOFF.md", "PROJECT.md"),
     "plan": ("PROJECT.md", "WORK.md"),
     "tools": ("TOOLS.md",),
@@ -82,12 +83,15 @@ def project_sections(root):
     return [line.text for line in shared], None if other is None else join_lines(other)
 
 
-def project_lines(root):
+def project_lines(root, *, workflow=False):
     try:
         content = read_record(root, "PROJECT.md")
     except FileNotFoundError:
         return [], None
-    return section_lines(scan_lines(content), {"shared constraints", "project choices"})
+    titles = {"shared constraints", "project choices"}
+    if workflow:
+        titles.add("workflow checks")
+    return section_lines(scan_lines(content), titles)
 
 
 def strip_comments(text, comment):
@@ -171,11 +175,15 @@ def extract(root, task, budget, *, complete_release=False):
     notes = []
     records = list(ROUTES[task])
     try:
-        shared, project = project_lines(root)
+        shared, project = project_lines(root, workflow=task == "rules")
     except (OSError, ValueError) as error:
         notes.append(f"Cannot read shared constraints ({error}). Inspect PROJECT.md before acting.")
         shared, project = [], None
         records = [name for name in records if name != "PROJECT.md"]
+    if task == "rules":
+        if not has_policy(shared):
+            raise ValueError("no readable standard policy sections, inspect docs/ai/PROJECT.md directly")
+        notes.append("Standard sections only. Check applicable instructions and any separate approval sources.")
     body, remaining = reserve([line.text for line in shared], budget)
     if task == "release":
         if not has_policy(shared):
@@ -366,8 +374,8 @@ def main():
     ceiling = args.expand_to or args.budget
     if ceiling < args.budget:
         parser.error("--expand-to must be at least the initial --budget")
-    if args.expand_to and not (args.strict or args.focus is not None or args.task == "release"):
-        parser.error("--expand-to requires --strict, --focus or --task release")
+    if args.expand_to and not (args.strict or args.focus is not None or args.task in ("rules", "release")):
+        parser.error("--expand-to requires --strict, --focus, --task rules or --task release")
     try:
         if args.focus is not None:
             scan = None

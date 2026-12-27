@@ -2,7 +2,7 @@
 
 Use the existing project handoff for a single activity. When independent sessions need different resume points, keep one short Markdown file per task under `docs/ai/tasks/`. No migration or Git service is required. Reuse an existing task tracker when it already holds equivalent information.
 
-1. Read applicable project instructions. Translate the owner's request into the task ID or a distinctive phrase from its title. Use [the checkpoint helper](../scripts/task_records.py) with `ROOT list` for candidates. An exact ID wins. A partial match must be unique. For zero or several matches, show the relevant choices and ask. Never pick the newest edit as a tie-breaker.
+1. Read applicable project instructions. Translate the owner's request into the task ID or a distinctive phrase from its title. An exact ID wins. A partial match must be unique. Only if the target is unresolved, use [the checkpoint helper](../scripts/task_records.py) with `ROOT list` for candidates or the choices already shown by the reader. For zero or several matches, show the relevant choices and ask. Never pick the newest edit as a tie-breaker.
 2. Use [the context reader](../scripts/context.py) with `ROOT --focus packaging`. Add `--role implementer` or `--role reviewer` for [role-specific context](context.md). Confirm ownership and dependencies in WORK.md, check the tree and inspect only the referenced material needed for this task. A blocked or completed task needs explicit resolution before implementation.
 3. Keep the same ID across sessions, worktrees, [verification records](verification.md) and the parallel plan. Return the ID, next action, acceptance evidence and outstanding risks to the lead. Link the task from WORK.md once. The lead retains the shared summary.
 

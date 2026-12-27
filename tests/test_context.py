@@ -30,6 +30,29 @@ class ContextTest(unittest.TestCase):
             check=True,
         ).stdout
 
+    def test_rules_only_preserve_choices_constraints_and_profile_gates(self):
+        self.put("PROJECT.md", "# Map\n## Project choices\nCAD exception\n"
+                 "### Regional\nOwner override\n## Locations\n" + "unrelated " * 900 +
+                 "\n## Shared constraints\nRead only\n## Workflow checks\nAsk before sending\n"
+                 "## Archive\n### Project choices\nObsolete\n")
+        self.put("WORK.md", "Unrelated queue")
+        self.put("HANDOFF.md", "Unrelated continuation")
+        brief = self.run_context("--task", "rules", "--budget", "6", "--expand-to", "60")
+        for expected in ("CAD exception", "Owner override", "Read only", "Ask before sending"):
+            self.assertIn(expected, brief)
+        for absent in ("unrelated", "Obsolete", "WORK.md", "HANDOFF.md"):
+            self.assertNotIn(absent, brief)
+
+    def test_rules_refuse_incomplete_policy_without_partial_output(self):
+        for content in ("# Local rules\nCustom layout", "## Project choices\n<!-- hidden -->",
+                        "## Shared constraints\nOwner approval required before export"):
+            self.put("PROJECT.md", content)
+            result = run_cli([sys.executable, str(SCRIPT), str(self.root), "--task", "rules",
+                              "--budget", "4"], text=True, capture_output=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(result.stdout, "")
+            self.assertIn("PROJECT.md", result.stderr)
+
     def test_routes_prioritize_the_requested_records(self):
         self.put("HANDOFF.md", "Current handoff result.")
         self.put("WORK.md", "Current assignment.")

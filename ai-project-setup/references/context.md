@@ -27,6 +27,10 @@ Project language, worker policies, retry caps and tool modes can be shared. Appl
 
 ## Read less on each turn
 
+Choose the smallest sufficient source. In an approved standard layout with a long project map, `python3 "$SKILL_DIR/scripts/context.py" . --task rules` selects active level-two `Project choices`, `Shared constraints` and `Workflow checks`, including subsections. It opens only PROJECT.md among the project records. Missing or oversized policy requires direct inspection or an approved larger budget. This view cannot discover differently named rules, nested instructions or separate owner approvals. Check them independently. A current supplied rule or a short source section usually costs less.
+
+For a known task, `--focus TASK` already provides the checkpoint revision, decisions and verification status. Use it directly. List candidates only to resolve uncertainty. For actions or provenance alone choose the [verification report](verification.md#resume). Pass current environment labels. Resolve missing evidence instead of treating an empty report as a pass. Use native equivalents on custom layouts and when the installed helper is unavailable.
+
 After reading applicable instructions, start with the record for this task. [The context reader](../scripts/context.py) returns whole Markdown blocks, flags omissions and skips archived sections. It counts whitespace-delimited content words, excluding its own notes. An explicit `--budget` overrides `context_words`, which defaults to 600. Open the relevant source section if the extract omits a needed constraint.
 
 ```sh
