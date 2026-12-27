@@ -34,6 +34,8 @@ Use `/ai-project-setup:ai-project-setup` for the plugin. The standalone skill us
 
 **Manual install** · [Download the latest skill ZIP](https://github.com/berkayceylan/ai-project-setup/releases/latest/download/ai-project-setup.zip) and extract its single `ai-project-setup/` folder into [your agent's skills directory](#platform-guide). Keep the folder intact. [Checksums](https://github.com/berkayceylan/ai-project-setup/releases/latest/download/SHA256SUMS) are available for the latest release.
 
+Third-party directories can cache older instructions or omit helper files even when the version looks current. For a complete copy, use one of the methods above. If an installed copy is missing `scripts/scaffold.py` or `LICENSE`, reinstall from the GitHub release ZIP in a clean location.
+
 Reload your agent and ask it to use `ai-project-setup`. For a specific release, use its [versioned download](https://github.com/berkayceylan/ai-project-setup/releases) or add `--pin vX.Y.Z` to the GitHub CLI command. GitHub CLI tracks releases. npx and the Codex installer use the default branch by default. Avoid installing multiple copies.
 
 [Quick start](#quick-start) · [Personal settings](#personal-settings) · [All options](#all-options) · [Project records](#project-records) · [Releases](RELEASING.md) · [Privacy](PRIVACY.md) · [License](#license)
