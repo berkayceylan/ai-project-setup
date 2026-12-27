@@ -10,7 +10,9 @@ If the owner reopens direction, [refresh the relevant evidence](research.md) and
 
 Follow the affected item to its consumers using the project's own links. Check current assignments, shared interfaces, approvals and [evidence](verification.md). For example, a corrected claim can invalidate a narration take, matching captions and approval of the assembled cut. An independent export preset test still stands if its inputs and environment match. A previous render cannot prove the corrected cut.
 
-Within scope update the authoritative choice once. Keep history and link the replacement. Refresh affected work and checks only. Flag any dependent work outside the allowed scope for its owner. Rebrief affected workers before integration and verify the changed result against the request.
+An explicit decision from the authorized owner can be the new evidence. Record it once within scope, preserving the previous rationale. Keep original inputs intact. A fresh decision can change the interpretation of a study without altering the study.
+
+For material changes check active instructions, handoffs, work items and derived comparisons for the old rule. Follow its meaning as well as the literal value. Separate observations from policy. Recalculate affected cases and confirm the entry leads a fresh reader to the same decision. Use links instead of extra live copies where practical. Update only authorized destinations and report any remaining conflict. Rebrief affected workers before integration.
 
 ## Recover an earlier agreement
 

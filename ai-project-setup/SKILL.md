@@ -63,7 +63,7 @@ Give the first end-to-end proof in the user's terms. Include observable actions 
 
 ## What authorized setup must leave behind
 
-Build the [project's own structure](references/setup.md#write-the-handoff) within scope. Assign a home to each lasting fact and connect it to the work that uses it. Choose files by how people use and update the information.
+Build the [project's own structure](references/setup.md#write-the-handoff) within scope. Choose files by how people use and update the information. Give each changeable decision one current source. Link to it from instructions, work and handoff instead of repeating changing numbers, requirements or review status. Keep standing safeguards and agent settings directly usable. Include revision-bound excerpts when readers cannot reach the source.
 
 **New files only.** Link from new notes to existing sources. Leave every existing file untouched. Never add a backlink to a README, index, tool log or other original. Give the owner the new starting path in chat. Apply these limits to all steps below.
 
@@ -75,10 +75,10 @@ Carry standing settings into the authorized guidance. For a numeric limit write 
 **Daily instructions.** Put these actions where the next agent starts, including hand-written and non-code entries. Adapt them to the real paths and checks. Apply the same safeguards from the first setup edit.
 
 - Use current instructions. Resolve missing project choices, approval gates and scoped rules at their source before editing. Start with the target and nearest check. Preserve owner changes. Routine work needs no fresh setup.
-- A general request changes the default. Preserve specific owner exceptions and their recorded wording unless explicitly revised. Check both cases. For approval-dependent work, identify the owner and cite the active decision. Check scope, new records and withdrawals. Ask explicitly about pending choices or missing agreements and pause only the dependent work. Keep private chat off disk.
+- A general request changes the default. Preserve specific owner exceptions and their recorded wording unless explicitly revised. Check both cases. For a changing source, give the reader its actual lookup path. Before answering or editing, inspect relevant amendments at that location, even when the handoff links one familiar file. Cite the effective decision. Respect withdrawals. Ask explicitly about pending choices or missing agreements and pause only dependent work. Keep private chat off disk.
 - Use literal patches. Never redirect output or a heredoc onto a destination. Stage a full replacement separately and recheck the original revision before swapping. Verify the saved change. On failure inspect every target before retrying or claiming it is unchanged.
 - Start with quiet checks when permitted. Keep status, counts, skips and failures visible. Check actual acceptance. Reuse current evidence and expand on risk or doubt.
-- When a decision changes, update its source once within scope. Trace affected work, approvals and proof. Keep unrelated results. [Revisit only the affected design](references/decisions.md#follow-the-effect-of-a-change) when evidence, access or direction changes.
+- On a material change, apply the owner's decision at its source within scope. Check active instructions, handoffs and dependent work for the old rule. Link stale copies to the updated source. Reconcile affected results, approvals and proof. Preserve history. [Revisit only the affected design](references/decisions.md#follow-the-effect-of-a-change).
 
 For sustained work, link [durable decisions](references/decisions.md), [changing acceptance](references/requirements.md) and [verification evidence](references/verification.md) where applicable. Use [role-specific briefs](references/context.md#hand-off-a-named-assignment), disjoint writes and one owner for shared records. Verify review scope and revision. For CLI work include [focused checks and release rules](references/context.md#targeted-checks-and-release-notes).
 

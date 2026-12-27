@@ -22,4 +22,6 @@ Work backwards from the next agent’s likely decisions. For each one, identify 
 
 Use the project's own vocabulary and structure. An editor might follow a cue from a source to narration, captions and the cut. A changed claim can invalidate those takes while the export preset stays valid. A desktop app may instead need a boundary between immutable source files and recoverable user state. The useful records, checks and handoffs follow those differences. These examples imply no required filenames or number of documents.
 
+Try changing a live assumption before saving the design. Which comparisons, actions or permissions would change? If updating the rule would require editing several manuals, keep the current value in one place and route the other readers there. Where a worker cannot reach that source, supply a scoped excerpt with its revision and when to refresh it.
+
 Before committing the design, explain what will work differently, the important tradeoffs and the first proof. Ask only about unresolved choices outside the delegated scope. Then [build and verify the agreed structure](setup.md#write-the-handoff) within the owner's permissions.

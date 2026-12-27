@@ -1,5 +1,7 @@
 # Session handoff and durable memory
 
+For changing evidence, give the reader the location and selection rule for the current record. A link to yesterday's file alone can miss today's correction. Link to the authoritative comparison or queue instead of pasting it into every work note. Label any necessary snapshot with its revision and when to recheck it.
+
 For ongoing work, update only the record that owns each changed fact. Keep required project logs and evidence. A routine edit with unchanged decisions, ownership and next action needs no new checkpoint. At a material transition, link to the current evidence and include enough detail to act offline. Before compaction, preserve unresolved approvals and verification gaps within the allowed scope. Never copy a chat-only preference to disk.
 
 When finishing setup, switching agents, reaching a context limit or pausing a milestone, the lead updates [the handoff](../assets/HANDOFF.md.tmpl). Keep one project-wide summary. For concurrent work, [resume the requested task](tasks.md) before acting on that summary. Preserve an existing equivalent and adapt links when the project already has a handoff format.
