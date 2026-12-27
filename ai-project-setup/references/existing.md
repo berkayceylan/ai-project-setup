@@ -8,7 +8,7 @@ For persistent orientation, first find the actual starting note. Check by conten
 - **No orientation.** If project instructions are requested, use `AGENTS.md`. For ordinary notes only, use the requested or customary filename. Keep local authority intact.
 - **Conflicting entries.** Identify which governs before changing either. Report the ambiguity if unresolved.
 
-Preserve unrelated records. A read-only assessment, preview or handoff in chat creates nothing.
+For permission to create new notes only, leave the original entry and every other existing file unchanged. Add links **inside the new handoff** that point to the existing entry and source records. Provide the handoff path in chat. Do not edit an original to make the handoff discoverable. A read-only assessment, preview or handoff in chat creates nothing.
 
 Before saving, compare each inherited instruction to pause with the source that could impose it. For example, “Wait for a reviewer” in a summary might rely on a rule for contradictory signed records. Which signed records disagree? With only one signed record and a stale draft, explicitly correct that summary in the authorized handoff. The next editor can align the draft when editing is in scope. With two conflicting records of equal authority, or a separate owner hold, name who can clear it. If evidence is unavailable, state what is missing.
 

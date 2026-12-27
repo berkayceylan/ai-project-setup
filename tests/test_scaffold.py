@@ -134,7 +134,12 @@ class ScaffoldTests(unittest.TestCase):
     def test_orientation_only_route_is_usable_without_standard_records(self):
         skill = SCRIPT.parents[1]
         instructions = (skill / "SKILL.md").read_text(encoding="utf-8")
-        route = re.search(r"\[short working rule\]\(([^)#]+)#([^)]+)\)", instructions)
+        saved = instructions.split("## What authorized setup must leave behind")[1].split(
+            "**Daily instructions.**")[0]
+        route = re.search(
+            r"\[[^\]\n]+\]\((references/existing\.md)#(orientation-and-continuity-notes)\)",
+            saved,
+        )
         self.assertIsNotNone(route)
         section = (skill / route[1]).read_text(encoding="utf-8").split(
             "## " + route[2].replace("-", " ").capitalize() + "\n")[1].split("\n## ")[0]

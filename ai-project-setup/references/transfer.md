@@ -18,6 +18,8 @@ At the target root, [check instruction discovery](instructions.md) before openin
 
 ## Independent rehearsal
 
+State the reader's access precisely. If permitted, allow listing and reading the relevant files through local tools while excluding execution of project code, writes, tests and external calls. If the reader cannot open a governing record, supply an authorized excerpt or report the gap. Never use a rehearsal to widen access.
+
 At the end of full setup, first compare the saved meaning with the original brief yourself. Spot check exact details and who performs each action. A reader who repeats an incorrect record will faithfully reproduce its error.
 
 When useful and permitted, use an independent worker with no inherited conversation and a disposable copy. Prefer another eligible model when testing portability. For a design check, provide only the project root and a plausible follow-up the agent has not seen. Avoid giving away filenames, decisions or the expected answer. For example, ask how to handle a changed input, which results still hold and who can proceed. Check the reply against the original owner facts and the actual tree. Look for an accurate path from input to outcome, a correct first action, applicable exceptions and a meaningful check. This tests navigation and judgment. Verify [automatic loading](instructions.md) separately.
