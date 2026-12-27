@@ -14,11 +14,12 @@ For a **Read-Only Assessment** or zero-write request, start with [the offline as
 
 ## What authorized setup must leave behind
 
-**Before the first write**, choose a literal patch or an editor. Avoid shell heredocs and output redirection even for new notes. A blocked command can leave an empty file. Inspect each destination after a failure.
+**Choose by the requested workflow.** Existing product files alone do not imply an existing agent workflow.
 
-**Existing project or orientation only?** When writing authorized orientation notes, include the [short working rule](references/existing.md#orientation-and-continuity-notes) in the note itself. This applies even when there is no AGENTS.md. Check the saved note for that rule. A separate handoff should point back to it. Keep read-only requests read-only.
+1. **Ongoing development without an existing workflow.** When standard setup is in scope, use the [scaffold](scripts/scaffold.py) after resolving settings. Pass the owner's maximum as `--parallel N`. Use `--write` only for approved creation. Finish the generated records.
+2. **Orientation only or an established workflow.** Respect the existing layout. Embed the [short working rule](references/existing.md#orientation-and-continuity-notes) in authorized notes even without AGENTS.md. Link back from a separate handoff. Stay within scope.
 
-After resolving scope and choices, use the [scaffold](scripts/scaffold.py) for a new standard workflow, even when product files already exist. Pass the resolved settings, including `--parallel N` for an authorized cap. Use `--write` only for approved creation. Finish the generated records. Keep existing workflows in place and limit changes to the agreed scope.
+**Both routes.** Carry explicit workflow settings into the saved entry. For a numeric limit write `Parallel workers — N` using the requested maximum, even if nobody was delegated this time. Before the first write choose a literal patch or editor. Avoid shell heredocs and output redirection even for new notes. Inspect each destination after a failure.
 
 **Daily instructions.** Put these actions where the next agent starts, including hand-written and non-code entries. Adapt them to the project's real paths and checks. Apply the same safeguards during setup.
 
@@ -27,7 +28,7 @@ After resolving scope and choices, use the [scaffold](scripts/scaffold.py) for a
 - Use literal patches. Never redirect output or a heredoc onto a destination. Stage a full replacement separately and recheck the original revision before swapping. Verify the saved change. On failure inspect every target before retrying or claiming it is unchanged.
 - Start with quiet checks when permitted. Keep status, counts, skips and failures visible. Check actual acceptance. Reuse current evidence and expand on risk or doubt.
 
-For custom layouts add the actual source and resume routes. Identify where to check both policy and decisions when they differ. Preserve explicit limits such as `Parallel workers — N` even when working solo. Save only approved changes. If the entry cannot be updated, report the missing guidance and offer a scoped patch.
+For custom layouts add the actual source and resume routes. Identify where to check both policy and decisions when they differ. Save only approved changes. If the entry cannot be updated, report the missing guidance and offer a scoped patch.
 
 ## 1. Understand the project
 
@@ -58,7 +59,7 @@ Before dispatch, apply [cost and review policy](references/routing.md) for model
 
 ## 4. Verify and hand off
 
-Check the **saved entry** against the original request and daily instructions above. Verify a fresh reader can find the governing source, [edit safely](references/verification.md#safe-text-edits), run the relevant check and resume without this skill. Correct omissions within scope or report them before claiming readiness. Check custom entries directly.
+Check the **saved entry** against the original request and daily instructions above. Compare each explicit limit with its saved value, including in custom notes. Verify a fresh reader can find the governing source, [edit safely](references/verification.md#safe-text-edits), run the relevant check and resume without this skill. Correct omissions within scope or report them before claiming readiness.
 
 [Check instruction loading](references/instructions.md) and run [the audit](references/audit.md) for standard layouts. For a requested numeric worker cap, pass `--expect-workers N` using that maximum. Review the diff, follow new local links, remove template prompts and check that assignments cannot collide. Report readiness, choices, changed paths, checks, unresolved tools and the next step in the owner's language.
 

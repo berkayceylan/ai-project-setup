@@ -8,7 +8,7 @@ Put this short working rule directly after the orientation heading in the projec
 
 > **Before editing** check the governing source and preserve local exceptions and owner edits. Use literal patches. Never use a heredoc or redirect output to a project file. Stage full rewrites separately and recheck the original before replacing. Verify saved changes even on failure. Start with a quiet, relevant check and retain evidence of failures.
 
-Name the current source, who can approve a change, how to check the result and where to resume. Link that orientation from a separate handoff. Reopen what was saved. If the note lacks edit safeguards or the route to authority, complete it within scope or report the gap. Do not assume a host will load a custom note automatically.
+Name the current source, who can approve a change, how to check the result and where to resume. If the owner specified a worker limit, include `Parallel workers — N` with that maximum. Link that orientation from a separate handoff. Reopen the note and compare the saved limits, edit safeguards and route to authority with the request. Complete omissions within scope or report the gap. Do not assume a host will load a custom note automatically.
 
 ## Inspect existing records
 

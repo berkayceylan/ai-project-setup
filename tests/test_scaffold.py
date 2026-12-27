@@ -117,6 +117,20 @@ class ScaffoldTests(unittest.TestCase):
             for rule in ("literal patches", "heredoc", "before retrying", "quiet", "skips"):
                 self.assertIn(rule, route)
 
+    def test_worker_limit_survives_either_setup_route(self):
+        skill = SCRIPT.parents[1]
+        instructions = (skill / "SKILL.md").read_text(encoding="utf-8")
+        route = instructions.split("## What authorized setup must leave behind")[1].split(
+            "**Daily instructions.**")[0]
+        orientation = (skill / "references/existing.md").read_text(encoding="utf-8").split(
+            "## Inspect existing records")[0]
+        self.assertIn("--parallel N", route)
+        template = (skill / "assets/DELEGATION.md.tmpl").read_text(encoding="utf-8")
+        for guide in (route, orientation):
+            self.assertIn("Parallel workers — N", guide)
+            self.assertIn("maximum", guide)
+        self.assertIn("Parallel workers — ", template)
+
     def test_orientation_only_route_is_usable_without_standard_records(self):
         skill = SCRIPT.parents[1]
         instructions = (skill / "SKILL.md").read_text(encoding="utf-8")
