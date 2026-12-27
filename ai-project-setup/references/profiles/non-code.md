@@ -2,6 +2,8 @@
 
 Start with the item being managed, its source of truth, the person who can approve a transition and the evidence needed to move it. Keep raw material separate from drafts. Follow the existing retention and access rules. Work locally on the smallest useful sample. Never include personal details in tool searches or worker examples.
 
+During full onboarding, consider whether an approved local lookup, comparison or review tool would improve traceability or reduce repetitive copying. For precision-sensitive wording, compare against the authoritative revision before suggesting paraphrases. Prefer a reliable existing link when a new integration would expose data without improving the decision.
+
 | Profile | Example source | A useful first exercise |
 | --- | --- | --- |
 | `research` | `references.bib` | Trace a finding to a citation and mark unresolved contradictions. |
