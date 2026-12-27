@@ -25,10 +25,15 @@ class PackageTests(unittest.TestCase):
                 continue
             for link in re.findall(r"\]\(([^)]+)\)", path.read_text(encoding="utf-8")):
                 url = urlsplit(link)
-                if url.scheme or url.netloc or not url.path:
+                if url.scheme or url.netloc:
                     continue
-                target = (path.parent / unquote(url.path)).resolve()
+                target = (path.parent / unquote(url.path)).resolve() if url.path else path
                 self.assertTrue(target.is_relative_to(PACKAGE) and target.is_file(), (path, link))
+                if url.fragment:
+                    # The skill uses simple, unique ATX headings for internal navigation.
+                    headings = re.findall(r"^#{1,6} (.+)$", target.read_text(encoding="utf-8"), re.M)
+                    anchors = [re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in headings]
+                    self.assertIn(unquote(url.fragment), anchors, (path, link))
                 queue.append(target)
         for directory in ("assets", "references", "scripts"):
             for resource in (PACKAGE / directory).rglob("*"):

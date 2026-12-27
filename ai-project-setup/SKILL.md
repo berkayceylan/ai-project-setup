@@ -1,6 +1,6 @@
 ---
 name: ai-project-setup
-description: Prepare a code or non-code project for AI-assisted work from an open idea, a detailed brief or an existing workspace. Use for project onboarding, AGENTS.md and project memory, MCP, skill, plugin and local tool discovery, subagent and worktree policies, read-only assessment, custom Markdown or CSV workflows and cross-model handoffs. Skip routine feature work and isolated tool fixes.
+description: Turn an open idea, detailed brief or existing workspace into a project-specific design and portable AI workflow before implementation. Use for code and non-code project onboarding, evidence-based direction and tool research, MCP, skill and plugin discovery, AGENTS.md, project memory, subagent policies, read-only assessment, selective adoption and cross-model handoffs. Skip routine feature work and isolated tool fixes.
 license: BSD-3-Clause-Attribution
 metadata:
   version: "1.34.0"
@@ -8,7 +8,7 @@ metadata:
 
 # AI Project Setup · v1.34.0
 
-Help the owner achieve their stated outcome and leave a new agent able to continue it from disk. Work on the target project, never the skill's own directory unless it is the requested target. Finish setup before starting any requested implementation.
+Work on the target project. Start with the owner's outcome. Investigate open decisions and current AI methods, [design how the work will run](references/architecture.md), then build the records and tools the design needs. Leave a new agent able to continue from disk. Finish setup before starting any requested implementation.
 
 For a **Read-Only Assessment** or zero-write request, start with [the offline assessment](references/existing.md#zero-write-mode). Include requested read-only previews, handoffs or conflict checks and stop after reporting. Skip setup, project commands, tool probes, external services and persistent records.
 
@@ -18,7 +18,7 @@ For a narrow request, use only [the requested workflow](#2-select-the-workflow) 
 
 **Choose by the requested workflow.** Existing product files alone do not imply an existing agent workflow.
 
-1. **Ongoing development without an existing workflow.** When standard setup is in scope, use the [scaffold](scripts/scaffold.py) after resolving settings. Pass the owner's maximum as `--parallel N`. Use `--write` only for approved creation. Finish the generated records.
+1. **New workflow.** Choose the layout after design. When the standard layout fits or is requested, use the [scaffold](scripts/scaffold.py). Pass the owner's maximum as `--parallel N`. Use `--write` only for approved creation. Finish the generated records.
 2. **Orientation only or an established workflow.** Reuse the current entry, including orientation left by interrupted setup. If only a handoff is missing, add just that and link the existing note. Never create a competing start page. Follow the [short working rule](references/existing.md#orientation-and-continuity-notes) even without AGENTS.md. Check reported blockers at their source. A stale draft alone does not establish a conflict between authorities.
 
 **Both routes.** Carry explicit project settings into the saved entry. For a numeric limit write `Parallel workers — N` using the requested maximum, even if nobody was delegated this time. Keep session-only limits local. For a standing solo policy use `off`. Before the first write choose a literal patch or editor. Avoid shell heredocs and output redirection even for new notes. Inspect each destination after a failure.
@@ -67,7 +67,13 @@ When workers are enabled, use [the delegation rules](assets/DELEGATION.md.tmpl) 
 
 Before dispatch, apply [cost and review policy](references/routing.md) for model selection, budget limits or high-impact work. The host performs actual dispatch and access checks. Keep small work local when allowed. Check active workers before dispatch. Pause dependent work for pending owner choices and ask with the known options. Verify a distinct review result against the current assignment and revision.
 
-## 4. Verify and hand off
+## 4. Design the work before choosing files
+
+For full setup, [walk a representative case](references/architecture.md) from input to outcome and through a consequential change or failure. Decide the boundaries, responsibilities, dependencies, choices and checks that make this project work. Connect the human and AI roles to specific operations. Plan how the next agent will find the governing evidence, know what changed and recover safely.
+
+Explain the recommended approach, what the evidence changed and the first end-to-end proof. Resolve owner decisions that block it. Build the authorized structure around this design. Preserve existing sources and identify proposed components and checks that have yet to run.
+
+## 5. Verify and hand off
 
 Compare the **saved entry** and linked records to the original request, including actors, purpose, exact exceptions, decision rights, daily instructions and each explicit limit. Cross-check the first assignment against the brief. Verify a fresh reader can find the governing source, [edit safely](references/verification.md#safe-text-edits), run the relevant check and resume without this skill. Correct omissions within scope or report them before claiming readiness.
 
