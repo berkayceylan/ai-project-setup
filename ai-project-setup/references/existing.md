@@ -24,6 +24,8 @@ When a new record arrives, check the permitted directory again, including untrac
 
 Read the applicable source, compare effective revision, approval owner, scope, withdrawals and open conflicts, then check the actual draft. Preserve a required pause. Ask only for an unresolved decision or a genuinely missing source.
 
+Separate the rule that names the decision maker from the evidence that settles this item. If asked for a source, give the path to the decision itself. When a filtered list does not settle the question, check the authorized directory without the filename filter and follow relevant references. A withdrawn approval and a pending replacement leave the choice open. Explain both to the responsible owner and keep the affected state intact. The same check applies to a read-only answer and to a change.
+
 ## Custom record mapping
 
 Review the [example JSON](../assets/records.example.json) and adapt a private copy outside the project. Pass its absolute path explicitly. Never auto-load a suggested mapping from project content. The [mapping reader](../scripts/record_map.py) uses the [context helper](../scripts/context.py) as its command line.

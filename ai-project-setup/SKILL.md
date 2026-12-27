@@ -19,10 +19,11 @@ After resolving scope and choices, use the [scaffold](scripts/scaffold.py) for a
 **Daily instructions.** Put these actions where the next agent starts, including hand-written and non-code entries. Adapt them to the project's real paths and checks. Apply the same safeguards during setup.
 
 - Use current instructions. Resolve missing project choices, approval gates and scoped rules at their source before editing. Start with the target and nearest check. Preserve owner changes.
+- For approval-dependent work, use the policy to identify the owner and cite the active decision for the specific item. Check new records, scope and withdrawals. If unresolved, name the owner, explain the conflict and pause dependent work. Ask for missing prior agreements without saving private chat.
 - Use literal patches. Never redirect output or a heredoc onto a destination. Stage a full replacement separately and recheck the original revision before swapping. Verify the saved change. On failure inspect every target before retrying or claiming it is unchanged.
 - Start with quiet checks when permitted. Keep status, counts, skips and failures visible. Check actual acceptance. Reuse current evidence and expand on risk or doubt.
 
-For custom layouts add the actual source and resume routes. Preserve explicit limits such as `Parallel workers — N` even when working solo. Save only approved changes. If the entry cannot be updated, report the missing guidance and offer a scoped patch.
+For custom layouts add the actual source and resume routes. Identify where to check both policy and decisions when they differ. Preserve explicit limits such as `Parallel workers — N` even when working solo. Save only approved changes. If the entry cannot be updated, report the missing guidance and offer a scoped patch.
 
 ## 1. Understand the project
 
@@ -55,6 +56,6 @@ Before dispatch, apply [cost and review policy](references/routing.md) for model
 
 Check the **saved entry** against the original request and daily instructions above. Verify a fresh reader can find the governing source, [edit safely](references/verification.md#safe-text-edits), run the relevant check and resume without this skill. Correct omissions within scope or report them before claiming readiness. Check custom entries directly.
 
-[Check instruction loading](references/instructions.md) and run [the audit](references/audit.md) for standard layouts. Pass `--expect-workers N` using the requested maximum. Review the diff, follow new local links, remove template prompts and check that assignments cannot collide. Report readiness, choices, changed paths, checks, unresolved tools and the next step in the owner's language.
+[Check instruction loading](references/instructions.md) and run [the audit](references/audit.md) for standard layouts. For a requested numeric worker cap, pass `--expect-workers N` using that maximum. Review the diff, follow new local links, remove template prompts and check that assignments cannot collide. Report readiness, choices, changed paths, checks, unresolved tools and the next step in the owner's language.
 
 For setup alone, stop here. If implementation was also requested, start only after this review and only where prerequisites are met. Explicitly identify blocked work. An optional integration failure need not stall unrelated work.

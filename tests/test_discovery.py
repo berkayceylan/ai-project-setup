@@ -50,6 +50,23 @@ class DiscoveryTest(WorkspaceTest):
         self.assertEqual(current["candidates"][0]["filename_date"], "2027-10-02")
         self.assertNotIn("approved", current)
 
+    def test_filtered_policy_alone_cannot_settle_an_item(self):
+        source = self.root / "register"
+        source.mkdir()
+        (source / "dispatch-policy.md").write_text("The desk decides.", encoding="utf-8")
+        (source / "item-42.md").write_text(PRIVATE_TEST_MARKER, encoding="utf-8")
+        args = ("discovery.py", "--sources", "register")
+        filtered = json.loads(self.cli(*args, "--topic", "dispatch"))
+        self.assertEqual(len(filtered["candidates"]), 1)
+        self.assertIn("without --topic", filtered["next"])
+        empty = json.loads(self.cli(*args, "--topic", "delivery"))
+        self.assertTrue(empty["review_required"])
+        self.assertTrue(empty["warnings"])
+        full = json.loads(self.cli(*args))
+        self.assertIn("register/item-42.md", [item["path"] for item in full["candidates"]])
+        self.assertIn("effective decision", full["next"])
+        self.assertNotIn(PRIVATE_TEST_MARKER, json.dumps(full))
+
     def test_source_directory_stays_in_scope(self):
         for bad in ("/tmp", "../desk", "a//b", "secrets", ".git", "missing", ""):
             self.cli("discovery.py", "--sources", bad, code=2)

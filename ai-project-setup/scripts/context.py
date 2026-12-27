@@ -299,7 +299,8 @@ def focused(root, query, budget, role=None, environment=None, overrides=None, sc
         notes.append(f"Role: {role}" + (" (read-only)" if role == "reviewer" else ""))
         if not has_policy(scan_lines("\n".join(shared))):
             notes.append("No standard project policy found. Confirm the applicable rules with the lead.")
-        notes.append("Confirm scoped instructions and approvals. Report missing evidence to the lead before dependent work.")
+        notes.append("Confirm scoped instructions and approvals. Cite the applicable decision or name the unresolved owner. "
+                     "Report missing evidence to the lead before dependent work.")
         if values["status"] != "active":
             notes.append("Implementation paused. Resolve task status with the lead before editing.")
     for key in fields:

@@ -67,14 +67,14 @@ class ScaffoldTests(unittest.TestCase):
 
     def test_interrupted_record_does_not_publish_entry_or_remove_owner_content(self):
         record = self.root / "docs/ai/PROJECT.md"
-        original_read = Path.read_bytes
+        original_read = scaffold.read_record
 
         def intervene(path):
-            if path == record and original_read(path) == b"planned":
+            if path == record and path.read_bytes() == b"planned":
                 path.write_bytes(b"owner revision")
             return original_read(path)
 
-        with mock.patch.object(Path, "read_bytes", intervene), self.assertRaisesRegex(
+        with mock.patch.object(scaffold, "read_record", intervene), self.assertRaisesRegex(
                 OSError, "saved content differs"):
             scaffold.create_documents(self.root, {
                 Path("AGENTS.md"): "entry", Path("docs/ai/PROJECT.md"): "planned",
@@ -83,6 +83,24 @@ class ScaffoldTests(unittest.TestCase):
         self.assertEqual(record.read_bytes(), b"owner revision")
         self.assertFalse((self.root / "AGENTS.md").exists())
         self.assertFalse((self.root / "docs/ai/HANDOFF.md").exists())
+
+    def test_identical_external_replacement_is_preserved(self):
+        record = self.root / "docs/ai/PROJECT.md"
+        original_read = scaffold.read_record
+
+        def intervene(path):
+            if path == record:
+                replacement = self.root / "owner.md"
+                replacement.write_bytes(record.read_bytes())
+                replacement.replace(record)
+            return original_read(path)
+
+        with mock.patch.object(scaffold, "read_record", intervene), self.assertRaises(OSError):
+            scaffold.create_documents(self.root, {
+                Path("AGENTS.md"): "entry", Path("docs/ai/PROJECT.md"): "planned",
+            })
+        self.assertEqual(record.read_bytes(), b"planned")
+        self.assertFalse((self.root / "AGENTS.md").exists())
 
     def test_setup_with_existing_product_carries_daily_rules_and_worker_cap(self):
         source = self.root / "notes.csv"

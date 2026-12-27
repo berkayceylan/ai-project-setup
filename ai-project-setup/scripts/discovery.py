@@ -216,8 +216,15 @@ def sources(root, directory, topic=None, *, deep=False):
         warnings.add("Entry limit reached. Inspect the remaining directory before deciding.")
     matches.sort(key=lambda m: m["path"])
     matches.sort(key=lambda m: m["filename_date"] or "", reverse=True)
+    action = ("Check the policy for the owner. Verify scope, revision and withdrawal. "
+              "Cite the effective decision for the item or name the owner and pause if unresolved.")
+    if topic:
+        action = ("Filtered by filename only. If unresolved, retry without --topic in the same "
+                  "permitted directory. " + action)
+    if budget.partial or not matches:
+        warnings.add("This listing cannot establish absence of a decision.")
     return {"candidates": matches, "warnings": sorted(warnings), "review_required": True,
-            "next": "Read the governing source. Verify owner, scope, revision and withdrawal before acting."}
+            "next": action}
 
 
 def main():

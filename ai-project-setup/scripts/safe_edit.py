@@ -91,7 +91,7 @@ def failure_state(root, name, previous, digest):
     except (OSError, ValueError):
         return "destination could not be verified"
     if data is None:
-        return "destination absent" if previous == "new" else "destination missing"
+        return "destination absent" if previous in (None, "new") else "destination missing"
     if not data.decode("utf-8-sig").strip():
         return "destination empty"
     if current == previous:

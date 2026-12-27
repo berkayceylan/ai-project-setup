@@ -14,6 +14,7 @@ if __name__ == "__main__":
 from portable import configure_output, linked
 from profiles import NON_CODE, PROFILES, workflow
 from settings import read_settings, resolve, selected_path
+from task_records import read_record
 
 
 DESTINATIONS = (
@@ -74,16 +75,21 @@ def create_documents(root, rendered):
             target = root / relative
             data = rendered[relative].encode("utf-8")
             with target.open("xb") as file:
-                created.append((target, os.fstat(file.fileno()), data))
+                identity = os.fstat(file.fileno())
+                created.append((target, identity, data))
                 file.write(data)
-            if linked(target) or target.read_bytes() != data:
+            saved, current = read_record(target)
+            if not os.path.samestat(identity, current) or saved != data:
                 raise OSError(f"saved content differs, inspect before retrying: {relative}")
-    except (OSError, KeyboardInterrupt):
+    except (OSError, ValueError, KeyboardInterrupt):
         for target, original, data in reversed(created):
             try:
-                if os.path.samestat(target.lstat(), original) and target.read_bytes() == data:
+                if not os.path.samestat(target.lstat(), original):
+                    continue
+                saved, current = read_record(target)
+                if os.path.samestat(current, original) and saved == data:
                     target.unlink()
-            except OSError:
+            except (OSError, ValueError):
                 # A concurrent change or cleanup failure needs manual reconciliation.
                 continue
         raise
