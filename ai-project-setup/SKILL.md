@@ -3,10 +3,10 @@ name: ai-project-setup
 description: Turn an open idea, detailed brief or existing workspace into a project-specific design and portable AI workflow before implementation. Use for code and non-code project onboarding, evidence-based direction and tool research, MCP, skill and plugin discovery, AGENTS.md, project memory, subagent policies, read-only assessment, selective adoption and cross-model handoffs. Skip routine feature work and isolated tool fixes.
 license: BSD-3-Clause-Attribution
 metadata:
-  version: "1.34.0"
+  version: "1.49.4"
 ---
 
-# AI Project Setup · v1.34.0
+# AI Project Setup · v1.49.4
 
 Turn the owner's brief and the project's evidence into a design, a way to work and a reliable handoff. Do the preparation in the target project. Never treat the installed skill as the target unless explicitly requested. Finish setup before any requested implementation.
 

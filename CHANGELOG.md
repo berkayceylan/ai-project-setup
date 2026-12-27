@@ -1,5 +1,31 @@
 # Changelog
 
+## v1.49.4
+
+- v1.49.4 - Surface unchecked tool rows without guessing their operational priority
+- v1.49.3 - Ground production alternatives and verify the actual state before handoff
+- v1.49.2 - Follow changing sources and reconcile active guidance with derived results
+- v1.49.1 - Protect existing entries and verify that new guidance was saved
+- v1.49.0 - Follow changed decisions through affected work and preserve owner exceptions
+- v1.48.0 - Build the working setup around the project and recover interrupted handoffs
+- v1.47.0 - Design project boundaries, AI responsibilities and recoverable decisions together
+- v1.46.0 - Evaluate current AI methods against the project's bottlenecks
+- v1.45.0 - Research open decisions and preserve settled project direction
+- v1.44.0 - Preserve owner intent and resume the existing orientation
+- v1.43.2 - Distinguish orientation from onboarding and preserve explicit worker limits
+- v1.43.1 - Carry safe edits into orientation notes and retain scoped exceptions
+- v1.43.0 - Resolve decisions against their governing authority and verify saved identity
+- v1.42.0 - Carry daily protections into setup and verify each saved record
+- v1.41.0 - Protect target files and inspect failed writes before retrying
+- v1.40.0 - Resolve each checkpoint and revision from one read
+- v1.39.0 - Carry workflow gates and access gaps into worker handoffs
+- v1.38.0 - Preserve unchanged criteria and update only authoritative records
+- v1.37.0 - Route missing questions to targeted context and verification views
+- v1.36.0 - Verify saved edits once and start checks with concise output
+- v1.35.0 - Resolve missing project rules before local edits
+
+[Compare with v1.34.0](https://github.com/berkayceylan/ai-project-setup/compare/v1.34.0...v1.49.4)
+
 ## v1.34.0
 
 - v1.34.0 - Validate platform limits and keep offline workflows portable
