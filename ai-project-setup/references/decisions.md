@@ -1,6 +1,6 @@
 # Keep the reason for a decision
 
-Use PROJECT.md or an existing design record for ordinary decisions. Keep a reason when reconstructing it would be expensive, the code alone is misleading or a regression could undo a compatibility fix. Leave run logs and short-lived workarounds in the handoff. Preserve observable evidence and rationale without recording private reasoning.
+Use PROJECT.md or an existing design record for ordinary decisions. Keep a reason when reconstructing it would be expensive, the code alone is misleading or a regression could undo a compatibility fix. Keep a research recommendation pending until the person with authority selects it or delegates that choice. Name the source, scope and trigger for reconsideration. Leave run logs and short-lived workarounds in the handoff. Preserve observable evidence and rationale without recording private reasoning.
 
 ## Recover an earlier agreement
 

@@ -55,7 +55,11 @@ For custom workflows, leave a short route to the current source, new records and
 - For personal defaults, scoped context or long projects, use [context management](references/context.md). For large histories, measure focused reads with `--cost` before adding a local index. Keep private preferences outside the repository.
 - When saving or resuming progress, follow [the handoff procedure](references/handoff.md). For a named workstream, resume [its own checkpoint](references/tasks.md) even if another task changed last. Ask which task to resume when ambiguous. For a named assignment, prepare [a role-specific brief](references/context.md) and preserve shared constraints. Keep [durable reasons and machine-local changes](references/decisions.md) separate from temporary notes. When acceptance changes, [track separate requirements](references/requirements.md). For repeatable checks, [track verification inputs](references/verification.md) and distinguish previous passes from current evidence. Check artifact identity and assess the impact of changes before scheduling reruns. For a handoff-only request, skip setup and discovery.
 
-## 3. Prepare the environment
+## 3. Investigate before committing to a design
+
+For full onboarding, [research open decisions](references/research.md) before choosing a direction, stack or first milestone. When the idea is open, investigate the intended audience, evidence of need and feasibility. When the goal is settled, concentrate on the remaining production questions. Return a recommendation with sources, tradeoffs, uncertainty and what would change it. Respect who decides. A proposal is not an approved scope.
+
+Check access early when research requires a specific source. Keep confirmed goals fixed while investigating useful AI methods, even if the brief already specifies a stack.
 
 After setup choices, [check session capabilities](references/capabilities.md) before relying on host features. Apply [fallbacks](references/fallbacks.md) for missing controls without weakening explicit constraints. For setup and stack changes, [identify relevant project profiles](references/profiles.md) and load only the matching guides. Follow [tool discovery and verification](references/tool-checks.md) before product work. Inventory local capabilities and research relevant integrations online unless offline. In setup mode configure and test useful authorized choices. Report missing access, failed connections and substitutes. Do not mark anything usable based on installation alone.
 
