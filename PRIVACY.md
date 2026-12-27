@@ -1,10 +1,10 @@
 # AI Project Setup privacy
 
-AI Project Setup is a skill with local scripts and templates. The package has no publisher-operated service, account, analytics, or telemetry. Its installation does not connect to a publisher service.
+AI Project Setup provides Markdown guidance and optional local tools for project research, workflow design and handoffs. The package has no publisher-operated service, account, analytics or telemetry. Installation clients and AI hosts have their own data policies.
 
 ## What the workflow uses
 
-Your agent can read the project files, paths, preferences, and local tool information needed for the task you request. The workflow uses this material to prepare or audit project instructions, tool records, and handoffs. Project records are written to your project, and optional personal settings can live in a separate file you control. These files remain until you or your tools change or remove them. If you commit a file, copies may remain in Git history or with anyone who already received it.
+Your agent can read the project files, paths, preferences and local tool information needed for your request. With your permission it can write project decisions, evidence, tool checks and handoffs to the workspace. Optional personal settings can live in a separate file you control. These files remain until you or your tools change or remove them. If you commit a file, copies may remain in Git history or with anyone who already received it.
 
 ## What may leave your machine
 
@@ -12,7 +12,7 @@ Your AI host handles conversations, project context it reads, and tool calls und
 
 Choose offline mode to skip online discovery and remote tool probes. The mode controls the workflow's tool use. Your AI host may still process the conversation. You can also choose which project files to share, restrict optional integrations, and delete or edit the local records you control.
 
-For existing projects, [zero-write mode](ai-project-setup/references/existing.md#zero-write-mode) reports local paths, field names, rule locations and optionally one task ID and status. These can be sensitive. Store approved maps outside the project. The helper does not persist its report, execute project commands or contact services. Keep terminal output and chat sharing in mind.
+For existing projects, [zero-write mode](ai-project-setup/references/existing.md#zero-write-mode) can show local paths, field names, rule locations and optionally one task ID and status in terminal output or chat. These can be sensitive. Store approved maps outside the project. The helper does not persist its report, execute project commands or contact services. The agent follows written instructions. For enforced write protection, use your host's read-only controls.
 
 ## Support
 

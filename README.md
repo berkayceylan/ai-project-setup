@@ -1,6 +1,6 @@
 # AI Project Setup
 
-Give your agent an idea, a detailed brief or an existing project. Before implementation, AI Project Setup helps it investigate open questions, compare current AI tools and design how the work should run. It leaves portable instructions and links to the decisions, evidence and next step another agent will need.
+**Turn one brief into a project design that another agent can pick up.** AI Project Setup is a portable Agent Skill for software, research and creative work. Before implementation, your agent investigates open questions, compares tools for the work you actually do and designs the workflow around your constraints. It records the decisions, evidence and next steps in Markdown, using your existing project records where they already work.
 
 ## Quick Install
 
@@ -40,13 +40,13 @@ Reload your agent and ask it to use `ai-project-setup`. For a specific release, 
 
 ## Quick start
 
-**Choose your own defaults.** Project work starts in English, chat follows the owner, browser selection is automatic and adaptive workers are enabled. External providers are disabled by default. No specific model, browser or subscription is required.
+**Start with your goal.** Tell the agent what you want to achieve, which decisions are settled and what it can decide on its own. You can leave the architecture and tool research to the agent.
 
 Open your **target project** and try this prompt.
 
-> Use the ai-project-setup skill for a desktop photo organizer. Before writing files or using online tools, show me the workflow choices. Wait for my answer. Setup only.
+> Use ai-project-setup for a desktop photo organizer. Originals must stay untouched and the library must work offline. Recommend an architecture and show how we could recover from an interrupted import. Ask before writing files or using online tools. Setup only.
 
-You can also specify everything in one message.
+By default, project work uses English, conversation follows your language and the agent selects a browser and workers to suit the task. External worker providers are disabled. You can change these [preferences](#personal-settings) in the same request.
 
 > Use the ai-project-setup skill for this Godot game. Chat in Spanish, keep project work in English, use two adaptive workers, no external providers and no browser. Work offline. Target Linux. Use defaults for the rest. Setup only.
 
@@ -54,13 +54,15 @@ A host without skill discovery can use the same request beginning with “Read a
 
 ### What to expect from full setup
 
-Start with what you want to accomplish and the constraints you care about. You can leave the technical choices to the agent.
+**If the direction is open**, ask the agent to research options, explain the limits of the evidence and recommend a way to test its choice.
 
 > Use ai-project-setup. I want to make a local multiplayer game for a short museum session. I haven't picked a format. Research what could work on our equipment, recommend a direction and let me make the final choice. Prepare the project without starting development.
 
-If you already have a specification, give it to the agent. It should keep settled decisions and still look for useful methods you may have missed. For example, a team that spends days looking for 3D assets could compare a catalog search with manual sourcing and investigate a local conversion workflow. Verify the source and permitted use for each selected asset.
+**If the specification is settled**, the agent keeps those decisions and investigates how to deliver them. For a game with a fixed engine and art direction, finding suitable models and preparing them for import are separate tasks. The agent could compare an asset catalog or MCP server with manual search, then propose a Blender conversion trial on one approved model. Check the source, permitted use, scale and materials before adopting the workflow.
 
-Expect a recommendation with evidence and tradeoffs, a [project design](ai-project-setup/references/architecture.md), specific roles for people and agents, and a first result you can verify. The agent should explain what it could actually test, where access is missing and which decisions are yours. Use `offline` to work from local evidence, or tool mode `audit` for research without configuring integrations. Setup alone stops before implementation.
+**At handoff**, expect a [project design](ai-project-setup/references/architecture.md) that follows one real example from input to outcome. It should identify who does each step, which tasks can run in parallel, where approval is needed and what to do if a step fails. The agent proposes a first end-to-end trial and reports which checks actually ran, which tools remain unavailable and what still needs your decision.
+
+Use `offline` to work from local evidence, or tool mode `audit` for research without configuring integrations. Setup alone stops before implementation.
 
 ### Start with an established project
 
@@ -70,7 +72,9 @@ Choose **New Project** to design a workflow from the brief, **Read-Only Assessme
 
 > Use ai-project-setup in Read-Only Assessment mode. Identify the existing rules, task queue and approval gates. Report in chat only.
 
-> Use Existing Project mode. Keep our instructions and CSV. Add only a handoff and evidence review for task alpha using my private record map. No file changes or external actions.
+> Use Existing Project mode. Preview a handoff and evidence review for task alpha using my private record map. Report in chat only. No file changes or external actions.
+
+> Create only a new handoff for task alpha. Link it to the current queue, source evidence and approval rules. Leave all existing files untouched and tell me where to start next time.
 
 See [discovery, custom record mapping and incremental adoption](ai-project-setup/references/existing.md). Try it on synthetic data from a repository checkout with `python3 -B tests/existing_fixture.py /path/to/new-demo`. Pass the absolute path of [the example map](ai-project-setup/assets/records.example.json) to the helper. Keep the demo outside the checkout.
 
@@ -173,7 +177,7 @@ python3 ai-project-setup/scripts/scaffold.py /path/to/project \
   --project-language English --choice "Target platform=Linux"
 ```
 
-The helper creates initial Markdown in English. The agent completes it in the chosen language, preserving machine-readable labels. Existing files are protected from automatic replacement. The agent can merge requested changes into existing records.
+The helper creates initial Markdown in English. The agent completes it in the chosen language, preserving machine-readable labels. The scaffold protects existing files from automatic replacement. For a refresh, specify which existing records the agent may edit.
 
 ## Project records
 

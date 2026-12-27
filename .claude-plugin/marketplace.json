@@ -1,6 +1,6 @@
 {
   "name": "berkayceylan-ai-project-setup",
-  "description": "Distributes the AI Project Setup skill for Claude Code.",
+  "description": "Plan new projects or adopt existing workflows in Claude Code. Research open decisions, compare AI tools and prepare a Markdown handoff for the next agent.",
   "owner": {
     "name": "berkayceylan"
   },
