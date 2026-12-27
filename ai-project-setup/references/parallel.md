@@ -4,6 +4,8 @@ Use this module only when there is useful independent work and workers are allow
 
 ## Plan
 
+Before dispatch, ensure the worker can verify the applicable exceptions, approval boundaries, input revision and acceptance check. Use a [focused brief](context.md#hand-off-a-named-assignment) if one exists. Provide permitted source excerpts for a limited reader. Keep inaccessible work with the lead. On changed instructions or inputs, refresh only the affected assignments and recheck returned evidence.
+
 Define shared contracts first. Record a named owner or unassigned status, inputs, write boundaries, prerequisites and an acceptance check in WORK.md. For complex plans put a JSON array in a temporary file and run [the planner](../scripts/parallel.py).
 
 ```json

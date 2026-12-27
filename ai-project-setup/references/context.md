@@ -59,6 +59,8 @@ For a custom layout or a failed check, read the equivalent sources directly. Con
 
 ## Hand off a named assignment
 
+The lead checks the worker's actual access. A focused brief includes standard Workflow checks where present. Add only missing scoped rules, current owner limits and relevant acceptance exceptions. Attach authorized evidence or excerpts when the worker cannot open the source. Keep private facts within their permitted audience. If a dependency cannot be shared or verified, handle it locally or pause that part. A status of active alone grants no permission.
+
 Read applicable AGENTS.md files directly. The reader reserves any active `## Project choices` and `## Shared constraints` sections of PROJECT.md on every route. Put cross-task requirements there, including limits on tools and editable paths. Keep unrelated choices under other headings. For older layouts, inspect the equivalent sections manually.
 
 ```sh

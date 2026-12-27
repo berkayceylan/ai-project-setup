@@ -78,8 +78,8 @@ def selected_blocks(lines):
 
 
 def project_sections(root):
-    """Reserve shared policy before spending words on optional records."""
-    shared, other = project_lines(root)
+    """Include the map's workflow gates in focused task and rehearsal views."""
+    shared, other = project_lines(root, workflow=True)
     return [line.text for line in shared], None if other is None else join_lines(other)
 
 
@@ -298,6 +298,11 @@ def focused(root, query, budget, role=None, environment=None, overrides=None, sc
     fields = ("title", "status", "scope", "constraints") + ROLES[role or "implementer"]
     if role:
         notes.append(f"Role: {role}" + (" (read-only)" if role == "reviewer" else ""))
+        if not has_policy(scan_lines("\n".join(shared))):
+            notes.append("No standard project policy found. Confirm the applicable rules with the lead.")
+        notes.append("Confirm scoped instructions and approvals. Report missing evidence to the lead before dependent work.")
+        if values["status"] != "active":
+            notes.append("Implementation paused. Resolve task status with the lead before editing.")
     for key in fields:
         line = f"- **{key.title()}** — {values[key]}"
         size = len(line.split())

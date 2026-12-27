@@ -376,6 +376,20 @@ class ContextTest(unittest.TestCase):
             for value in ("Preserve the ABI", "Rebuild"):
                 self.assertEqual(value in output, role == "implementer")
 
+    def test_worker_brief_includes_profile_gate_and_warns_when_authority_is_missing(self):
+        self.save_task("package", "Linux package")
+        for role in ("implementer", "reviewer"):
+            self.put("PROJECT.md", "## Project choices\nOffline\n## Workflow checks\n"
+                     "Require owner signoff for distribution.\n## Other\nPrivate draft\n")
+            brief = self.run_context("--focus", "package", "--role", role)
+            self.assertIn("Require owner signoff for distribution.", brief)
+            self.assertNotIn("Private draft", brief)
+            self.assertNotIn("No standard project policy", brief)
+            self.put("PROJECT.md", "## Local rules\nAsk the release lead.\n")
+            gap = self.run_context("--focus", "package", "--role", role)
+            self.assertIn("No standard project policy", gap)
+            self.assertIn("Report missing evidence", gap)
+
     def test_comments_are_not_shared_policy(self):
         self.save_task("package", "Linux package")
         self.put("PROJECT.md", "<!-- Draft\n## Shared constraints\nRejected idea.\n-->\n"

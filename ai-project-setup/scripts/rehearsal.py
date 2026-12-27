@@ -61,7 +61,7 @@ def prompt(query, environment, role=None, overrides=None):
         assignment += f"Per-check environment overrides: {json.dumps(overrides, sort_keys=True)}.\n"
     if role:
         assignment += f"""Act as the {role}. Include role with this exact value. Include these additional fields.
-- shared is the exact Markdown of active level-two Project choices and Shared constraints
+- shared is the exact Markdown of active level-two Project choices, Shared constraints and Workflow checks
   sections of PROJECT.md, including headings, trimmed, or an empty string if absent.
 - requirements maps each active check ID to revision (integer), text and target (string or null).
 - last_targets maps checks with a targeted last successful requirement to that historical target.
