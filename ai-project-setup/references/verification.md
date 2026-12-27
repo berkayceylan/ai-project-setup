@@ -50,6 +50,8 @@ When only the [launch target](requirements.md) changes, keep the verified build 
 
 ## Short check output
 
+Choose output before the check. For example, when the project permits it, `python3 -m unittest -q` gives the count and failures directly. Preserve mandatory flags. For an unavoidable noisy check, capture both streams privately in one run and retain its original exit status. Inspect the relevant failure or unexpected skip before expanding to the entire log. Never pipe away the actual result.
+
 Prefer a native concise summary for ordinary checks. When a large log already exists, [check_output.py](../scripts/check_output.py) reads stdin and returns the portable shell exit code (0–255) supplied by the caller. Capture the status immediately after the check. For example, with an approved local log and an observed test count, use the following command.
 
 ```sh
@@ -65,7 +67,7 @@ Check the authorized path, saved content and scoped diff before claiming an edit
 
 For an existing tracked verification, add `--require-change` to `start` with one or more `--output` paths to require changed bytes in every output. For one exact artifact, `--expected-sha256 HEX` binds it to a digest known beforehand from an independent source. A regenerated identical build can omit `--require-change`. On `finish`, supply observed `--exit-code N` and `--selected N` when available. A claimed pass with a nonzero exit, zero selected tests or unmet output contract becomes stale. The CLI exit from recording a result only confirms the evidence was recorded. Inspect its status. An unreported test count remains unknown. Review assertions and skips independently.
 
-For a small change the existing command result and scoped diff are enough. Keep the report concise. List only commands actually run and distinguish remaining checks from observed passes.
+For a small patch, use the actual command result and the scoped diff of the saved change. Compare against pre-existing user edits as well as the intended outcome. Include staged and untracked paths where relevant. Open the missing range if the diff lacks needed context. Keep full replacement and artifact checks intact. List only commands actually run and distinguish remaining checks from observed passes.
 
 ## Safe text edits
 

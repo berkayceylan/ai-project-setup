@@ -86,7 +86,7 @@ The full memory audit and verification report reuse task or requirement filename
 
 For ongoing CLI work, keep these rules in the existing project entry point when authorized.
 
-> Start with the entry point and nearest checks. Test requested variants, errors and existing callers together. Reuse current evidence. Expand on failure, shared changes or project requirements. For release notes, compare user-visible changes and fixes since the last release against the saved entry. Flag gaps.
+> Use the current entry point and nearest effective check. Choose quiet output before running when permitted. Preserve command, exit, counts, skips and failure details. Check requested variants, a counterexample and affected callers. Inspect the saved change against the pre-edit state. Read uncovered sections or new files directly. Reuse current evidence. Expand on failure, shared changes or project requirements. For release notes, compare user-visible changes and fixes since the last release against the saved entry. Flag gaps.
 
 Read related symbols and their test fixtures in one pass. Check realistic invocations, including output, status and a negative case. Prefer the configured suite's concise mode when permitted. Preserve required commands and rerun after changes. Open the full failure before guessing at a fix. Avoid duplicating an already current small test run merely to print a different summary.
 

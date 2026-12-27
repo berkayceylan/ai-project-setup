@@ -19,6 +19,26 @@ class CheckOutputTest(unittest.TestCase):
             self.assertEqual(list(Path(td).iterdir()), [])
             return result
 
+    def test_real_quiet_run_and_noisy_failure_preserve_evidence(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "test_display.py"
+            path.write_text("import unittest\nclass Display(unittest.TestCase):\n"
+                            "    def test_refund(self):\n"
+                            "        self.assertEqual('CAD -1.20', '-CAD 1.20')\n",
+                            encoding="utf-8")
+            for mode in ("-q", "-v"):
+                check = run_cli([sys.executable, "-B", "-m", "unittest", mode], cwd=td,
+                                capture_output=True, encoding="utf-8", timeout=15)
+                self.assertEqual(check.returncode, 1)
+                log = check.stdout + check.stderr
+                self.assertIn("Ran 1 test", log)
+                self.assertIn("AssertionError", log)
+                if mode == "-v":
+                    brief = self.compact("setup\n" * 1000 + log, check.returncode, "--selected", "1")
+                    self.assertEqual(brief.returncode, 1)
+                    self.assertIn("CAD -1.20", brief.stdout)
+                    self.assertIn("selected 1", brief.stdout)
+
     def test_long_prefixed_error_keeps_diagnostic(self):
         data = "x" * 120 + " ERROR: key acceptance check failed\n" + "z" * 400
         result = self.compact(data, 1, "--limit", "96")
