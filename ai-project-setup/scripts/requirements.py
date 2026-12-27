@@ -124,7 +124,7 @@ def current(root, task, *, inventory=None):
     return dict(sorted(latest(history(root, task, inventory=inventory)).items()))
 
 
-def save(root, task, check, expected, text, target=None, retire=False):
+def save(root, task, check, expected, text, target=None, retire=False, *, if_changed=False):
     """Append a requirement revision if the expected current revision matches."""
     check_id(task)
     if not isinstance(expected, str) or (expected != "new" and not EXPECT.fullmatch(expected)):
@@ -140,9 +140,12 @@ def save(root, task, check, expected, text, target=None, retire=False):
     with locked(directory, "requirements"):
         path = record_path(directory, task, names_by_task(directory))
         entries, previous, info = load(path, task)
-        revision = latest(entries).get(check, {}).get("revision", 0)
+        current_entry = latest(entries).get(check, {})
+        revision = current_entry.get("revision", 0)
         if earlier != revision:
             raise ValueError(stale)
+        if if_changed and current_entry == dict(entry, revision=revision):
+            return revision
         if previous is None:
             data = HEADER.encode("utf-8") + block
         else:
@@ -166,13 +169,16 @@ def main():
     update.add_argument("--text", required=True, help="single-line requirement text")
     update.add_argument("--target", help="optional non-secret target label")
     update.add_argument("--retire", action="store_true", help="record this revision as retired")
+    update.add_argument("--if-changed", action="store_true",
+                        help="reuse the expected revision for identical text, target and state")
     listing = commands.add_parser("list", help="list saved requirements", allow_abbrev=False)
     listing.add_argument("--task", required=True, help="a lowercase task slug")
     listing.add_argument("--history", action="store_true", help="show earlier revisions too")
     args = parser.parse_args()
     try:
         if args.command == "set":
-            print(save(args.root, args.task, args.id, args.expect, args.text, args.target, args.retire))
+            print(save(args.root, args.task, args.id, args.expect, args.text, args.target, args.retire,
+                       if_changed=args.if_changed))
         else:
             entries = history(args.root, args.task) if args.history else current(args.root, args.task).values()
             for entry in entries:

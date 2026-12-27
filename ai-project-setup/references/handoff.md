@@ -1,5 +1,7 @@
 # Session handoff and durable memory
 
+For ongoing work, update only the record that owns each changed fact. Keep required project logs and evidence. A routine edit with unchanged decisions, ownership and next action needs no new checkpoint. At a material transition, link to the current evidence and include enough detail to act offline. Before compaction, preserve unresolved approvals and verification gaps within the allowed scope. Never copy a chat-only preference to disk.
+
 When finishing setup, switching agents, reaching a context limit or pausing a milestone, the lead updates [the handoff](../assets/HANDOFF.md.tmpl). Keep one project-wide summary. For concurrent work, [resume the requested task](tasks.md) before acting on that summary. Preserve an existing equivalent and adapt links when the project already has a handoff format.
 
 Keep decisions and reasons in PROJECT.md, active work and ownership in WORK.md, access evidence in TOOLS.md and the next action in HANDOFF.md. For [lasting decisions](decisions.md), link the reason once and flag any change that only exists on the outgoing machine. Archive completed work using [context management](context.md). Never persist private chat, secrets or an agent's internal reasoning.

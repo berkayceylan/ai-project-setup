@@ -92,6 +92,20 @@ class RequirementTests(unittest.TestCase):
         self.assertNotIn("Build the PDF.", listing.stdout)
         self.assertIn("retired", listing.stdout)
 
+    def test_sync_avoids_revising_an_unchanged_criterion_and_rejects_stale_writes(self):
+        self.assert_saved(self.save("--if-changed"), 1)
+        before = self.record.stat().st_mtime_ns
+        self.assert_saved(self.save("--if-changed", expected="1"), 1)
+        self.assertEqual(self.record.stat().st_mtime_ns, before)
+        self.assertEqual(len(history(self.root, "report")), 1)
+        self.assert_saved(self.save("--if-changed", "--target", "linux", expected="1"), 2)
+        self.assertEqual(self.save("--if-changed", "--target", "linux", expected="1").returncode, 2)
+        self.assert_saved(self.save("--if-changed", "--target", "linux", expected="2"), 2)
+        self.assert_saved(self.save("--if-changed", "--target", "linux", expected="2", text="New"), 3)
+        self.assert_saved(self.save("--if-changed", "--target", "linux", "--retire",
+                                    expected="3", text="New"), 4)
+        self.assert_saved(self.save("--target", "linux", "--retire", expected="4", text="New"), 5)
+
     def test_two_writers_with_same_expected_revision_cannot_both_update(self):
         self.assert_saved(self.save(), 1)
         with ThreadPoolExecutor(max_workers=2) as workers:
