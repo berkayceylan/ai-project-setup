@@ -27,6 +27,8 @@ Project language, worker policies, retry caps and tool modes can be shared. Appl
 
 ## Read less on each turn
 
+In an ongoing session, act on the current request with its governing rules, target and nearest effective check. Skip setup and broad tool discovery. A material change calls for [following its dependencies](decisions.md#follow-the-effect-of-a-change). After a gap or compaction, recover the active assignment and authority first. Reconcile stale summaries with current sources.
+
 Choose the smallest sufficient source. In an approved standard layout with a long project map, `python3 "$SKILL_DIR/scripts/context.py" . --task rules` selects active level-two `Project choices`, `Shared constraints` and `Workflow checks`, including subsections. It opens only PROJECT.md among the project records. Missing or oversized policy requires direct inspection or an approved larger budget. This view cannot discover differently named rules, nested instructions or separate owner approvals. Check them independently. A current supplied rule or a short source section usually costs less.
 
 For a known task, `--focus TASK` already provides the checkpoint revision, decisions and verification status. Use it directly. List candidates only to resolve uncertainty. For actions or provenance alone choose the [verification report](verification.md#resume). Pass current environment labels. Resolve missing evidence instead of treating an empty report as a pass. Use native equivalents on custom layouts and when the installed helper is unavailable.
@@ -59,7 +61,7 @@ For a custom layout or a failed check, read the equivalent sources directly. Con
 
 ## Hand off a named assignment
 
-The lead checks the worker's actual access. A focused brief includes standard Workflow checks where present. Add only missing scoped rules, current owner limits and relevant acceptance exceptions. Attach authorized evidence or excerpts when the worker cannot open the source. Keep private facts within their permitted audience. If a dependency cannot be shared or verified, handle it locally or pause that part. A status of active alone grants no permission.
+The lead checks the worker's actual access. A focused brief includes standard Workflow checks where present. Add missing scoped rules, current owner limits and relevant acceptance exceptions. For an inaccessible source, supply a permitted excerpt with its revision and scope. Ask for the check and any unresolved dependency in the return. If the rule cannot be shared or verified, keep that part local or pause it. A status of active alone grants no permission.
 
 Read applicable AGENTS.md files directly. The reader reserves any active `## Project choices` and `## Shared constraints` sections of PROJECT.md on every route. Put cross-task requirements there, including limits on tools and editable paths. Keep unrelated choices under other headings. For older layouts, inspect the equivalent sections manually.
 

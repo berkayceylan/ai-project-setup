@@ -2,6 +2,16 @@
 
 Use PROJECT.md or an existing design record for ordinary decisions. Keep a reason when reconstructing it would be expensive, the code alone is misleading or a regression could undo a compatibility fix. Keep a research recommendation pending until the person with authority selects it or delegates that choice. Name the source, scope and trigger for reconsideration. Leave run logs and short-lived workarounds in the handoff. Preserve observable evidence and rationale without recording private reasoning.
 
+## Follow the effect of a change
+
+Identify what changed, who can decide it and which revision applies. A general change can coexist with a narrower rule. Keep that exception in force and leave its wording intact. If the request directly supersedes it, check what replaces it. If both cannot hold and authority is unclear, ask about the conflict before changing the affected part.
+
+If the owner reopens direction, [refresh the relevant evidence](research.md) and preserve the former rationale. When the goal stands but an operation fails or access changes, [check that operation](tool-checks.md) on this host. Explain any loss of coverage, cost or change in permissions before relying on a fallback.
+
+Follow the affected item to its consumers using the project's own links. Check current assignments, shared interfaces, approvals and [evidence](verification.md). For example, a corrected claim can invalidate a narration take, matching captions and approval of the assembled cut. An independent export preset test still stands if its inputs and environment match. A previous render cannot prove the corrected cut.
+
+Within scope update the authoritative choice once. Keep history and link the replacement. Refresh affected work and checks only. Flag any dependent work outside the allowed scope for its owner. Rebrief affected workers before integration and verify the changed result against the request.
+
 ## Recover an earlier agreement
 
 Use a choice still present in chat when it applies. Where persistence is allowed, store a consequential choice once in the canonical record and link its ID at the next handoff. A chat-only choice stays out of files, archives, caches and worker records. If it is unavailable after a switch, inspect authorized sources first. Ask one narrow question about the missing distinction before implementing a guessed contract. A paused implementation remains pending.

@@ -64,10 +64,11 @@ Carry explicit project settings into the saved entry. For a numeric limit write 
 
 **Daily instructions.** Put these actions where the next agent starts, including hand-written and non-code entries. Adapt them to the real paths and checks. Apply the same safeguards from the first setup edit.
 
-- Use current instructions. Resolve missing project choices, approval gates and scoped rules at their source before editing. Start with the target and nearest check. Preserve owner changes.
-- Preserve applicable exceptions when a general request leaves them intact. For approval-dependent work, identify the owner and cite the active decision. Check scope, new records and withdrawals. Pause only the unresolved part. Ask for missing prior agreements without saving private chat.
+- Use current instructions. Resolve missing project choices, approval gates and scoped rules at their source before editing. Start with the target and nearest check. Preserve owner changes. Routine work needs no fresh setup.
+- A general request changes the default. Preserve specific owner exceptions and their recorded wording unless explicitly revised. Check both cases. For approval-dependent work, identify the owner and cite the active decision. Check scope, new records and withdrawals. Ask explicitly about pending choices or missing agreements and pause only the dependent work. Keep private chat off disk.
 - Use literal patches. Never redirect output or a heredoc onto a destination. Stage a full replacement separately and recheck the original revision before swapping. Verify the saved change. On failure inspect every target before retrying or claiming it is unchanged.
 - Start with quiet checks when permitted. Keep status, counts, skips and failures visible. Check actual acceptance. Reuse current evidence and expand on risk or doubt.
+- When a decision changes, update its source once within scope. Trace affected work, approvals and proof. Keep unrelated results. [Revisit only the affected design](references/decisions.md#follow-the-effect-of-a-change) when evidence, access or direction changes.
 
 For sustained work, link [durable decisions](references/decisions.md), [changing acceptance](references/requirements.md) and [verification evidence](references/verification.md) where applicable. Use [role-specific briefs](references/context.md#hand-off-a-named-assignment), disjoint writes and one owner for shared records. Verify review scope and revision. For CLI work include [focused checks and release rules](references/context.md#targeted-checks-and-release-notes).
 

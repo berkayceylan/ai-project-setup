@@ -14,7 +14,7 @@ Before saving, compare each inherited instruction to pause with the source that 
 
 When creating an orientation or updating one with permission, put this short working rule after its heading in the project language. Reuse equivalent guidance already present. If the entry is protected, include only missing safeguards in the authorized handoff or report.
 
-> **Before editing** check the governing source and preserve local exceptions and owner edits. Use literal patches. Never use a heredoc or redirect output to a project file. Stage full rewrites separately and recheck the original before replacing. Verify saved changes even on failure. Start with a quiet, relevant check and retain evidence of failures.
+> **Before editing** check the governing source and preserve local exceptions and owner edits. Reuse current context. Use literal patches. Never use a heredoc or redirect output to a project file. Stage full rewrites separately and recheck the original before replacing. Verify saved changes even on failure. Start with a quiet, relevant check and retain evidence of failures. Trace changed decisions to affected work and approvals. Keep unrelated evidence.
 
 Name the current source, who can approve a change, how to check the result and where to resume. If the owner specified a worker limit, include `Parallel workers — N` with that maximum. Link that orientation from a separate handoff. Reopen the note and compare the saved limits, edit safeguards and route to authority with the request. Complete omissions within scope or report the gap. Do not assume a host will load a custom note automatically.
 
