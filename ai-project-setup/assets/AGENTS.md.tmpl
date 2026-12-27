@@ -22,7 +22,8 @@ Check permitted sources and new arrivals before asking. Verify owner, scope, sup
 
 ## Edit and verify
 
-- Prefer literal patches. Never interpolate document text in a shell or redirect over a target. Check the saved scoped diff against pre-edit state for intent and preserved owner edits. Read uncovered or uncertain sections, including new files.
+- Use literal patches. Never interpolate document text in a shell or redirect over a target (including `cat > file` with a heredoc). A failed command can truncate files. Check each saved change against the pre-edit state for intent and preserved owner edits. A scoped diff can suffice. Read uncovered or uncertain sections, including new files.
+- On a failed write, stop and inspect every affected path before retrying or claiming it is unchanged. Recover lost content only from a verified pre-edit copy, preserving newer work. If uncertain, report the affected paths and pause dependent work.
 - Full rewrite → use the skill's `safe_edit.py --staged` for ordinary UTF-8 files when available, or stage and verify a separate copy. Compare the original revision just before replacement. Reopen and verify the result and diff. Stop on empty, stale or unexpected changes. Report unchanged work accurately.
 - Use quiet output from the first check when permitted. Keep command, exit, counts, skips and failing assertions visible. Zero selected tests prove nothing. Inspect unclear results. Never rerun solely to change presentation. Test a counterexample, requested variants, errors and affected callers, docs and examples. Expand on failure, shared changes or project requirements.
 - Reuse current evidence. For tracked checks in `docs/ai/verification/` verify inputs and environment. Distinguish prior passes, current results and unrun checks. For release notes, check all visible changes and fixes since the last release against the saved entry.

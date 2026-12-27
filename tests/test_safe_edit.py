@@ -70,6 +70,32 @@ class SafeEditTests(unittest.TestCase):
             self.assertEqual(self.file.read_bytes(), self.original)
             self.assertEqual(list(self.root.iterdir()), [self.file])
 
+    def test_failed_producer_and_inspection_after_external_write(self):
+        desired = b"Reviewed replacement\n"
+        flags = ("--expect", sha(self.original), "--sha256", sha(desired))
+        stage = self.root / "replacement.txt"
+        # A failed producer can open its output and die before emitting a byte.
+        with stage.open("wb") as stream:
+            failed = subprocess.run([sys.executable, "-c", "raise SystemExit(7)"], stdout=stream)
+        self.assertEqual(failed.returncode, 7)
+        result = self.cli("--staged", stage.name, "--write", *flags)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn(b"matches the pre-edit revision", result.stderr)
+        self.assertEqual(self.file.read_bytes(), self.original)
+        stage.write_bytes(desired)
+        self.assertEqual(self.cli("--staged", stage.name, "--write", *flags).returncode, 0)
+        for data, state in ((b"", b"destination empty"), (b"partial", b"unexpected destination"),
+                            (None, b"destination missing")):
+            if data is None:
+                self.file.unlink()
+            else:
+                self.file.write_bytes(data)
+            check = self.cli("--verify", *flags)
+            self.assertEqual(check.returncode, 2)
+            self.assertIn(state, check.stderr)
+            self.assertEqual(stage.read_bytes(), desired)
+            self.assertEqual(self.file.read_bytes() if self.file.exists() else None, data)
+
     def test_create_once_and_refuse_escape(self):
         self.assertEqual(safe_edit.apply(self.root, "new.md", b"x", "new", sha(b"x")), "saved")
         for path in ["new.md", "../outside", "/absolute", "D:relative", "a\\b", ".git/config", "a:stream",

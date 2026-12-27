@@ -73,6 +73,10 @@ For a small patch, use the actual command result and the scoped diff of the save
 
 Prefer a literal patch against the current text. Never embed document content in a shell command, expand Markdown as code or redirect a generator over the original. If a patch is unavailable, review the complete replacement in a separate authorized file, preserving encoding, newlines and unrelated changes. Verify its contents and obtain its SHA-256 independently before sending bytes. A digest only proves identity.
 
+Shell redirection can truncate a target before a heredoc, producer or filter fails. Keep the original available until the saved change is verified. For related files, prepare and check all replacements before the first swap. Each swap covers only one file.
+
+On failure, stop the sequence. Check **every** destination against its pre-edit state, including dirty and untracked content. Distinguish unchanged, intended, missing, empty, partial and unknown results. Restore only your own damage from an exact, authorized pre-edit copy after checking for intervening edits. Never discard newer work or assume a Git revision includes the owner's edits. Recheck restored bytes. If recovery is uncertain, report the paths, retain the available evidence and pause dependent work.
+
 For a full rewrite of an ordinary UTF-8 file, prefer [safe_edit.py](../scripts/safe_edit.py) when available. Resolve it from the installed skill. If the project allows a separate staged file, review that exact file and the original, including any unsaved owner work. Use the same project-relative staged path for preview and write. The preview prints two revision arguments. Pin the revisions you reviewed. If either file changes, review the new diff before obtaining new revisions.
 
 ```sh

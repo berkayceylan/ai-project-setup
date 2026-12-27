@@ -10,6 +10,8 @@ metadata:
 
 Leave the project ready for a new agent to resume from disk. Work on the target project, never the skill's own directory unless it is the requested target. Finish setup before starting any requested implementation.
 
+**Protect existing content.** Use literal patches. Never redirect output or a heredoc onto a destination. Stage a full replacement separately and check the original revision before swapping. After any failed write, inspect every target before retrying or claiming it is unchanged. Carry these [edit rules](references/verification.md#safe-text-edits) into the daily entry, including custom instructions.
+
 For a **Read-Only Assessment** or zero-write request, start with [the offline assessment](references/existing.md#zero-write-mode). Include requested read-only previews, handoffs or conflict checks and stop after reporting. Skip setup, project commands, tool probes, external services and persistent records.
 
 ## 1. Understand the project

@@ -84,6 +84,23 @@ def verify(path, digest, previous=None):
     return current
 
 
+def failure_state(root, name, previous, digest):
+    """Recheck a failed operation without assuming a write did or did not land."""
+    try:
+        current, data, _ = snapshot(destination(root, name))
+    except (OSError, ValueError):
+        return "destination could not be verified"
+    if data is None:
+        return "destination absent" if previous == "new" else "destination missing"
+    if not data.decode("utf-8-sig").strip():
+        return "destination empty"
+    if current == previous:
+        return "destination matches the pre-edit revision"
+    if current == digest:
+        return "destination matches reviewed bytes, inspect before retrying"
+    return "unexpected destination content, preserve and inspect before retrying"
+
+
 def staged(root, name, stage):
     target = destination(root, name)
     source = destination(root, stage)
@@ -134,6 +151,8 @@ def main():
             result = apply(args.root, args.path, candidate, args.expect, args.sha256)
             print(result, args.sha256)
     except (OSError, ValueError) as error:
+        if args.write or args.verify:
+            parser.error(f"{error}. {failure_state(args.root, args.path, args.expect, args.sha256)}")
         parser.error(str(error))
 
 
