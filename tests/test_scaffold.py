@@ -3,12 +3,16 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 from urllib.parse import unquote, urlsplit
 
 from cli_support import run_cli, symlink_or_skip
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "ai-project-setup/scripts/scaffold.py"
+sys.path.insert(0, str(SCRIPT.parent))
+import scaffold
+sys.path.pop(0)
 SETUP_FILES = {
     Path("AGENTS.md"),
     Path("docs/ai/PROJECT.md"),
@@ -60,6 +64,40 @@ class ScaffoldTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertIn(path.as_posix(), result.stdout)
         self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_interrupted_record_does_not_publish_entry_or_remove_owner_content(self):
+        record = self.root / "docs/ai/PROJECT.md"
+        original_read = Path.read_bytes
+
+        def intervene(path):
+            if path == record and original_read(path) == b"planned":
+                path.write_bytes(b"owner revision")
+            return original_read(path)
+
+        with mock.patch.object(Path, "read_bytes", intervene), self.assertRaisesRegex(
+                OSError, "saved content differs"):
+            scaffold.create_documents(self.root, {
+                Path("AGENTS.md"): "entry", Path("docs/ai/PROJECT.md"): "planned",
+                Path("docs/ai/HANDOFF.md"): "checkpoint",
+            })
+        self.assertEqual(record.read_bytes(), b"owner revision")
+        self.assertFalse((self.root / "AGENTS.md").exists())
+        self.assertFalse((self.root / "docs/ai/HANDOFF.md").exists())
+
+    def test_setup_with_existing_product_carries_daily_rules_and_worker_cap(self):
+        source = self.root / "notes.csv"
+        source.write_bytes(b"id,owner\r\n34,desk\r\n")
+        result = self.scaffold("--parallel", "2", "--tools", "offline", "--write")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        entry = (self.root / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertIn("Parallel workers — 2", entry)
+        self.assertIn("--task rules", entry)
+        self.assertEqual(source.read_bytes(), b"id,owner\r\n34,desk\r\n")
+        manual = (SCRIPT.parents[1] / "SKILL.md").read_text(encoding="utf-8")
+        manual = manual.split("**Daily instructions.**")[1].split("## 1.")[0]
+        for route in (manual, entry):
+            for rule in ("literal patches", "heredoc", "before retrying", "quiet", "skips"):
+                self.assertIn(rule, route)
 
     def test_write_creates_customized_documents_with_resolving_links(self):
         goal = "Prepare İstanbul — keep ${chat} and {{goal}} literal"

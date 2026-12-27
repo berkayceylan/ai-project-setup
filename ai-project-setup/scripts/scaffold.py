@@ -76,6 +76,8 @@ def create_documents(root, rendered):
             with target.open("xb") as file:
                 created.append((target, os.fstat(file.fileno()), data))
                 file.write(data)
+            if linked(target) or target.read_bytes() != data:
+                raise OSError(f"saved content differs, inspect before retrying: {relative}")
     except (OSError, KeyboardInterrupt):
         for target, original, data in reversed(created):
             try:

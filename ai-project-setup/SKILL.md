@@ -10,9 +10,19 @@ metadata:
 
 Leave the project ready for a new agent to resume from disk. Work on the target project, never the skill's own directory unless it is the requested target. Finish setup before starting any requested implementation.
 
-**Protect existing content.** Use literal patches. Never redirect output or a heredoc onto a destination. Stage a full replacement separately and check the original revision before swapping. After any failed write, inspect every target before retrying or claiming it is unchanged. Carry these [edit rules](references/verification.md#safe-text-edits) into the daily entry, including custom instructions.
-
 For a **Read-Only Assessment** or zero-write request, start with [the offline assessment](references/existing.md#zero-write-mode). Include requested read-only previews, handoffs or conflict checks and stop after reporting. Skip setup, project commands, tool probes, external services and persistent records.
+
+## What authorized setup must leave behind
+
+After resolving scope and choices, use the [scaffold](scripts/scaffold.py) for a new standard workflow, even when product files already exist. Pass the resolved settings, including `--parallel N` for an authorized cap. Use `--write` only for approved creation. Finish the generated records. Keep existing workflows in place and limit changes to the agreed scope.
+
+**Daily instructions.** Put these actions where the next agent starts, including hand-written and non-code entries. Adapt them to the project's real paths and checks. Apply the same safeguards during setup.
+
+- Use current instructions. Resolve missing project choices, approval gates and scoped rules at their source before editing. Start with the target and nearest check. Preserve owner changes.
+- Use literal patches. Never redirect output or a heredoc onto a destination. Stage a full replacement separately and recheck the original revision before swapping. Verify the saved change. On failure inspect every target before retrying or claiming it is unchanged.
+- Start with quiet checks when permitted. Keep status, counts, skips and failures visible. Check actual acceptance. Reuse current evidence and expand on risk or doubt.
+
+For custom layouts add the actual source and resume routes. Preserve explicit limits such as `Parallel workers — N` even when working solo. Save only approved changes. If the entry cannot be updated, report the missing guidance and offer a scoped patch.
 
 ## 1. Understand the project
 
@@ -29,7 +39,7 @@ For custom workflows, leave a short route to the current source, new records and
 - For a health check, follow [the read-only audit](references/audit.md) and stop after reporting. Include `--memory` for integrity checks on task evidence, decisions and their links. Do not run setup. The tool audit option during onboarding has separate scope.
 - For a model change or clean-context test, follow [session transfer](references/transfer.md). For named tasks, rehearse a handoff from current files. Test implementation and review separately when roles or environments change. Respect the owner's requested scope and skip unrelated setup steps.
 - For configuration alone, use [personal defaults](references/context.md). Show the choices before project work and stop after configuring or explaining them. Never create project files for a preferences-only request.
-- For **New Project** mode or a standard layout refresh, use [setup options and templates](references/setup.md). Generate conditional reading instructions for everyday work. Carry [literal edits and verified saves](references/verification.md#safe-text-edits) into project rules, including hand-written instructions. Check actual acceptance evidence. Include the [focused check and release rules](references/context.md#targeted-checks-and-release-notes) in CLI project instructions, even in custom layouts. Record the current milestone. Persist the owner’s maximum N as `Parallel workers — N` even when working solo. Current usage is separate. Offline limits external access, not permitted local workers. Resolve settings before discovery and complete the records afterward. Ask about missing workflow choices together unless the owner requested defaults.
+- For **New Project** mode or a standard layout refresh, use [setup options and templates](references/setup.md). Resolve settings before discovery and complete the records afterward. Ask about missing workflow choices together unless the owner requested defaults. Offline discovery allows permitted local workers. Record the current milestone. Include [focused checks and release rules](references/context.md#targeted-checks-and-release-notes) in CLI instructions.
 - For personal defaults, scoped context or long projects, use [context management](references/context.md). For large histories, measure focused reads with `--cost` before adding a local index. Keep private preferences outside the repository.
 - When saving or resuming progress, follow [the handoff procedure](references/handoff.md). For a named workstream, resume [its own checkpoint](references/tasks.md) even if another task changed last. Ask which task to resume when ambiguous. For a named assignment, prepare [a role-specific brief](references/context.md) and preserve shared constraints. Keep [durable reasons and machine-local changes](references/decisions.md) separate from temporary notes. When acceptance changes, [track separate requirements](references/requirements.md). For repeatable checks, [track verification inputs](references/verification.md) and distinguish previous passes from current evidence. Check artifact identity and assess the impact of changes before scheduling reruns. For a handoff-only request, skip setup and discovery.
 
@@ -43,6 +53,8 @@ Before dispatch, apply [cost and review policy](references/routing.md) for model
 
 ## 4. Verify and hand off
 
-After completing the records, [check project instruction loading](references/instructions.md) and run [the audit](references/audit.md) with the active host for the standard layout. When a worker cap was requested, pass `--expect-workers N` using the original request. Check custom entries directly. Correct a missing or changed maximum before reporting readiness. Review the diff, follow every new local link, remove template prompts and check that agent assignments cannot collide. Confirm a fresh reader can identify the next action, its files and verification method. Report readiness, choices, changed paths, checks, unresolved tools and the next step in the owner's language.
+Check the **saved entry** against the original request and daily instructions above. Verify a fresh reader can find the governing source, [edit safely](references/verification.md#safe-text-edits), run the relevant check and resume without this skill. Correct omissions within scope or report them before claiming readiness. Check custom entries directly.
+
+[Check instruction loading](references/instructions.md) and run [the audit](references/audit.md) for standard layouts. Pass `--expect-workers N` using the requested maximum. Review the diff, follow new local links, remove template prompts and check that assignments cannot collide. Report readiness, choices, changed paths, checks, unresolved tools and the next step in the owner's language.
 
 For setup alone, stop here. If implementation was also requested, start only after this review and only where prerequisites are met. Explicitly identify blocked work. An optional integration failure need not stall unrelated work.
