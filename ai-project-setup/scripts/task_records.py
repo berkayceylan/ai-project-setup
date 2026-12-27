@@ -180,44 +180,56 @@ def load(root: Path, task_id: str, *, inventory=None) -> tuple[dict[str, str], s
     return parse(data, path), revision(data)
 
 
-def available(root: Path) -> dict[str, str]:
-    """List task IDs and titles in ID order, without creating any files."""
+def _records(root: Path):
+    """Scan titles in ID order, keeping the parsed record available to a selector."""
     check_directory(root)
     try:
         directory = task_directory(root)
     except FileNotFoundError:
-        return {}
+        return
     names = names_by_task(directory)
-    tasks = {}
     for task_id in sorted(names):
         path = record_path(directory, task_id, names)
         data, _ = read_record(path)
-        tasks[task_id] = parse(data, path)["title"]
-    return tasks
+        yield task_id, parse(data, path), data
 
 
-def select(root: Path, query: str) -> str:
-    """Select an exact task ID or a unique case-insensitive ID/title substring."""
+def available(root: Path) -> dict[str, str]:
+    """List task IDs and titles in ID order, without creating any files."""
+    return {task_id: fields["title"] for task_id, fields, _ in _records(root)}
+
+
+def resolve(root: Path, query: str) -> tuple[str, dict[str, str], str]:
+    """Return one task, fields and revision from the same read. Retain no cross-call cache."""
     query = query.strip()
     if not query:
         raise ValueError("provide a task ID or part of a task title")
     if valid_id(query):
         try:
-            load(root, query)
+            fields, digest = load(root, query)
         except FileNotFoundError:
             pass
         else:
-            return query
-    tasks = available(root)
+            return query, fields, digest
     needle = query.casefold()
-    matches = {task_id: title for task_id, title in tasks.items()
-               if needle in task_id or needle in title.casefold()}
+    tasks, matches = {}, {}
+    for task_id, fields, data in _records(root):
+        title = tasks[task_id] = fields["title"]
+        if needle in task_id or needle in title.casefold():
+            if not matches:
+                selected = task_id, fields, revision(data)
+            matches[task_id] = title
     if len(matches) == 1:
-        return next(iter(matches))
+        return selected
     choices = ", ".join(f"{task_id} ({title})" for task_id, title in (matches or tasks).items())
     if matches:
         raise ValueError(f"multiple tasks match {query!r}: {choices}")
     raise ValueError(f"no task matches {query!r}. Available tasks: {choices or 'none'}")
+
+
+def select(root: Path, query: str) -> str:
+    """Return only the ID for callers that do not need checkpoint content."""
+    return resolve(root, query)[0]
 
 
 def write_record(path, data, previous=None, info=None, *, verify_stage=False):
@@ -298,8 +310,7 @@ def main():
             for task_id, title in available(args.root).items():
                 print(f"{task_id}\t{title}")
         elif args.command == "show":
-            task_id = select(args.root, args.query)
-            values, current = load(args.root, task_id)
+            task_id, values, current = resolve(args.root, args.query)
             print(f"Task ID: {task_id}\nRevision: {current}\n\n{render(values)}", end="")
         else:
             values = {key: getattr(args, key) for key in LABELS}

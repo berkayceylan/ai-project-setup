@@ -84,6 +84,20 @@ class TaskRecordTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "provide a task ID"):
             task_records.select(self.root, " ")
 
+    def test_resolve_reads_each_needed_file_once_and_refreshes_next_call(self):
+        first = self.save()
+        self.save(task_id="other", title="Other work")
+        for query, reads in (("report", 1), ("RÉSUMÉ", 2)):
+            with patch.object(task_records, "read_record", wraps=task_records.read_record) as observed:
+                self.assertEqual(task_records.resolve(self.root, query), ("report", VALUES, first))
+            self.assertEqual(observed.call_count, reads)
+            self.assertEqual(sum(call.args[0] == self.record for call in observed.call_args_list), 1)
+        newer = self.save(expected=first, status="blocked")
+        _, updated, digest = task_records.resolve(self.root, "report")
+        self.assertEqual((updated["status"], digest), ("blocked", newer))
+        with self.assertRaisesRegex(ValueError, "stale revision"):
+            self.save(expected=first, status="done")
+
     def test_exact_lookup_does_not_read_an_unrelated_malformed_record(self):
         self.save()
         other = self.directory / "unrelated.md"

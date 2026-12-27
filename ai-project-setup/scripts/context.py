@@ -283,8 +283,7 @@ def verification_lines(root, task_id, environment, overrides, scan):
 
 def focused(root, query, budget, role=None, environment=None, overrides=None, scan=None,
             *, initial_budget=None):
-    task_id = task_records.select(root, query)
-    values, revision = task_records.load(root, task_id)
+    task_id, values, revision = task_records.resolve(root, query)
     name = f"docs/ai/tasks/{task_id}.md"
     shared, _ = project_sections(root)
     body, remaining = reserve(shared, budget)

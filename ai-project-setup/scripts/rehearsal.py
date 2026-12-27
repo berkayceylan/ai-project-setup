@@ -17,8 +17,7 @@ import verification
 
 
 def expected(root, query, environment, role=None, overrides=None):
-    task_id = task_records.select(root, query)
-    values, _ = task_records.load(root, task_id)
+    task_id, values, _ = task_records.resolve(root, query)
     answer = {"task_id": task_id, **{key: values[key] for key in
               ("status", "scope", "constraints", "next", "acceptance")}}
     answer.update(reuse=[], rerun=[], unresolved=[], last_pass={}, project={}, local={})

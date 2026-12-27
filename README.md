@@ -177,6 +177,20 @@ The standard layout uses these five records. Existing projects can keep their ow
 
 The skill combines [12 project profiles](ai-project-setup/references/profiles.md). Rust desktop, games, video, web, mobile and machine learning can be combined with [research, document management, personal knowledge, career management, content production and business operations](ai-project-setup/references/profiles/non-code.md). Other projects can use general setup. Add project-specific constraints in the prompt or through repeated `--choice "Key=Value"` arguments.
 
+### Everyday changes
+
+Keep the current project instructions in context. Before editing, resolve any missing choices, approval limits and scoped rules. For a small patch, inspect the affected code, check the saved diff against the prior state and run the nearest meaningful test in quiet mode when permitted. Open additional records for an unresolved question. Honor mandatory project checks and expand on failures or changed dependencies.
+
+For long standard records, use the [context reader](ai-project-setup/references/context.md#read-less-on-each-turn) in the installed skill's `scripts/` directory. Choose the command for the missing information.
+
+| Need | Optional command from the project root |
+| --- | --- |
+| Standard choices, constraints and workflow checks | `python3 "$SKILL_DIR/scripts/context.py" . --task rules` |
+| Named task, active decisions and current verification | `python3 "$SKILL_DIR/scripts/context.py" . --focus TASK` |
+| Checks to rerun or confirm | `python3 "$SKILL_DIR/scripts/verification.py" . report --task TASK --impact` |
+
+Set `SKILL_DIR` to the installed skill folder and replace `TASK` with the task ID. Supply applicable environment labels for [tracked verification](ai-project-setup/references/verification.md#resume). Inspect missing rules at their source. When syncing [tracked criteria](ai-project-setup/references/requirements.md), `--if-changed` preserves the revision for identical values. Existing project instructions stay unchanged until you approve a scoped refresh.
+
 ### Return to an existing project
 
 - **Resume a named task** — “Go back to Linux packaging, even if the last session worked on the UI. Ask me if more than one task matches.” Use [per-task checkpoints](ai-project-setup/references/tasks.md) for separate sessions. A single activity needs no additional files.
