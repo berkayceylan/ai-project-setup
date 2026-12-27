@@ -8,7 +8,7 @@ python3 "$SKILL_DIR/scripts/profiles.py" "$PROJECT_ROOT" --deep
 python3 "$SKILL_DIR/scripts/profiles.py" "$PROJECT_ROOT" --only --profile rust-desktop --profile web-development
 ```
 
-Treat matches as hypotheses. Resolve ambiguous signals against the brief, entry points and supported platforms. For example, an Xcode project could target macOS. An empty directory can use the owner's goal. Use repeated `--profile` to add choices and `--only` to drop all automatic matches. Unknown stacks use the general setup.
+Treat matches as hypotheses. Resolve ambiguous signals against the brief, entry points and supported platforms. For example, an Xcode project could target macOS. In an empty directory use confirmed choices from the brief even when discovery found no manifests. A profile suggests checks and grants no scope. Use repeated `--profile` to add choices and `--only` to drop all automatic matches. Unknown stacks use the general setup.
 
 Open only matching guides. Compose [Rust desktop](profiles/rust-desktop.md), [game development](profiles/game-development.md), [video production](profiles/video-production.md), [web development](profiles/web-development.md), [mobile development](profiles/mobile-development.md) or [machine learning](profiles/machine-learning.md). Prioritize the owner's actual milestone. Combine overlapping probes and reconcile shared dependencies once.
 

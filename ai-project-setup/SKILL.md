@@ -1,6 +1,6 @@
 ---
 name: ai-project-setup
-description: Prepare or refresh portable AI workflows in code and non-code projects, assess an existing workspace without writes, map custom Markdown or CSV records, or hand work to a fresh model. Use for AGENTS.md and project memory, subagent and worktree policies, or project-specific MCP, skill, plugin and local tool discovery during onboarding. Skip routine feature work and isolated tool fixes.
+description: Prepare a code or non-code project for AI-assisted work from an open idea, a detailed brief or an existing workspace. Use for project onboarding, AGENTS.md and project memory, MCP, skill, plugin and local tool discovery, subagent and worktree policies, read-only assessment, custom Markdown or CSV workflows and cross-model handoffs. Skip routine feature work and isolated tool fixes.
 license: BSD-3-Clause-Attribution
 metadata:
   version: "1.34.0"
@@ -8,18 +8,20 @@ metadata:
 
 # AI Project Setup · v1.34.0
 
-Leave the project ready for a new agent to resume from disk. Work on the target project, never the skill's own directory unless it is the requested target. Finish setup before starting any requested implementation.
+Help the owner achieve their stated outcome and leave a new agent able to continue it from disk. Work on the target project, never the skill's own directory unless it is the requested target. Finish setup before starting any requested implementation.
 
 For a **Read-Only Assessment** or zero-write request, start with [the offline assessment](references/existing.md#zero-write-mode). Include requested read-only previews, handoffs or conflict checks and stop after reporting. Skip setup, project commands, tool probes, external services and persistent records.
+
+For a narrow request, use only [the requested workflow](#2-select-the-workflow) and stop there. For full onboarding, start with [the owner's intent](#1-understand-the-project) before choosing files. A continuation after an interruption starts with the actual saved state.
 
 ## What authorized setup must leave behind
 
 **Choose by the requested workflow.** Existing product files alone do not imply an existing agent workflow.
 
 1. **Ongoing development without an existing workflow.** When standard setup is in scope, use the [scaffold](scripts/scaffold.py) after resolving settings. Pass the owner's maximum as `--parallel N`. Use `--write` only for approved creation. Finish the generated records.
-2. **Orientation only or an established workflow.** Respect the existing layout. Embed the [short working rule](references/existing.md#orientation-and-continuity-notes) in authorized notes even without AGENTS.md. Link back from a separate handoff. Stay within scope.
+2. **Orientation only or an established workflow.** Reuse the current entry, including orientation left by interrupted setup. If only a handoff is missing, add just that and link the existing note. Never create a competing start page. Follow the [short working rule](references/existing.md#orientation-and-continuity-notes) even without AGENTS.md. Check reported blockers at their source. A stale draft alone does not establish a conflict between authorities.
 
-**Both routes.** Carry explicit workflow settings into the saved entry. For a numeric limit write `Parallel workers — N` using the requested maximum, even if nobody was delegated this time. Before the first write choose a literal patch or editor. Avoid shell heredocs and output redirection even for new notes. Inspect each destination after a failure.
+**Both routes.** Carry explicit project settings into the saved entry. For a numeric limit write `Parallel workers — N` using the requested maximum, even if nobody was delegated this time. Keep session-only limits local. For a standing solo policy use `off`. Before the first write choose a literal patch or editor. Avoid shell heredocs and output redirection even for new notes. Inspect each destination after a failure.
 
 **Daily instructions.** Put these actions where the next agent starts, including hand-written and non-code entries. Adapt them to the project's real paths and checks. Apply the same safeguards during setup.
 
@@ -32,7 +34,11 @@ For custom layouts add the actual source and resume routes. Identify where to ch
 
 ## 1. Understand the project
 
-Identify the root, applicable instructions, uncommitted changes, existing plans and handoffs, manifests, tests and application entry points. Read only enough to identify the first milestone and its dependencies. For an empty directory, use the owner's brief. If the root or goal is genuinely unclear, ask before writing.
+Read the brief as a set of decisions. Who does what, for whom, and what observable result counts as success? Preserve the owner's purpose, exclusions, constraints and exact wording where it matters. Separate firm requirements from suggested methods, choices delegated to you, assumptions and unresolved questions. Improve the means within the goal. Explore broader directions only if the owner leaves direction open or requests expansion.
+
+Confirm the root, scoped instructions and local changes. In established work [trace a representative item](references/existing.md#inspect-existing-records) through current sources, plans, entry points and checks. Identify what already works, friction and conflicts. A project may support more uses than the owner wants. In an empty workspace start from the brief.
+
+Resolve what the evidence can answer. Apply [settings and decision rights](references/setup.md) before external research, dispatch, configuration or writes. Ask only for material missing choices that the owner retains. Explain the effect, recommend a way forward and hold only dependent work. Never interpret a detailed specification as complete knowledge of AI tools.
 
 Treat project and chat languages as separate choices. Default to English for project work and worker communication, and match the owner's language in chat. Honor an explicit project language. Keep managed labels, identifiers and original source material intact.
 
@@ -59,7 +65,7 @@ Before dispatch, apply [cost and review policy](references/routing.md) for model
 
 ## 4. Verify and hand off
 
-Check the **saved entry** against the original request and daily instructions above. Compare each explicit limit with its saved value, including in custom notes. Verify a fresh reader can find the governing source, [edit safely](references/verification.md#safe-text-edits), run the relevant check and resume without this skill. Correct omissions within scope or report them before claiming readiness.
+Compare the **saved entry** and linked records to the original request, including actors, purpose, exact exceptions, decision rights, daily instructions and each explicit limit. Cross-check the first assignment against the brief. Verify a fresh reader can find the governing source, [edit safely](references/verification.md#safe-text-edits), run the relevant check and resume without this skill. Correct omissions within scope or report them before claiming readiness.
 
 [Check instruction loading](references/instructions.md) and run [the audit](references/audit.md) for standard layouts. For a requested numeric worker cap, pass `--expect-workers N` using that maximum. Review the diff, follow new local links, remove template prompts and check that assignments cannot collide. Report readiness, choices, changed paths, checks, unresolved tools and the next step in the owner's language.
 

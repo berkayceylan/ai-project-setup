@@ -2,7 +2,9 @@
 
 ## Orientation and continuity notes
 
-Only when the owner requests persistent orientation, use the existing approved entry. Where a new project instruction file is authorized and none exists, use `AGENTS.md` as the orientation note. For ordinary notes only, use the requested or customary filename. Preserve unrelated records. A read-only assessment, preview or handoff in chat creates nothing.
+Only when the owner requests persistent orientation, use the existing approved entry. After an interruption inspect notes already saved, including untracked files. Finish the missing part and link the existing orientation from the handoff. If two routes disagree, resolve authority before changing either. Where a new project instruction file is authorized and none exists, use `AGENTS.md` as the orientation note. For ordinary notes only, use the requested or customary filename. Preserve unrelated records. A read-only assessment, preview or handoff in chat creates nothing.
+
+Check each reported blocker against the actual rule and its trigger. A draft differing from a signed source is a pending edit. A conflict between equally authoritative signed sources may require a decision. If an earlier summary conflates them, cite the controlling sources and clarify the discrepancy in the permitted handoff or report. Preserve explicit holds and distinguish a setup-only boundary from a lasting restriction on future work.
 
 Put this short working rule directly after the orientation heading in the project language. Keep equivalent local guidance if already present.
 
@@ -13,6 +15,8 @@ Name the current source, who can approve a change, how to check the result and w
 ## Inspect existing records
 
 Before proposing files, identify the authoritative records. A project may use its own rule file, table and review folders. Keep scoped rules in scope. Never merge them into a root instruction automatically.
+
+For full onboarding follow one current item from input through decisions and handoffs to the result the owner wants. Identify the roles, effective revision, costly steps, what must stay unchanged and how to verify success. Compare documented intent with actual practice. A draft can lag a signed decision without creating a conflict between authorities. Keep the requested outcome fixed even if the workspace also serves other goals. Propose only improvements that help this outcome. A well-supported workflow may need no new files.
 
 In the assessment, `rule_review` groups candidate instructions by location. Treat vendor and scoped files, overrides and proposed rules as evidence to check, never as automatic permission. Inspect missing, hidden or truncated rules only where access allows. Compare approval, external access, language, routing and writable paths with confirmed owner policy. Keep unknowns open even when a submitted policy subset passes.
 
