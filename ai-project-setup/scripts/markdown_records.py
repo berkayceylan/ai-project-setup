@@ -30,13 +30,13 @@ def archive_heading(label):
     return ARCHIVE.match(label.rstrip("# \t").strip(" *_`\t"))
 
 
-def archive_lines(lines):
+def archive_lines(lines, is_archive=archive_heading):
     """Associate lines with an explicit archive tree, counting its start once."""
     archive_level = None
     for line in lines:
         starts_archive = False
         if line.heading and (archive_level is None or len(line.heading[1]) <= archive_level):
-            starts_archive = bool(archive_heading(line.heading[2]))
+            starts_archive = bool(is_archive(line.heading[2]))
             archive_level = len(line.heading[1]) if starts_archive else None
         yield line, archive_level is not None, starts_archive
 

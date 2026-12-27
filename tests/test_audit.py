@@ -264,6 +264,51 @@ class AuditTest(unittest.TestCase):
 
         self.assert_audit("blocked")
 
+    def test_qualified_tool_rows_need_review_without_guessing_their_priority(self):
+        self.write_ready_project()
+        path = self.root / RECORDS / "TOOLS.md"
+        with path.open("a", encoding="utf-8") as file:
+            file.write("| Scene import | Required for release | Skipped | Offline | Check the engine |\n"
+                       "| Mesh conversion | Optional until needed | Blocked | No editor | Use original |\n"
+                       "| Tool discovery | Optional | | CLI only | Recheck |\n")
+        before = path.read_bytes()
+        findings = self.assert_audit("review")
+        self.assertEqual(path.read_bytes(), before)
+        self.assertEqual([row["code"] for row in findings], ["tool-format"] * 3)
+        expected = ("Scene import at line 8", "Mesh conversion at line 9", "Tool discovery at line 10")
+        for row, item in zip(findings, expected):
+            self.assertIn(item, row["message"])
+        with path.open("a", encoding="utf-8") as file:
+            file.write("| Playback | Required | Blocked | No output | Connect display |\n")
+        self.assertIn("blocked", {row["code"] for row in self.assert_audit("blocked")})
+
+    def test_tool_checks_exclude_examples_archives_and_unrelated_conditions(self):
+        self.write_ready_project()
+        path = self.root / RECORDS / "TOOLS.md"
+        current = path.read_text(encoding="utf-8")
+        example = current.replace("Verified", "Blocked") + "| Export | Required later | Skipped |\n"
+        self.write(RECORDS / "TOOLS.md",
+                   f"<!--\n{example}-->\n\n```md\n{example}```\n\n{current}\n"
+                   "| Episode | Operator | Status |\n| --- | --- | --- |\n| Pilot | Producer | Editing |\n\n"
+                   f"# Archive\n{example.replace('# Tool checks', '## Previous checks')}")
+        self.assert_audit("pass")
+
+    def test_archived_tool_evidence_alone_cannot_confirm_current_access(self):
+        self.write_ready_project()
+        path = self.root / RECORDS / "TOOLS.md"
+        table = path.read_text(encoding="utf-8").split("\n\n", 2)[2]
+        self.write(RECORDS / "TOOLS.md", f"# Tool checks\n\nReviewed {date.today()}\n\n## Archive\n\n{table}")
+        self.assertEqual([row["code"] for row in self.assert_audit("review")], ["tool-format"])
+
+    def test_historical_footage_is_an_active_operation(self):
+        self.write_ready_project()
+        self.write_tools(capability="Tape ingest", status="Blocked")
+        path = self.root / RECORDS / "TOOLS.md"
+        intro, table = path.read_text(encoding="utf-8").split("| Capability", 1)
+        self.write(RECORDS / "TOOLS.md", intro + "## Historical footage ingestion\n\n| Capability" + table)
+        findings = self.assert_audit("blocked")
+        self.assertIn("Tape ingest", findings[0]["message"])
+
     def test_unrelated_fresh_evidence_does_not_refresh_an_old_exporter(self):
         self.write_ready_project()
         today = date.today()

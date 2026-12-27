@@ -14,6 +14,8 @@ The default window for reviewing dated tool evidence is 30 days. Change it for t
 
 The helper checks readable files, common local links, standard preference labels, unfinished scaffolds, the managed checkpoint, tool rows and newly detected profiles. Start the fourth cell of each tool row with its check date in YYYY-MM-DD format. A single shared date above the table still covers older undated rows. A new check for one tool never refreshes another tool's dated evidence. For a custom layout, use [zero-write assessment and record aliases](existing.md#zero-write-mode) to check existing roles. Do not force migration to satisfy the helper.
 
+A `tool-format` warning flags unchecked rows in the standard capability table or an archive without current tool rows. Inspect the affected operation before deciding readiness. With permission, use `Required` or `Optional`, give a status and put conditions in the dated evidence. Keep historical tables under a heading named `## Archive` and examples in code fences. Other section names can describe active operations.
+
 Use [instruction discovery](instructions.md) to check automatic loading in the active host. Add `--host HOST` for that check. Omitting it preserves the file-only audit.
 
 ## Verify actual behavior

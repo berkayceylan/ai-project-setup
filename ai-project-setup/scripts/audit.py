@@ -264,7 +264,14 @@ def assess(root, max_age, observations, host=None, autoload="unknown",
         add("incomplete", "docs/ai/WORK.md", "Setup is still marked in progress.")
 
     record = "docs/ai/TOOLS.md"
-    text = docs.get("TOOLS.md", "")
+
+    # "Historical footage ingestion" can be live work. Only an explicit
+    # Archive section retires capability rows from readiness checks.
+    def tool_archive(label):
+        return normalized(label.rstrip("# \t")) == "archive"
+
+    rows = list(archive_lines(scan_lines(docs.get("TOOLS.md", "")), tool_archive))
+    text = "\n".join("" if old else row.policy for row, old, _ in rows)
     today = date.today()
 
     def check_age(values, label):
@@ -283,12 +290,24 @@ def assess(root, max_age, observations, host=None, autoload="unknown",
         add("incomplete", record, "No tool checks recorded.")
     # Older records may declare one shared check date above the capability table.
     shared = []
+    standard_table = False
     for number, line in enumerate(text.splitlines(), 1):
+        if "|" not in line:
+            standard_table = False
+            if not tools:
+                shared.extend(DATES.findall(line))
+            continue
         raw = line.strip().strip("|").split("|")
         cells = [normalized(c) for c in raw]
-        if len(cells) < 3 or cells[1] not in ("required", "optional"):
-            if not tools and "|" not in line:
-                shared.extend(DATES.findall(line))
+        if cells[:3] == ["capability and purpose", "required or optional", "status"]:
+            standard_table = True
+            continue
+        if (len(cells) < 3 or cells[1] not in ("required", "optional")
+                or (standard_table and cells[1] == "optional" and not cells[2])):
+            if standard_table and not all(re.fullmatch(r":?-+:?", c) for c in cells):
+                label = raw[0].strip() or "unnamed capability"
+                warn("tool-format", record, f"Unchecked row for {label} at line {number}. "
+                     "Use Required or Optional, then a status. Put conditions in the evidence.")
             continue
         name, need, status = cells[:3]
         dates = DATES.findall(raw[3]) if len(raw) > 3 else []
@@ -305,8 +324,11 @@ def assess(root, max_age, observations, host=None, autoload="unknown",
         elif status in ("blocked", "unused", "deprecated"):
             warn("optional", record, f"Review optional capability: {name}.")
 
-    if text and not tools:
-        check_age(DATES.findall(text), "Tool evidence")
+    if "TOOLS.md" in docs and not tools:
+        if any(old and "|" in row.policy for row, old, _ in rows):
+            warn("tool-format", record, "No active tool rows found outside the Archive section.")
+        else:
+            check_age(DATES.findall(text), "Tool evidence")
 
     for observation in observations:
         name = normalized(observation["name"])
