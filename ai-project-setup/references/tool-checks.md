@@ -10,7 +10,7 @@ For each consequential bottleneck compare the current method with credible alter
 
 Give the owner a recommendation in terms of the work. For example, a catalog might speed up sourcing while a local 3D editor handles conversion. Neither proves permission to use a particular asset. Describe the affected step, selection or rejection reason, practical fallback and what needs testing. Label expected gains as estimates until observed. Avoid a catalog dump.
 
-Identify the operations needed for the first milestone and what evidence would demonstrate each one. Separate required capabilities from optional conveniences. A tool explicitly requested by the owner deserves a result even when a substitute is available.
+Identify the operations needed for the first milestone and what evidence would demonstrate each one. Separate required capabilities from optional conveniences. A tool explicitly requested by the owner deserves a result even when a substitute is available. If an option is only named as untested, the reader still needs to know what they could actually do with it.
 
 ## Inspect the current environment
 
@@ -38,6 +38,6 @@ Link a consequential recommendation to the affected workflow or decision. Keep u
 
 For each selected capability record the check date, scope, required or optional status, observed outcome, direct source when researched, and next step. Use `verified` for a successful operation, `detected` for presence alone, `blocked` for a failed or unavailable requirement, and `skipped` for an intentional omission. Describe what was actually tested. Avoid copying logs containing identifiers, tokens or local account paths.
 
-In the standard table keep the need cell exactly `Required` or `Optional` and put qualifiers in the dated evidence. A deferred test for a required operation stays required and unverified. Separate present availability from later delivery checks. Keep [automatic loading](instructions.md) evidence and its host-specific status distinct from a capability test.
+In the standard table keep the need cell exactly `Required` or `Optional` and put qualifiers in the dated evidence. Give separately tested operations separate rows. A working executable can have a verified version check while import and export remain untested. Link the final status from the handoff after the last probe. A deferred test for a required operation stays required and unverified. Keep [automatic loading](instructions.md) evidence and its host-specific status distinct from a capability test.
 
 Report every selected integration that could not be connected, including optional ones. Name the affected task, concrete reason, available fallback and smallest action needed from the owner. Never imply that a fallback verified the original tool.

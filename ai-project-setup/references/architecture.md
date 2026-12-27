@@ -8,6 +8,8 @@ Choose an item that exposes an important constraint. Follow it from its actual o
 
 Work from evidence. For an existing project trace one item through its real entry points, inputs, outputs and checks. Separate current behavior from recommended changes. For a new project propose the boundaries, interfaces and dependencies needed for that path. Label prospective paths and untested assumptions. Justify consequential choices against credible alternatives, including operating cost, privacy, failure recovery and future constraints when relevant.
 
+If a source and working copy can differ, compare the same item, field and revision. A reviewer’s decision can settle what belongs in a draft without changing what the draft actually says. Record the discrepancy and next permitted action at the point of use. Keep any unrelated holds.
+
 Try one disruptive change. What happens when an input disappears, a source is amended or a tool fails? Follow the effect to dependent work. Identify the last trustworthy state, what remains usable, the recovery path and who has authority to proceed.
 
 ## Give the work owners and checks

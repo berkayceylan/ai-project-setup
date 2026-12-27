@@ -41,7 +41,7 @@ Apply [setup choices](references/setup.md) before external research, dispatch, c
 
 Default to English for project work and worker communication. Match the owner's language in chat. Honor explicit language choices. Preserve managed labels, identifiers and original source material.
 
-Keep this session's limits separate from standing policy. A proposal grants no permission. Choose delegated details such as note formats yourself. Preserve actual sign-offs without inventing new ones or reopening settled evidence.
+Keep this session's limits separate from standing policy. A proposal grants no permission. Choose delegated details yourself. Preserve actual sign-offs. Do not turn a skipped setup check into a permanent approval requirement or reopen settled evidence.
 
 [Check capabilities](references/capabilities.md) before relying on host features. Use [fallbacks](references/fallbacks.md) within policy. Keep the lead model unchanged. When dispatching, apply [delegation](assets/DELEGATION.md.tmpl), [routing and independent review](references/routing.md) and [parallel ownership](references/parallel.md). Check active workers and budgets. Keep simple work local when allowed. Parallelize useful independent discovery with permission. Offline permits eligible local workers only.
 
@@ -49,15 +49,15 @@ Keep this session's limits separate from standing policy. A proposal grants no p
 
 [Research open decisions](references/research.md). When the idea is open, investigate the intended audience, evidence of need and feasibility. When the goal is settled, concentrate on remaining production questions. Return a recommendation with sources, tradeoffs, uncertainty and what would change it. Respect who decides. A proposal is not an approved scope.
 
-**Even with a detailed brief or working toolchain**, [review current AI methods](references/tool-checks.md) for the real bottleneck. Walk the slow operation. What could an agent find, transform or verify for this owner? Compare the actual steps with and without assistance. Check access early when research needs a particular source.
+**Even with a detailed brief or working toolchain**, [review current AI methods](references/tool-checks.md) for the real bottleneck. Walk one item through the slow steps. What could an agent find, transform or verify? Compare the steps with and without assistance. Check access early when research needs a particular source.
 
-Research MCP servers, skills and plugins online in permitted modes. Offline, use available evidence and propose a local trial. Open only [relevant guides](references/profiles.md) such as [games](references/profiles/game-development.md), [video](references/profiles/video-production.md) or [non-code work](references/profiles/non-code.md).
+Research MCP servers, skills and plugins online in permitted modes. Offline, compare feasible operations and mark access untested where necessary. Use the [relevant guide](references/profiles.md). For example, [game art](references/profiles/game-development.md) may need both catalog search and local mesh preparation in Blender. For [video](references/profiles/video-production.md), finding which takes need review can matter more than rendering faster. For [non-code work](references/profiles/non-code.md), consider where an evidence check can replace copying.
 
 ## 4. Design the work before choosing files
 
 [Walk a representative case](references/architecture.md) from input to outcome and through a consequential change or failure. Decide the boundaries, responsibilities, dependencies and checks that make this project work. Connect human and AI roles to specific operations. Plan how the next agent will find the governing evidence, know what changed and recover safely.
 
-Save a concrete recommendation with the task. Identify which step changes, why it should help, how to compare it on one real item, and what to do if it fails. For instance, compare catalog search with manual sourcing and local batch preparation with manual conversion. Tracking candidates alone still leaves both jobs to the owner. Link this decision from the entry. Keep the current method if justified.
+Save the recommendation with the task and link it from the entry. Show the owner how each costly operation would change, which tool or method could help, what a person must still decide, and how to compare time and quality on one item. Tracking progress or working around a delay leaves the cost of the slow step unresolved. Keep the current method when justified.
 
 Give the first end-to-end proof in the user's terms. Include observable actions and results beyond tool readiness. Configure useful authorized choices in setup mode, verify actual operations and adjust for limitations. Report failed connections and alternatives. Label proposals and unrun checks.
 
@@ -80,14 +80,16 @@ Carry standing settings into the authorized guidance. For a numeric limit write 
 - Start with quiet checks when permitted. Keep status, counts, skips and failures visible. Check actual acceptance. Reuse current evidence and expand on risk or doubt.
 - On a material change, apply the owner's decision at its source within scope. Check active instructions, handoffs and dependent work for the old rule. Link stale copies to the updated source. Reconcile affected results, approvals and proof. Preserve history. [Revisit only the affected design](references/decisions.md#follow-the-effect-of-a-change).
 
-For sustained work, link [durable decisions](references/decisions.md), [changing acceptance](references/requirements.md) and [verification evidence](references/verification.md) where applicable. Use [role-specific briefs](references/context.md#hand-off-a-named-assignment), disjoint writes and one owner for shared records. Verify review scope and revision. For CLI work include [focused checks and release rules](references/context.md#targeted-checks-and-release-notes).
+For sustained work, link [durable decisions](references/decisions.md), [changing acceptance](references/requirements.md) and [verification evidence](references/verification.md) where applicable. For [parallel assignments](references/context.md#hand-off-a-named-assignment), name the stable input both can use now, separate outputs and who checks the combined result. If one needs the other's output, put it later. Verify review scope and revision. For CLI work include [focused checks and release rules](references/context.md#targeted-checks-and-release-notes).
 
 ## 5. Verify the saved work and hand it over
 
 After the last write, reopen the new or updated guidance and follow its key link for the first task. Check actual content, including new or untracked files. A draft in chat, a successful command or a clean diff alone cannot establish delivery. If no write was needed, cite the existing route. If a promised file is missing, empty or unreadable, repair it within scope or report setup incomplete.
 
-Compare the saved entry and linked records to the original request, including actors, purpose, exact exceptions, decision rights, daily instructions and each explicit limit. Check the first assignment against the brief. Do its next action and requested approvals match the active gates? Keep conditional holds conditional. Follow the links from the actual entry and back from the handoff. [Rehearse a realistic change if allowed](references/transfer.md#independent-rehearsal) without relying on chat or the installed skill. Correct omissions within scope or report them.
+Compare the saved entry and linked records to the original request, including actors, purpose, exact exceptions, decision rights, daily instructions and each explicit limit. Check the first assignment against the brief. Do its next action and requested approvals match the active gates? For a material discrepancy, check the exact item and field on both sides. State what is there now, what the evidence supports and what remains pending. Keep conditional holds conditional.
+
+Follow the links from the actual entry and back from the handoff. [Rehearse a realistic change if allowed](references/transfer.md#independent-rehearsal) without relying on chat or the installed skill. Correct omissions within scope or report them.
 
 Compare actual changes with permitted paths and the starting state, including pre-existing owner edits. Remove template prompts and check for conflicting assignments. [Check instruction loading](references/instructions.md) separately. Run [the audit](references/audit.md) for standard layouts. For a requested numeric cap use `--expect-workers N`. On custom layouts verify the relevant sources and checks directly.
 
-Tell the owner how the work will change and how to test the recommendation. Include changed paths, actual checks, open choices and next action in their language. Separate setup completion from implementation and release readiness. Stop for setup alone. Start requested implementation only where prerequisites are met. An optional integration failure need not stall independent work.
+Lead with the practical recommendation and its first trial in the owner's language. Include changed paths, actual checks, open choices and next action. Name only operations the evidence establishes. A version check cannot verify import or export. Reconcile later checks with the handoff. Separate setup from implementation and release readiness. Stop for setup alone. Start requested implementation only where prerequisites are met. An optional integration failure need not stall independent work.

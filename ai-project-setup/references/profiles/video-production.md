@@ -10,4 +10,4 @@ Look upstream when render speed is already adequate. For example, a fact check c
 2. Encode a short sample with the required settings and inspect its streams and duration.
 3. Review a preview for framing and timing. Check synchronization when the deliverable has audio.
 
-Assign scene assets, rendering scripts, and output checks to separate owners. Give timeline files and the final assembly settings a single owner.
+Test the proposed parallel work against its inputs. Once a line is approved, recording and drafting captions can proceed separately. Final timing waits for the chosen take. The shared cut owner checks the combined preview and the actual delivery file against the correction before seeking release. Respect the project's own roles and approval stages.
