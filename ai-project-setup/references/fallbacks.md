@@ -11,7 +11,7 @@ Preserve the owner's requested policy across sessions. Limit the current plan to
 | No project write access | Provide a preview and list pending writes. Never claim setup completed. |
 | No search, browser, MCP or plugin access | Record unverified operations. Use authorized local evidence, a permitted substitute or a manual verification plan. Offline mode excludes remote calls. Browser `none` excludes browser automation. |
 | No Python or skill discovery | Follow the Markdown modules from the absolute `SKILL.md` path. Use the template contents and make the same safety checks manually. |
-| No automatic project instructions | Read `AGENTS.md` explicitly, then follow its handoff. Report the manual entry step. |
+| No automatic project instructions | Read `AGENTS.md` explicitly and follow the applicable route. Use the handoff for continuation. Report the manual entry step. |
 
 ## Optional session plan
 

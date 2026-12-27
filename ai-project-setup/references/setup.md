@@ -25,6 +25,8 @@ Apply the resolved choices during setup and future work. For a request allowing 
 
 ## Write the handoff
 
+For generated and handwritten entries, point directly to the sections containing active choices, scope limits and approval gates. Require the agent to resolve missing applicable rules before editing, even for small requests. Reuse supplied current instructions. Route a self-contained change to its target and nearest check. Reserve the handoff for continuation and work or tool records for gaps. Verify with a real exception absent from the task prompt.
+
 Prefer existing canonical records. Keep applicable rules and a clear route to task-specific material in root `AGENTS.md`. Use relative links for details. Keep permissions, ownership and verification requirements intact regardless of length. Check actual host loading after significant growth. Preserve existing instructions and scoped files. Keep vendor-specific files out of the default layout. Only add an [optional one-line import](adapters.md) when explicitly selected. Never replace user work wholesale. Resolve real conflicts with the owner before changing their rules.
 
 Use [the scaffold helper](../scripts/scaffold.py) when the standard layout fits. In this example, `SKILL_DIR` is the directory containing SKILL.md and `PROJECT_ROOT` is the target repository. Substitute the actual paths and resolved choices. Omitting `--write` previews all initial files without changes.

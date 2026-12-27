@@ -56,6 +56,8 @@ The report separates candidate paths from explicitly mapped roles. An unfocused 
 
 ## Incremental adoption
 
+When an entry update is approved, point to the existing authoritative sections for constraints and owner gates. Before editing, resolve any applicable rules missing from current context. Route local changes to the target and its nearest check. Preserve stricter local instructions and use existing task or handoff records for continuation. A daily edit needs no new discovery or adoption pass.
+
 Choose **Existing Project** for in-place use. For [non-code projects](profiles/non-code.md), add one or more `--profile` values to the assessment or plan to include the checks and approval gates without probing tools. First assess, then select only the capabilities the owner wants. Repeat `--enable` in the preferred order. Carry the same choices and external map into a new session. Omit a module to stop using it. The helper previews each source and action without installing anything.
 
 ```sh

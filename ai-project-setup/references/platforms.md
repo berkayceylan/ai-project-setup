@@ -18,6 +18,6 @@ The [shared helper code](../scripts/portable.py) handles UTF-8 output and checks
 ## Verify the two entry points
 
 1. Reload the host. Check the skill list, selected path and permissions. Try “Use the ai-project-setup skill to show setup choices only. Do not write files, delegate or go online.” If it cannot find the skill, ask it to read the absolute path to the installed `SKILL.md` and follow the relative references there. Keep the target project as the working directory.
-2. In a new session at the project root, check which project instructions loaded. Ask for the current milestone and next check, then compare against the handoff. If automatic loading is unavailable, explicitly start with “Read AGENTS.md and follow the linked handoff before working.” A successful manual read establishes a recovery path only.
+2. In a new session at the project root, check which project instructions loaded. For a continuity test ask for the current milestone and next check, then compare against the handoff. If automatic loading is unavailable, start with “Read AGENTS.md and follow the route for this task.” A successful manual read establishes a recovery path only.
 
 For another host, consult its current skill locations and project instruction settings. The [Agent Skills format](https://agentskills.io/specification) allows optional files. `agents/openai.yaml` provides interface metadata, while the separate hidden `.agents/skills/` directory is an installation location.

@@ -35,6 +35,21 @@ class ScaffoldTests(unittest.TestCase):
             timeout=10,
         )
 
+    def test_local_edit_route_resolves_owner_choices_before_target(self):
+        result = self.scaffold("--choice", "Refunds=Keep the CAD sign after the code",
+                               "--agents", "off", "--write")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        entry = (self.root / "AGENTS.md").read_text(encoding="utf-8")
+        route = entry.split("## Find the right context")[1].split("## Project workflow")[0]
+        self.assertLess(route.index("If missing from context"), route.index("For a local change"))
+        path, anchor = re.search(r"\]\(([^)#]+)#([^)]+)\)", route).groups()
+        project = (self.root / path).read_text(encoding="utf-8")
+        heading = "## " + anchor.replace("-", " ").capitalize()
+        choices = project.split(heading)[1].split("\n## ")[0]
+        self.assertIn("Keep the CAD sign after the code", choices)
+        self.assertNotIn("Keep the CAD sign after the code", entry)
+        self.assertIn("When resuming prior work", route)
+
     def test_preview_renders_without_creating_files(self):
         goal = "Prepare the observatory"
         result = self.scaffold(goal=goal)
