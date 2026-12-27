@@ -14,12 +14,16 @@ For a **Read-Only Assessment** or zero-write request, start with [the offline as
 
 ## What authorized setup must leave behind
 
+**Before the first write**, choose a literal patch or an editor. Avoid shell heredocs and output redirection even for new notes. A blocked command can leave an empty file. Inspect each destination after a failure.
+
+**Existing project or orientation only?** When writing authorized orientation notes, include the [short working rule](references/existing.md#orientation-and-continuity-notes) in the note itself. This applies even when there is no AGENTS.md. Check the saved note for that rule. A separate handoff should point back to it. Keep read-only requests read-only.
+
 After resolving scope and choices, use the [scaffold](scripts/scaffold.py) for a new standard workflow, even when product files already exist. Pass the resolved settings, including `--parallel N` for an authorized cap. Use `--write` only for approved creation. Finish the generated records. Keep existing workflows in place and limit changes to the agreed scope.
 
 **Daily instructions.** Put these actions where the next agent starts, including hand-written and non-code entries. Adapt them to the project's real paths and checks. Apply the same safeguards during setup.
 
 - Use current instructions. Resolve missing project choices, approval gates and scoped rules at their source before editing. Start with the target and nearest check. Preserve owner changes.
-- For approval-dependent work, use the policy to identify the owner and cite the active decision for the specific item. Check new records, scope and withdrawals. If unresolved, name the owner, explain the conflict and pause dependent work. Ask for missing prior agreements without saving private chat.
+- Preserve applicable exceptions when a general request leaves them intact. For approval-dependent work, identify the owner and cite the active decision. Check scope, new records and withdrawals. Pause only the unresolved part. Ask for missing prior agreements without saving private chat.
 - Use literal patches. Never redirect output or a heredoc onto a destination. Stage a full replacement separately and recheck the original revision before swapping. Verify the saved change. On failure inspect every target before retrying or claiming it is unchanged.
 - Start with quiet checks when permitted. Keep status, counts, skips and failures visible. Check actual acceptance. Reuse current evidence and expand on risk or doubt.
 

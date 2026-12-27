@@ -117,6 +117,21 @@ class ScaffoldTests(unittest.TestCase):
             for rule in ("literal patches", "heredoc", "before retrying", "quiet", "skips"):
                 self.assertIn(rule, route)
 
+    def test_orientation_only_route_is_usable_without_standard_records(self):
+        skill = SCRIPT.parents[1]
+        instructions = (skill / "SKILL.md").read_text(encoding="utf-8")
+        route = re.search(r"\[short working rule\]\(([^)#]+)#([^)]+)\)", instructions)
+        self.assertIsNotNone(route)
+        section = (skill / route[1]).read_text(encoding="utf-8").split(
+            "## " + route[2].replace("-", " ").capitalize() + "\n")[1].split("\n## ")[0]
+        rule = "\n".join(line[2:] for line in section.splitlines() if line.startswith("> "))
+        self.assertIn("read-only", section)
+        for action in ("literal patches", "Never use a heredoc", "recheck the original",
+                       "Verify saved changes even on failure", "quiet", "governing source"):
+            self.assertIn(action, rule)
+        for dependency in ("docs/ai/", "scripts/", "AGENTS.md"):
+            self.assertNotIn(dependency, rule)
+
     def test_write_creates_customized_documents_with_resolving_links(self):
         goal = "Prepare İstanbul — keep ${chat} and {{goal}} literal"
         source = self.root / "README.md"

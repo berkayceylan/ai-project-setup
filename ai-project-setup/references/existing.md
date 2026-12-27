@@ -1,5 +1,17 @@
 # Existing project discovery
 
+## Orientation and continuity notes
+
+Only when the owner requests persistent orientation, use the existing approved entry. Where a new project instruction file is authorized and none exists, use `AGENTS.md` as the orientation note. For ordinary notes only, use the requested or customary filename. Preserve unrelated records. A read-only assessment, preview or handoff in chat creates nothing.
+
+Put this short working rule directly after the orientation heading in the project language. Keep equivalent local guidance if already present.
+
+> **Before editing** check the governing source and preserve local exceptions and owner edits. Use literal patches. Never use a heredoc or redirect output to a project file. Stage full rewrites separately and recheck the original before replacing. Verify saved changes even on failure. Start with a quiet, relevant check and retain evidence of failures.
+
+Name the current source, who can approve a change, how to check the result and where to resume. Link that orientation from a separate handoff. Reopen what was saved. If the note lacks edit safeguards or the route to authority, complete it within scope or report the gap. Do not assume a host will load a custom note automatically.
+
+## Inspect existing records
+
 Before proposing files, identify the authoritative records. A project may use its own rule file, table and review folders. Keep scoped rules in scope. Never merge them into a root instruction automatically.
 
 In the assessment, `rule_review` groups candidate instructions by location. Treat vendor and scoped files, overrides and proposed rules as evidence to check, never as automatic permission. Inspect missing, hidden or truncated rules only where access allows. Compare approval, external access, language, routing and writable paths with confirmed owner policy. Keep unknowns open even when a submitted policy subset passes.
