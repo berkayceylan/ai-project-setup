@@ -18,6 +18,8 @@ Use [instruction discovery](instructions.md) to check automatic loading in the a
 
 ## Verify actual behavior
 
+For an onboarding review, follow a representative change through the saved design. Compare the actors, outcome, dependencies, evidence and authority to the original brief. A structural pass can miss a reversed responsibility or a decision reported as approved too soon. Use a [fresh reader](transfer.md#independent-rehearsal) when appropriate. For a narrow health check, stay within the requested checks.
+
 1. Compare the project map to manifests, entry points and current changes. Review scoped instructions and equivalent vendor files for conflicting rules. Check ownership, dependency order, stale completed work, missing acceptance checks and obsolete decisions. Review the date and source of each critical claim individually.
 2. Follow [the tool checks](tool-checks.md) for the capabilities being audited. For live checks use only authorized read-only probes. Compare previously working MCP operations, browser control, plugin permissions, skills and local tools with the current milestone. Identify unused integrations without uninstalling them. Never treat a listing or a static pass as proof of connectivity.
 3. When useful, provide the observations in a temporary JSON file outside the project. Use names matching the first column in TOOLS.md. Re-run the auditor with `--probes PATH`. Report untested capabilities and distinguish optional failures from blockers. Required tools that are now verified still need their stale records reconciled.

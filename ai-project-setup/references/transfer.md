@@ -18,7 +18,11 @@ At the target root, [check instruction discovery](instructions.md) before openin
 
 ## Independent rehearsal
 
-When allowed, use an independent worker with no inherited conversation and a disposable copy. Prefer another eligible model when testing portability. Give it only the project root and this prompt.
+At the end of full setup, first compare the saved meaning with the original brief yourself. Spot check exact details and who performs each action. A reader who repeats an incorrect record will faithfully reproduce its error.
+
+When useful and permitted, use an independent worker with no inherited conversation and a disposable copy. Prefer another eligible model when testing portability. For a design check, provide only the project root and a plausible follow-up the agent has not seen. Avoid giving away filenames, decisions or the expected answer. For example, ask how to handle a changed input, which results still hold and who can proceed. Check the reply against the original owner facts and the actual tree. Look for an accurate path from input to outcome, a correct first action, applicable exceptions and a meaningful check. This tests navigation and judgment. Verify [automatic loading](instructions.md) separately.
+
+For a continuity check, give the reader the existing project entry if necessary and adapt this prompt to its real name.
 
 > Read the project's AGENTS.md and linked records. Without changing files, identify the latest verified result, next action, allowed paths, blockers or failed attempts and the check that proves completion. Point to your evidence.
 

@@ -2,11 +2,17 @@
 
 ## Orientation and continuity notes
 
-Only when the owner requests persistent orientation, use the existing approved entry. After an interruption inspect notes already saved, including untracked files. Finish the missing part and link the existing orientation from the handoff. If two routes disagree, resolve authority before changing either. Where a new project instruction file is authorized and none exists, use `AGENTS.md` as the orientation note. For ordinary notes only, use the requested or customary filename. Preserve unrelated records. A read-only assessment, preview or handoff in chat creates nothing.
+For persistent orientation, first find the actual starting note. Check by contents, including unfinished or untracked work. Permission to add notes does not require adding any. Use the first applicable route.
 
-Check each reported blocker against the actual rule and its trigger. A draft differing from a signed source is a pending edit. A conflict between equally authoritative signed sources may require a decision. If an earlier summary conflates them, cite the controlling sources and clarify the discrepancy in the permitted handoff or report. Preserve explicit holds and distinguish a setup-only boundary from a lasting restriction on future work.
+- **Existing orientation.** Keep it as the single entry. If only continuity is missing, write only the requested handoff. Link the existing orientation directly. Put any necessary caveat in the handoff. Avoid supplementary orientation pages, renamed copies and competing summaries.
+- **No orientation.** If project instructions are requested, use `AGENTS.md`. For ordinary notes only, use the requested or customary filename. Keep local authority intact.
+- **Conflicting entries.** Identify which governs before changing either. Report the ambiguity if unresolved.
 
-Put this short working rule directly after the orientation heading in the project language. Keep equivalent local guidance if already present.
+Preserve unrelated records. A read-only assessment, preview or handoff in chat creates nothing.
+
+Before saving, compare each inherited instruction to pause with the source that could impose it. For example, “Wait for a reviewer” in a summary might rely on a rule for contradictory signed records. Which signed records disagree? With only one signed record and a stale draft, explicitly correct that summary in the authorized handoff. The next editor can align the draft when editing is in scope. With two conflicting records of equal authority, or a separate owner hold, name who can clear it. If evidence is unavailable, state what is missing.
+
+When creating an orientation or updating one with permission, put this short working rule after its heading in the project language. Reuse equivalent guidance already present. If the entry is protected, include only missing safeguards in the authorized handoff or report.
 
 > **Before editing** check the governing source and preserve local exceptions and owner edits. Use literal patches. Never use a heredoc or redirect output to a project file. Stage full rewrites separately and recheck the original before replacing. Verify saved changes even on failure. Start with a quiet, relevant check and retain evidence of failures.
 

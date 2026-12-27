@@ -27,11 +27,19 @@ Apply the resolved choices during setup and future work. For a request allowing 
 
 ## Write the handoff
 
+Start from the [agreed design](architecture.md). For each important task, follow the route a new agent will need from the entry to the responsible source, decision, work item and proof. Reuse an existing page, section, queue or design record when it already owns the information. Add only missing connections or authorized records. Split material when audience, access, update frequency or responsibility differs. A shared fact has one home. Link to it where needed. Keep local-only choices and restricted content out of shared guidance.
+
+For an existing workspace, [adopt in place](existing.md#incremental-adoption). For new work, choose portable names from the domain. Use the standard five records when they serve the work or the owner requests them. A custom arrangement can serve the same purpose with different sections and files. A reader should be able to navigate it directly without a private mapping or helper.
+
+Before writing, confirm the allowed paths, expected changes and how to undo your own edits. Check for partial work, untracked files and competing instructions. On a retry reuse valid records, repair only authorized gaps and leave an already complete setup unchanged. Write and verify supporting records before publishing new navigation. Use [safe edits](verification.md#safe-text-edits) for existing material. If interrupted, inspect each destination and recheck the route from the saved handoff before resuming.
+
 For generated and handwritten entries, point directly to the sections containing active choices, scope limits and approval gates. Require the agent to resolve missing applicable rules before editing, even for small requests. Reuse supplied current instructions. Route a self-contained change to its target and nearest check. Reserve the handoff for continuation and work or tool records for gaps. Verify with a real exception absent from the task prompt.
 
 Prefer existing canonical records. Keep applicable rules and a clear route to task-specific material in root `AGENTS.md`. Use relative links for details. Keep permissions, ownership and verification requirements intact regardless of length. Check actual host loading after significant growth. Preserve existing instructions and scoped files. Keep vendor-specific files out of the default layout. Only add an [optional one-line import](adapters.md) when explicitly selected. Never replace user work wholesale. Resolve real conflicts with the owner before changing their rules.
 
-Use [the scaffold helper](../scripts/scaffold.py) when the standard layout fits. It checks each new file against the rendered bytes before proceeding and creates the entry last. A write failure can leave changed or partial files. Inspect them before continuing. In this example, `SKILL_DIR` is the directory containing SKILL.md and `PROJECT_ROOT` is the target repository. Substitute the actual paths and resolved choices. Omitting `--write` previews all initial files without changes.
+## Standard layout
+
+Use [the scaffold helper](../scripts/scaffold.py) for new standard records on free paths. It checks each new file against the rendered bytes before proceeding and creates the entry last. A failure can leave partial files. Inspect them before continuing. In this example, `SKILL_DIR` is the directory containing SKILL.md and `PROJECT_ROOT` is the target repository. Substitute the actual paths and resolved choices. Omitting `--write` previews all initial files without changes.
 
 ```sh
 python3 "$SKILL_DIR/scripts/scaffold.py" "$PROJECT_ROOT" \

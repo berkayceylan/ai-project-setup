@@ -8,7 +8,7 @@ Your agent can read the project files, paths, preferences, and local tool inform
 
 ## What may leave your machine
 
-Your AI host handles conversations, project context it reads, and tool calls under its own privacy and retention policies. If you allow online discovery, the agent can send generic tool or documentation searches to the search provider. If you authorize a connected tool or external worker, that service receives the inputs needed for the task under its own policies. The skill instructs the agent to keep private project details out of searches and to avoid reading secrets. External model routes are disabled by default.
+Your AI host handles conversations, project context it reads, and tool calls under its own privacy and retention policies. If you allow online research, the agent can send generic queries about the open project question, audience, alternatives, tools or documentation to a search provider. If you authorize a connected tool or external worker, that service receives the inputs needed for the task under its own policies. The skill instructs the agent to keep private project details out of searches and to avoid reading secrets. External model routes are disabled by default.
 
 Choose offline mode to skip online discovery and remote tool probes. The mode controls the workflow's tool use. Your AI host may still process the conversation. You can also choose which project files to share, restrict optional integrations, and delete or edit the local records you control.
 

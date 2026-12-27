@@ -112,7 +112,7 @@ class ScaffoldTests(unittest.TestCase):
         self.assertIn("--task rules", entry)
         self.assertEqual(source.read_bytes(), b"id,owner\r\n34,desk\r\n")
         manual = (SCRIPT.parents[1] / "SKILL.md").read_text(encoding="utf-8")
-        manual = manual.split("**Daily instructions.**")[1].split("## 1.")[0]
+        manual = manual.split("**Daily instructions.**")[1].split("\n## ")[0]
         for route in (manual, entry):
             for rule in ("literal patches", "heredoc", "before retrying", "quiet", "skips"):
                 self.assertIn(rule, route)

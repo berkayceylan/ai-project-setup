@@ -1,6 +1,6 @@
 # AI Project Setup
 
-Start an AI-assisted project with a few decisions about how you want to work. The skill checks the tools your first milestone needs, writes project instructions and leaves a handoff for the next session. You can change agents without carrying the entire chat into a new window.
+Give your agent an idea, a detailed brief or an existing project. Before implementation, AI Project Setup helps it investigate open questions, compare current AI tools and design how the work should run. It leaves portable instructions and links to the decisions, evidence and next step another agent will need.
 
 ## Quick Install
 
@@ -52,9 +52,21 @@ You can also specify everything in one message.
 
 A host without skill discovery can use the same request beginning with “Read and follow `/absolute/path/to/ai-project-setup/SKILL.md` in the current project.”
 
+### What to expect from full setup
+
+Start with what you want to accomplish and the constraints you care about. You can leave the technical choices to the agent.
+
+> Use ai-project-setup. I want to make a local multiplayer game for a short museum session. I haven't picked a format. Research what could work on our equipment, recommend a direction and let me make the final choice. Prepare the project without starting development.
+
+If you already have a specification, give it to the agent. It should keep settled decisions and still look for useful methods you may have missed. For example, a team that spends days looking for 3D assets could compare a catalog search with manual sourcing and investigate a local conversion workflow. Verify the source and permitted use for each selected asset.
+
+Expect a recommendation with evidence and tradeoffs, a [project design](ai-project-setup/references/architecture.md), specific roles for people and agents, and a first result you can verify. The agent should explain what it could actually test, where access is missing and which decisions are yours. Use `offline` to work from local evidence, or tool mode `audit` for research without configuring integrations. Setup alone stops before implementation.
+
 ### Start with an established project
 
-Choose **New Project** for the standard five records, **Read-Only Assessment** to inventory existing workflows offline, or **Existing Project** to use selected capabilities in place. For zero writes, use an existing installation or install outside the target first.
+Choose **New Project** to design a workflow from the brief, **Read-Only Assessment** to inventory existing workflows offline, or **Existing Project** to onboard in place or adopt selected capabilities. For zero writes, use an existing installation or install outside the target first.
+
+> Use ai-project-setup on our documentary series. When a claim changes we lose track of affected takes and subtitles. Follow one claim through our current process. Recommend improvements, keep the existing production notes authoritative and add only missing navigation. Setup only.
 
 > Use ai-project-setup in Read-Only Assessment mode. Identify the existing rules, task queue and approval gates. Report in chat only.
 
@@ -165,12 +177,14 @@ The helper creates initial Markdown in English. The agent completes it in the ch
 
 ## Project records
 
-The standard layout uses these five records. Existing projects can keep their own layout.
+The agent chooses a structure around how the work is done. A production team might navigate from a cue to a reviewed take and its release decision. A desktop app may need to explain where state lives and how to recover it after an interrupted save. Existing projects can keep their entry points, scoped instructions, queues and records.
+
+The standard scaffold remains available when it fits or you ask for it. Its CLI creates the following five records. Commands that read standard fields expect those paths and headings. On custom layouts follow the project links directly or use a [private record map](ai-project-setup/references/existing.md#custom-record-mapping) for supported reads. A package upgrade never migrates your workspace automatically.
 
 | File | Purpose |
 | --- | --- |
 | `AGENTS.md` | Where to start, how to delegate and which rules apply |
-| `docs/ai/PROJECT.md` | Project choices, key files, commands and decisions |
+| `docs/ai/PROJECT.md` | How the work fits together, important choices, key files, checks and decisions |
 | `docs/ai/WORK.md` | Active assignments, dependencies and acceptance checks |
 | `docs/ai/HANDOFF.md` | Latest result, failed attempts, next action and verification |
 | `docs/ai/TOOLS.md` | Dated evidence of working and unavailable capabilities |

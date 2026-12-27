@@ -2,7 +2,7 @@
   "name": "ai-project-setup",
   "displayName": "AI Project Setup",
   "version": "1.34.0",
-  "description": "Set up AI-assisted projects, audit existing workflows, and prepare handoffs for fresh agent sessions.",
+  "description": "Design a project and its AI workflow from a brief, adopt existing records, audit tools and prepare handoffs.",
   "author": {
     "name": "berkayceylan",
     "url": "https://github.com/berkayceylan"
