@@ -235,7 +235,7 @@ CHECKS = {
     "skills.sh search": ("https://www.skills.sh/?q=ai-project-setup", skills_search),
     "SkillsMP": (MP, skillsmp),
     "Awesome Skills": (AWESOME, lambda tag: page_status(fetch(AWESOME), tag)),
-    "AgentSkill.sh": (AGENTSKILL, agentskill),
+    "AgentSkill.sh listing": (AGENTSKILL, agentskill),
     "FindSkills": (FINDSKILLS, findskills),
     "Skillboard": (SKILLBOARD, skillboard),
 }

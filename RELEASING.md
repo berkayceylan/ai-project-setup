@@ -38,6 +38,8 @@ Only the publish job has `contents: write` on the temporary GitHub token. The ot
 
 GitHub repository search and `gh skill search` use different indexes. The latter uses [code search](https://cli.github.com/manual/gh_skill_search). An incomplete API response or HTTP 429 leaves visibility unknown. Check separately with `gh skill search ai-project-setup --owner berkayceylan --json repo,path,skillName` in a signed-in local terminal. Keep CI telemetry disabled.
 
-The skills.sh download and AgentSkill.sh checks compare each directory's text files with the Git blobs under `ai-project-setup/` in the release tag. The version comes from SKILL.md frontmatter. Only an exact file set and byte match verifies the directory copy. A matching heading, a search hit and a successful GitHub installation each answer a different question. Use the release ZIP when a directory copy is incomplete.
+The skills.sh download and AgentSkill.sh listing checks compare each directory's text files with the Git blobs under `ai-project-setup/` in the release tag. The version comes from SKILL.md frontmatter. Only an exact file set and byte match verifies the directory copy. A matching heading, a search hit and a successful GitHub installation each answer a different question.
+
+The AgentSkill.sh check reads the listing API only. Its [installer can change SKILL.md separately](https://github.com/agentskill-sh/ags/issues/14#issuecomment-8122332078). Keep installation requests out of scheduled checks. When investigating a mismatch, compare the returned files as data before loading them in an agent. Use the release ZIP for an unmodified copy.
 
 For a new read-only index, add a probe and a URL to `CHECKS` in `.github/scripts/status.py`. If a registry supports publication later, use a separate job after publication, check the exact version and digest first, and give only that job its scoped secret.
